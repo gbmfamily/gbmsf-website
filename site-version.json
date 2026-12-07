@@ -1,5 +1,5 @@
 {
-  "version": "1.13.0",
+  "version": "1.13.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -144,6 +144,12 @@
       "title": "Patrons and staff advisers",
       "installedAt": "2026-12-07T18:16:47.449Z",
       "files": 5
+    },
+    {
+      "version": "1.13.1",
+      "title": "Advisers note wording",
+      "installedAt": "2026-12-07T18:18:32.254Z",
+      "files": 1
     }
   ]
 }
