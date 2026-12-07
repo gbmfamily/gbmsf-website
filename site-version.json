@@ -1,5 +1,5 @@
 {
-  "version": "1.8.3",
+  "version": "1.9.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -96,6 +96,12 @@
       "title": "Cleaner PDF page breaks",
       "installedAt": "2026-12-07T14:02:29.443Z",
       "files": 2
+    },
+    {
+      "version": "1.9.0",
+      "title": "Foundational Believers' Class",
+      "installedAt": "2026-12-07T14:04:32.385Z",
+      "files": 8
     }
   ]
 }

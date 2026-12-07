@@ -147,7 +147,7 @@
 
     /* Resources: manuals, discipleship guides, Bible study outlines. Text written in the console becomes a
        web page and a branded PDF (made when the site builds); an uploaded file is offered as a download. */
-    const CAT_ORDER = ['Workers\' training', 'Discipleship', 'Bible study outlines', 'Prayer', 'Evangelism & missions'];
+    const CAT_ORDER = ['Discipleship', 'Workers\' training', 'Bible study outlines', 'Prayer', 'Evangelism & missions'];
     const resources = (raw.resources || []).filter((r) => r && r.title && (!r.draft || opts.preview)).map((r0) => {
       const r = JSON.parse(JSON.stringify(r0));
       r.slug = r.slug || U.slugify(r.title);
