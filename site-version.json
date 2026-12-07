@@ -1,5 +1,5 @@
 {
-  "version": "1.14.2",
+  "version": "1.15.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -168,6 +168,12 @@
       "title": "Grand Patron card: photo, name, office",
       "installedAt": "2026-12-07T18:30:16.871Z",
       "files": 2
+    },
+    {
+      "version": "1.15.0",
+      "title": "Console reorganised",
+      "installedAt": "2026-12-07T18:48:06.552Z",
+      "files": 4
     }
   ]
 }

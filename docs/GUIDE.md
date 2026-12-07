@@ -12,6 +12,14 @@ These always open the newest console from the live website, so they keep working
 
 The first time on each computer, the console asks for a GitHub access key (see step 3 below). After that it just opens.
 
+## Finding your way around
+
+- **The menu is grouped by job:** *Every week* (Sunday services, Events, Blog), *People* (Leaders & executives), *Fellowships* (Chapters, Universities), *Library* (Resources, Letterheads) and *Website* (Site & beliefs, Photo checklist, Updates).
+- **Find anything:** type in the box at the top of the menu, or press **/** (or Ctrl+K) anywhere. Search a chapter, a person's name, a post, an event, a resource, a university or a setting such as "WhatsApp", then press Enter.
+- **Long forms are in tabs.** A chapter has *Basics, Page text & photo, Venue & map, Weekly meetings, Contact, Patrons & advisers* and *Questions*. Site settings and About have their own tabs. Each chapter also has quick buttons to its Sunday services and executives.
+- **On a phone,** tap **Menu** at the top. The Publish button stays at the top whenever there are changes.
+- **Home** shows what is waiting to be published, in plain words.
+
 ## Everyday tasks
 
 | I want to… | In the console |
