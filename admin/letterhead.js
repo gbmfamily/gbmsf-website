@@ -149,9 +149,58 @@
     var runs = String(text).split('\t').map(function (t, i) { return (i ? '<w:r><w:tab/></w:r>' : '') + (t ? '<w:r>' + (rpr ? '<w:rPr>' + rpr + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + xe(t) + '</w:t></w:r>' : ''); }).join('');
     return '<w:p>' + (ppr ? '<w:pPr>' + ppr + '</w:pPr>' : '') + runs + '</w:p>';
   }
-  function docx(u, art) {
+  /* A demo handwritten signature, drawn in ink blue */
+  function demoSignature() {
+    var c = canvas(48, 16), x = c.getContext('2d'), k = c.width / 480;
+    x.strokeStyle = '#1d2f7a'; x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 5.5 * k;
+    x.beginPath();
+    x.moveTo(30 * k, 110 * k); x.bezierCurveTo(60 * k, 20 * k, 110 * k, 10 * k, 95 * k, 70 * k); x.bezierCurveTo(85 * k, 115 * k, 40 * k, 140 * k, 70 * k, 100 * k);
+    x.bezierCurveTo(100 * k, 60 * k, 130 * k, 60 * k, 135 * k, 95 * k); x.bezierCurveTo(140 * k, 125 * k, 160 * k, 70 * k, 175 * k, 80 * k);
+    x.bezierCurveTo(190 * k, 90 * k, 185 * k, 120 * k, 205 * k, 95 * k); x.bezierCurveTo(225 * k, 65 * k, 235 * k, 40 * k, 240 * k, 60 * k);
+    x.bezierCurveTo(245 * k, 90 * k, 230 * k, 125 * k, 255 * k, 105 * k); x.bezierCurveTo(280 * k, 85 * k, 295 * k, 70 * k, 300 * k, 90 * k);
+    x.bezierCurveTo(305 * k, 110 * k, 330 * k, 100 * k, 345 * k, 85 * k); x.bezierCurveTo(365 * k, 65 * k, 380 * k, 95 * k, 400 * k, 88 * k);
+    x.stroke();
+    x.lineWidth = 4 * k; x.beginPath(); x.moveTo(60 * k, 135 * k); x.bezierCurveTo(180 * k, 118 * k, 320 * k, 120 * k, 440 * k, 108 * k); x.stroke();
+    return c;
+  }
+  function inlinePic(rid, name, wmm, hmm) {
+    var cx = Math.round(wmm * EMU), cy = Math.round(hmm * EMU);
+    return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="9" name="' + name + '"/><wp:cNvGraphicFramePr/>' +
+      '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9" name="' + name + '.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
+      '<pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  }
+  function sampleBody(u, textW) {
+    var d = new Date(), M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var date = d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear(), yy = String(d.getFullYear()).slice(2);
+    var nat = u.key === 'national';
+    var to = nat ? ['The President,', 'GBMSF LAUTECH Chapter,', 'Ladoke Akintola University of Technology,', 'Ogbomoso, Oyo State.'] : ['The Dean of Students,', 'Student Affairs Division,', (u.lines[0] || 'The University') + ',', (u.lines[1] || '') + '.'];
+    var subject = nat ? 'INVITATION TO THE ANNUAL STUDENTS\u2019 CONVENTION' : 'REQUEST FOR THE USE OF A LECTURE THEATRE FOR OUR END-OF-SEMESTER PROGRAMME';
+    var paras = nat ? [
+      'Warm greetings in the name of our Lord Jesus Christ.',
+      'We are pleased to invite your chapter to the Annual Students\u2019 Convention of Grace Bible Mission Students\u2019 Fellowship, holding from Friday to Sunday at the national secretariat. The theme for this year is \u201cAblaze for Jesus\u201d (Romans 12:11).',
+      'Kindly confirm the number of members attending from your chapter by registering on gbmsf.org/events, and ensure that every delegate comes with a Bible and a notebook.',
+      'We look forward to receiving you. Thank you, and God bless you.'
+    ] : [
+      'Warm greetings from Grace Bible Mission Students\u2019 Fellowship (GBMSF), a registered Christian fellowship on campus.',
+      'We write to request the use of a lecture theatre for our end-of-semester thanksgiving and prayer programme, scheduled for Saturday from 4:00 pm to 7:00 pm. About 120 students are expected.',
+      'We undertake to keep the venue clean and orderly, and to vacate it at the stated time. Our contact details are on this letterhead.',
+      'Thank you for your continued support of student fellowships on campus.'
+    ];
+    return [
+      para('Our ref: ' + u.ref + '014/' + yy + '\tDate: ' + date, { tab: Math.round(textW * TW), after: 240 }),
+      to.map(function (l, i) { return para(l, { after: i === to.length - 1 ? 240 : 0 }); }).join(''),
+      para('Dear Sir/Ma,', { after: 240 }),
+      para(subject, { b: true, u: true, after: 240 }),
+      paras.map(function (t) { return para(t); }).join(''),
+      para('Yours in His service,', { after: 60 }),
+      '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr>' + inlinePic('rIdSig', 'Signature', 40, 13.3) + '</w:p>',
+      para('Tolu Adebayo (sample name)', { b: true, after: 0 }), para(u.signer)
+    ].join('');
+  }
+  function docx(u, art, opts) {
+    opts = opts || {};
     var topMm = art.headerH + 8, botMm = art.footerH + 9, textW = PAGE_W - 2 * SIDE;
-    var body = [
+    var body = opts.sample ? sampleBody(u, textW) : [
       para('Our ref: ' + u.ref + '______\tDate: ____________', { tab: Math.round(textW * TW), after: 240 }),
       para('[Recipient’s title]', { after: 0 }), para('[Office / Organisation]', { after: 0 }), para('[Address]', { after: 240 }),
       para('Dear Sir/Ma,', { after: 240 }),
@@ -169,7 +218,7 @@
       '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
     files['_rels/.rels'] = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
     files['docProps/core.xml'] = XMLH + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + xe('GBMSF letterhead: ' + u.title) + '</dc:title><dc:creator>GBMSF Console</dc:creator></cp:coreProperties>';
-    files['word/_rels/document.xml.rels'] = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>';
+    files['word/_rels/document.xml.rels'] = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' + (opts.sample ? '<Relationship Id="rIdSig" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/signature.png"/>' : '') + '</Relationships>';
     files['word/styles.xml'] = XMLH + '<w:styles ' + NS + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="222222"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
       '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Header"><w:name w:val="header"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr></w:style></w:styles>';
     files['word/settings.xml'] = XMLH + '<w:settings ' + NS + '><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>';
@@ -183,6 +232,7 @@
     files['word/media/header.png'] = pngBytes(art.header);
     files['word/media/footer.png'] = pngBytes(art.footer);
     files['word/media/watermark.png'] = pngBytes(art.wm);
+    if (opts.sample) files['word/media/signature.png'] = pngBytes(demoSignature());
     return new Blob([zip(files)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
 
