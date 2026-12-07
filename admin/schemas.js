@@ -8,7 +8,7 @@
     var f = [];
     if (withGroup) f.push({ k: 'group', t: 'text', l: 'Group', h: 'e.g. Cabinet, Administration & Records. People with the same group are shown together.' });
     f.push({ k: 'office', t: 'text', l: 'Office', req: true }, { k: 'name', t: 'text', l: 'Full name', h: 'Leave empty if the office is vacant: it will simply not show.' }, { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 });
-    if (withChapter) f.push({ k: 'chapter', t: 'chapter', l: 'Home chapter (optional)' });
+    if (withChapter) f.push({ k: 'chapter', t: 'chapter', l: 'Home chapter (optional)' }, { k: 'message', t: 'textarea', l: 'Welcome message (National President only)', h: 'Shown on the home page as the welcome from the National President. Leave empty for the others.' });
     else f.push({ k: 'course', t: 'text', l: 'Course / level (optional)', h: 'e.g. Mechanical Engineering, 400L' });
     return f;
   };

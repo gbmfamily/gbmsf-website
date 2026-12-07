@@ -10,6 +10,7 @@
     'chapter-hero': { size: '1600 × 1580 px (square-ish, shield crop)', want: 'This chapter in action: a lively Sunday service or fellowship moment on this campus. Several people, real energy, faces visible.' },
     'chapter-venue': { size: '1200 × 900 px (landscape)', want: 'The meeting venue from the outside, with the entrance clearly visible, so a first-timer can recognise it. Daylight, include any signboard.' },
     'coordinator': { size: '1200 × 1500 px (portrait 4:5)', want: 'Portrait of the National Coordinator, chest up, looking at the camera, warm smile, plain or softly blurred background. Formal or smart-casual.' },
+    'president': { size: '1200 × 1500 px (portrait 4:5)', want: 'Portrait of the National President, chest up, looking at the camera, confident smile. A GBMSF shirt or smart outfit, plain or softly blurred background (same style as the coordinator photo).' },
     'past-coordinator': { size: '1000 × 1000 px (square)', want: 'Portrait of the former National Coordinator, chest up, facing the camera. An older photo from their years of service is fine.' },
     'executive': { size: '1000 × 1250 px (portrait 4:5)', want: 'Head-and-shoulders portrait of this executive, facing the camera and smiling. Use the same plain background (white, navy or blue wall) for the whole team so the grid looks uniform.' },
     'exec-group': { size: '1600 × 1000 px (landscape)', want: 'Group photo of the whole executive team for this academic session, standing together, ideally in matching GBMSF shirts.' },
@@ -68,6 +69,8 @@
     const previousCoordinators = coordinators.filter((p) => !p.current);
     const national = sortSessions(L.national).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
     const nationalCurrent = national.find((s) => s.current) || national[0] || null;
+    const presMember = nationalCurrent && (nationalCurrent.members || []).find((p) => p && /^\s*(national\s+)?president\s*$/i.test(p.office || ''));
+    const nationalPresident = presMember ? Object.assign({ session: nationalCurrent.session }, presMember) : null;
 
     const events = ((raw.events && raw.events.events) || raw.events || []).filter((e) => e && e.title).map((e) => {
       e = Object.assign({}, e);
@@ -94,7 +97,7 @@
       return d;
     }).filter((p) => p.title && !p.draft && (!p.date || p.date <= today || opts.preview)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-    return { settings, about, chapters, chapterBySlug, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { settings, about, chapters, chapterBySlug, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
   G.model = { prepare, SHOTS, chapterTitle, currentSession, sortSessions };

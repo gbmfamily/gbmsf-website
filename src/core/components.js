@@ -185,5 +185,31 @@
       (ctx.inlineJs ? '<script>' + ctx.inlineJs + '</script>' : '<script src="' + ctx.asset('js/site.js') + '" defer></script>') + (ctx.previewScript || '') + '</body></html>';
   }
 
-  G.ui = { makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  /* National President (day-to-day) and National Coordinator (oversight) */
+  function leaderPhoto(ctx, p, shot, variant) {
+    return p && p.photo ? img(ctx, p.photo, p.name, shot) : ph(ctx, shot, { variant: variant || 'navy', initials: p && p.name ? U.initials(p.name) : undefined });
+  }
+  function coordName(c) { return c && c.name ? (c.title ? c.title + ' ' : '') + c.name : 'The National Coordinator'; }
+  function homeLeaders(ctx, pres, coord) {
+    const F = G.brand.flame();
+    const presName = pres && pres.name ? pres.name : 'The National President';
+    return '<section class="section"><div class="container"><div class="leader-feature"><div class="person__photo">' + leaderPhoto(ctx, pres, 'president', 'fire') + '</div><div><div class="eyebrow">' + F + 'From the National President</div>' +
+      '<p class="quote">' + esc((pres && pres.message) || 'Welcome to GBMSF. Whatever campus you are on, there is a family here for you, and a place for you in the army of the Lord.') + '</p>' +
+      '<p style="font-weight:800;color:var(--gb-navy);margin:0">' + esc(presName) + '</p><p class="muted">National President, GBMSF' + (pres && pres.session ? ' · ' + esc(pres.session) + ' session' : '') + '</p>' +
+      (coord ? '<a class="oversight" href="' + ctx.url('/leadership/') + '"><span class="oversight__photo">' + (coord.photo ? img(ctx, coord.photo, coord.name, 'coordinator') : '<span class="oversight__ini">' + esc(U.initials(coord.name) || '★') + '</span>') + '</span><span><small>Under the spiritual oversight of</small><b>' + esc(coordName(coord)) + '</b><small>National Coordinator</small></span></a>' : '') +
+      '<a class="link-arrow" href="' + ctx.url('/leadership/') + '">Meet our leaders</a></div></div></div></section>';
+  }
+  function roleCard(ctx, o) {
+    const p = o.p, isC = o.kind === 'coordinator', F = G.brand.flame();
+    const name = isC ? (p && p.name ? coordName(p) : 'Name coming soon') : (p && p.name ? p.name : 'Name coming soon');
+    const text = isC ? ((p && p.bio) || o.m.coordinatorIntro || 'A pastor of Grace Bible Mission who provides spiritual oversight for GBMSF.') :
+      'A student elected for the ' + esc((p && p.session) || 'current') + ' academic session. The National President leads the National Executive Council and the day-to-day running of GBMSF across every chapter.';
+    return '<article class="role role--' + o.kind + '"><div class="person__photo">' + leaderPhoto(ctx, p, isC ? 'coordinator' : 'president', isC ? 'navy' : 'fire') + '</div><div class="role__body">' +
+      '<span class="role__tag">' + F + (isC ? 'Spiritual oversight' : 'Day-to-day leadership') + '</span>' +
+      '<p class="role__office">' + (isC ? 'National Coordinator' + (p && p.from ? ' · since ' + esc(p.from) : '') : 'National President' + (p && p.session ? ' · ' + esc(p.session) : '')) + '</p>' +
+      '<h2 class="role__name">' + esc(name) + '</h2><p>' + esc(text) + '</p>' + (p && p.message && isC ? '<p class="quote" style="font-size:1.15rem">"' + esc(p.message) + '"</p>' : '') +
+      (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
+  }
+
+  G.ui = { homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

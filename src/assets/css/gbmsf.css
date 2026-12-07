@@ -384,3 +384,24 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 [hidden] { display: none !important; }
 .hero .eyebrow { color: var(--gb-yellow); }
 .card__body > .badge, .card__body > .link-arrow { align-self: flex-start; }
+
+/* ---------- Leadership roles ---------- */
+.roles { align-items: stretch; }
+.role { background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); overflow: hidden; display: grid; grid-template-columns: minmax(0, 200px) 1fr; gap: 1.5rem; padding: 1.25rem; border-top: 6px solid var(--gb-red); }
+.role--coordinator { border-top-color: var(--gb-navy); }
+.role__body { display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; }
+.role__body p { margin: 0 0 .4rem; }
+.role__tag { display: inline-flex; align-items: center; gap: .4rem; font-weight: 800; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gb-red); }
+.role--coordinator .role__tag { color: var(--gb-blue-deep, #024AA4); }
+.role__tag svg { width: .8rem; height: auto; }
+.role__office { font-weight: 700; color: var(--gb-muted, #5b5f86); font-size: .92rem; }
+.role__name { font-size: clamp(1.4rem, 2.4vw, 1.9rem); margin: 0 0 .3rem; }
+@media (max-width: 560px) { .role { grid-template-columns: 1fr; } .role .person__photo { max-width: 260px; } }
+.oversight { display: flex; align-items: center; gap: .9rem; margin: 1.25rem 0 1rem; padding: .7rem 1.1rem .7rem .7rem; border-radius: 999px; background: var(--gb-mist); color: var(--gb-navy); text-decoration: none; width: fit-content; max-width: 100%; }
+.oversight__photo { width: 54px; height: 54px; border-radius: 50%; overflow: hidden; flex: none; }
+.oversight__photo img, .oversight__photo .ph { width: 100%; height: 100%; object-fit: cover; }
+.oversight small { display: block; font-size: .75rem; font-weight: 600; opacity: .75; }
+.oversight b { display: block; font-family: var(--font-display); font-weight: 800; }
+.org__node--navy { background: var(--gb-navy); outline: 3px solid var(--gb-yellow); outline-offset: 3px; }
+.org__line--dash { background: none; border-left: 3px dashed var(--gb-navy); width: 0; }
+.oversight__ini { display: grid; place-items: center; width: 100%; height: 100%; background: var(--gb-navy); color: #fff; font-family: var(--font-display); font-weight: 800; }
