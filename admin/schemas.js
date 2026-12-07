@@ -31,6 +31,7 @@
       { k: 'siteUrl', t: 'url', l: 'Website address', h: 'Change to https://gbmsf.org when the new domain is ready. The Publish step updates everything else automatically.' },
       { k: 'motto', t: 'text', l: 'Motto' },
       { k: 'tagline', t: 'text', l: 'Tagline' },
+      { k: 'heroLead', t: 'textarea', l: 'Home page welcome line', h: 'One short sentence under the big headline on the home page. Keep it under 20 words so the first screen stays clean on phones.' },
       { k: 'description', t: 'textarea', l: 'Description for Google and AI search', h: 'One or two sentences. This is often what people see in search results.' },
       { k: 'annualTheme', t: 'text', l: 'Annual theme (optional)' },
       { k: 'email', t: 'text', l: 'National email' },
