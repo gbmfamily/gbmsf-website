@@ -91,7 +91,7 @@
       const h = !ext && ctx && ctx.link ? ctx.link(href) : href;
       return '<a href="' + h + '"' + (ext ? ' target="_blank" rel="noopener"' : '') + '>' + t + '</a>';
     });
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_]+)__/g, '<strong>$1</strong>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/__([^_\s](?:[^_]*[^_\s])?)__/g, '<strong>$1</strong>');
     s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>').replace(/(^|\W)_([^_\s][^_]*)_(?=\W|$)/g, '$1<em>$2</em>');
     s = s.replace(/ {2}$/gm, '<br>');
     return s;
