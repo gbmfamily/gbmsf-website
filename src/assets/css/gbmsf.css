@@ -358,7 +358,10 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .footer-grid h4 { color: var(--gb-yellow); font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1rem; }
 .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-weight: 600; }
 .footer-brand .footer-logo { height: 150px; width: auto; margin-bottom: 1.2rem; }
-.footer-brand p { max-width: 36ch; }
+.footer-brand { text-align: center; }
+.footer-brand .footer-logo { display: block; margin-inline: auto; }
+.footer-brand p { max-width: 36ch; margin-inline: auto; }
+.footer-brand .socials { justify-content: center; flex-wrap: wrap; }
 .footer-bottom { border-top: 1px solid rgba(255, 255, 255, .1); padding-block: 1.3rem; display: flex; flex-wrap: wrap; gap: .8rem 2rem; justify-content: space-between; font-size: .85rem; }
 .socials { display: flex; gap: .5rem; margin-top: 1rem; }
 .socials a { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .08); }
