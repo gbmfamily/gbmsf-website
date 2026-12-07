@@ -1,5 +1,5 @@
 {
-  "version": "1.14.1",
+  "version": "1.14.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -161,6 +161,12 @@
       "version": "1.14.1",
       "title": "Grand Patron card",
       "installedAt": "2026-12-07T18:28:44.501Z",
+      "files": 2
+    },
+    {
+      "version": "1.14.2",
+      "title": "Grand Patron card: photo, name, office",
+      "installedAt": "2026-12-07T18:30:16.871Z",
       "files": 2
     }
   ]
