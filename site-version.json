@@ -1,5 +1,5 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -77,6 +77,12 @@
       "version": "1.8.0",
       "title": "Animations",
       "installedAt": "2026-12-07T12:06:33.325Z",
+      "files": 2
+    },
+    {
+      "version": "1.8.1",
+      "title": "Dark-mode tab icon",
+      "installedAt": "2026-12-07T12:31:03.705Z",
       "files": 2
     }
   ]

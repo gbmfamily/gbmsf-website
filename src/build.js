@@ -91,7 +91,10 @@ if (chrome) {
   shot(svgPage(B.mark('reverse', { pad: 30 }), 512, 512, '#1B1464'), 'icon-512.png', 512, 512);
   shot(svgPage(B.mark('reverse', { pad: 30 }), 192, 192, '#1B1464'), 'icon-192.png', 192, 192);
   shot(svgPage(B.mark('reverse', { pad: 26 }), 180, 180, '#1B1464'), 'apple-touch-icon.png', 180, 180);
-  shot(svgPage(B.mark('color', { pad: 4 }), 32, 32), 'favicon-32.png', 32, 32, true);
+  // PNG fallback (Safari and older browsers): white mark on a rounded navy tile, clear on light and dark tabs
+  const tile = (px, pad) => '<!doctype html><html><head><style>html,body{margin:0;width:' + px + 'px;height:' + px + 'px;overflow:hidden;background:transparent}div{width:100%;height:100%;box-sizing:border-box;padding:' + pad + 'px;border-radius:' + Math.round(px * .22) + 'px;background:#1B1464;display:grid;place-items:center}svg{width:100%;height:100%}</style></head><body><div>' + B.mark('reverse') + '</div></body></html>';
+  shot(tile(32, 3), 'favicon-32.png', 32, 32, true);
+  shot(tile(48, 4), 'favicon-48.png', 48, 48, true);
   const extra = G.buildSite(raw, { version, ogCss: fontCss + brandCss });
   Object.entries(extra.ogCards).forEach(([k, html]) => shot(html, 'assets/og/' + k + '.png', 1200, 630));
   // Branded PDFs of resources written in the console

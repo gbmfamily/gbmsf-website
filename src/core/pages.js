@@ -415,7 +415,8 @@
       f['brand/chapters/' + c.slug + '-white.svg'] = B.chapterLockup(c.label, 'reverse');
       f['brand/chapters/' + c.slug + '-stacked.svg'] = B.chapterLockupStacked(c.label, 'color');
     });
-    f['favicon.svg'] = B.mark('color', { pad: 6 });
+    // Navy in light browser tabs, white in dark ones (the flame stays red)
+    f['favicon.svg'] = B.mark('color', { pad: 6 }).replace(/fill="#1B1464"/gi, 'class="n" fill="#1B1464"').replace('</title>', '</title><style>@media (prefers-color-scheme: dark) { .n { fill: #FFFFFF; } }</style>');
     f['brand/tokens.json'] = tokensJson();
     return f;
   }
@@ -481,7 +482,7 @@
   function resourcePage(ctx, r) {
     const crumbs = [{ name: 'Resources', path: '/resources/' }, { name: r.title, path: r.path }];
     const meta = [r.edition, r.updated ? 'Updated ' + U.fmtDate(r.updated, 'full') : '', r.chapterObj ? r.chapterObj.title : ''].filter(Boolean).join(' · ');
-    const dl = r.pdf ? '<a class="btn btn--lg" href="' + ctx.url(r.pdf) + '" download="' + esc(r.downloadName) + '">' + I.download.replace('<svg', '<svg width="20" height="20"') + ' Download ' + (r.fileExt === 'pdf' ? 'PDF' : r.fileExt === 'docx' || r.fileExt === 'doc' ? 'Word file' : 'file') + '</a>' : '';
+    const dl = r.pdf ? '<a class="btn btn--lg" href="' + ctx.url(r.pdf) + '" download="' + esc(r.downloadName) + '" data-goatcounter-click="' + esc(r.pdf) + '" data-goatcounter-title="Download: ' + esc(r.title) + '">' + I.download.replace('<svg', '<svg width="20" height="20"') + ' Download ' + (r.fileExt === 'pdf' ? 'PDF' : r.fileExt === 'docx' || r.fileExt === 'doc' ? 'Word file' : 'file') + '</a>' : '';
     const toc = r.sections.length > 1 ? '<nav class="res-toc" aria-label="Contents"><details open><summary>Contents</summary><ol>' + r.sections.map((x) => '<li><a href="#' + x.id + '">' + esc(x.title) + '</a></li>').join('') + '</ol></details></nav>' : '';
     const past = r.pastEditions.length ? '<div class="res-past"><h3>Earlier editions</h3><ul>' + r.pastEditions.map((e) => '<li><a href="' + ctx.media(e.file) + '" download>' + esc(e.edition || 'Earlier edition') + (e.date ? ' · ' + U.fmtDate(e.date, 'full') : '') + '</a></li>').join('') + '</ul></div>' : '';
     const body = X.pageHero(ctx, { crumbs, eyebrow: r.category + (r.chapterObj ? ' · ' + r.chapterObj.shortName : ''), title: esc(r.title), lead: (r.summary ? esc(r.summary) : '') + (meta ? '<span class="res-meta">' + esc(meta) + '</span>' : ''), actions: dl ? '<div class="pagehead-actions">' + dl + '</div>' : '' }) +
