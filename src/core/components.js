@@ -227,8 +227,9 @@
   function grandPatron(ctx, g) {
     if (!g || !g.name) return '';
     const name = (g.title ? g.title + ' ' : '') + g.name;
-    return '<div class="roles-top"><article class="role role--patron"><div class="person__photo">' + leaderPhoto(ctx, g, 'patron', 'yellow') + '</div>' +
-      '<h2 class="role__name">' + esc(name) + '</h2><p class="role__tag">National Grand Patron</p><p class="role__office">General Overseer, Grace Bible Mission</p></article></div>';
+    return '<article class="role role--patron"><div class="person__photo">' + leaderPhoto(ctx, g, 'patron', 'yellow') + '</div><div class="role__body">' +
+      '<span class="role__tag">' + G.brand.flame() + 'National Grand Patron</span><p class="role__office">General Overseer, Grace Bible Mission</p>' +
+      '<h2 class="role__name">' + esc(name) + '</h2><p>The father of the whole Grace Bible Mission family, whose prayers, counsel and covering stand over GBMSF in every chapter.</p></div></article>';
   }
   function roleCard(ctx, o) {
     const p = o.p, isC = o.kind === 'coordinator', F = G.brand.flame();

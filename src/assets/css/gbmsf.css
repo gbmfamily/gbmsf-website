@@ -580,10 +580,7 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 
 /* National Grand Patron card (Leadership page): same card as the two below, centred above them */
 .roles-top { display: flex; justify-content: center; margin-bottom: 1.5rem; }
-.role--patron { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .3rem; width: min(100%, 360px); padding: 1.25rem 1.25rem 1.4rem; border-top-color: var(--gb-yellow); }
-.role--patron .person__photo { width: 100%; margin-bottom: .7rem; }
-.role--patron .role__name { margin: 0; }
-.role--patron .role__office { margin: 0; }
-.role--patron .role__tag { color: #B07A00; margin: .2rem 0 0; }
-.role--patron .person__photo { max-width: 300px; }
+.roles-top > .role { width: 100%; max-width: 640px; }
+.role--patron { border-top-color: var(--gb-yellow); }
+.role--patron .role__tag { color: #B07A00; }
 .org__node--patron { background: #fff; color: var(--gb-navy); border: 2px solid var(--gb-yellow); }
