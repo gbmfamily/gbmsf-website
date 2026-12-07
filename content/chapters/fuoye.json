@@ -1,0 +1,60 @@
+{
+  "slug": "fuoye",
+  "type": "cell",
+  "shortName": "FUOYE",
+  "name": "Federal University Oye-Ekiti",
+  "university": "",
+  "campus": "",
+  "label": "FUOYE CELL",
+  "city": "",
+  "state": "Ekiti State",
+  "alsoKnownAs": [],
+  "tagline": "",
+  "intro": "",
+  "about": "",
+  "heroPhoto": "",
+  "venue": {
+    "name": "",
+    "address": "",
+    "lat": "",
+    "lng": "",
+    "approximate": true
+  },
+  "meetings": [
+    {
+      "title": "Cell Meeting",
+      "day": "",
+      "time": ""
+    }
+  ],
+  "contact": {},
+  "break": {
+    "active": false
+  },
+  "services": [],
+  "executives": [
+    {
+      "session": "2025/2026",
+      "current": true,
+      "members": [
+        {
+          "office": "Cell Leader",
+          "name": "",
+          "photo": ""
+        },
+        {
+          "office": "Secretary",
+          "name": "",
+          "photo": ""
+        },
+        {
+          "office": "Treasurer",
+          "name": "",
+          "photo": ""
+        }
+      ]
+    }
+  ],
+  "faqs": [],
+  "advisers": []
+}
