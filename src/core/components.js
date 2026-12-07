@@ -60,14 +60,14 @@
       personExtra(p, o) + '</article>';
   }
   /* Under the name: "LAUTECH · 400L" (university, or home chapter if no university is set), then the course. */
+  /* Under the name: "500L · Nursing Science", then the full university name on its own line. */
   function personExtra(p, o) {
     const u = p.university && G.model.findUni(o.unis, p.university);
-    const ch = p.chapter && o.chapters && o.chapters[p.chapter];
-    const where = u ? u.short : (p.university || (ch ? ch.uniShort || ch.shortName : (p.chapter && p.chapter !== 'national' ? p.chapter : '')));
-    const whereTitle = u && u.name !== u.short ? ' title="' + esc(u.name) + '"' : '';
-    const line1 = [where, p.level].filter(Boolean);
-    return (line1.length ? '<p class="person__extra"' + whereTitle + '>' + (where ? '<b>' + esc(where) + '</b>' + (p.level ? ' · ' : '') : '') + esc(p.level || '') + '</p>' : '') +
-      (p.course ? '<p class="person__extra">' + esc(p.course) + '</p>' : '');
+    const ch = p.chapter && p.chapter !== 'national' && o.chapters && o.chapters[p.chapter];
+    const where = u ? (u.name || u.short) : (p.university || (ch ? ch.university || ch.name : ''));
+    const line1 = [p.level, p.course].filter(Boolean).map(esc).join(' · ');
+    return (line1 ? '<p class="person__extra">' + line1 + '</p>' : '') +
+      (where ? '<p class="person__extra person__uni">' + esc(where) + '</p>' : '');
   }
   function peopleGrouped(ctx, session, o) {
     const people = session.people || [];
