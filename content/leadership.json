@@ -199,14 +199,17 @@
           "photo": "media/2026/israel-oladejo-eepux.jpg",
           "chapter": "oau",
           "course": "Quantity Surveying",
-          "level": "500L"
+          "level": "500L",
+          "university": "OAU"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Administration & Records (General Secretary)",
           "name": "Samuel Adunni",
           "photo": "",
-          "chapter": "uniosun"
+          "chapter": "uniosun",
+          "university": "UNIOSUN",
+          "level": ""
         },
         {
           "group": "Cabinet",
@@ -215,7 +218,8 @@
           "photo": "",
           "chapter": "uniosun",
           "course": "Nursing Science",
-          "level": "500L"
+          "level": "500L",
+          "university": "UNIOSUN"
         },
         {
           "group": "Cabinet",
@@ -224,70 +228,82 @@
           "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
           "chapter": "uniosun",
           "course": "Nursing Science",
-          "level": "400L"
+          "level": "400L",
+          "university": "UNIOSUN"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Chapters & Growth",
           "name": "Victor Fala",
           "photo": "",
-          "chapter": "futa"
+          "chapter": "futa",
+          "level": "500L",
+          "university": "FUTA"
         },
         {
           "group": "Administration & Records",
           "office": "Assistant General Secretary",
           "name": "Sekemi Arowosafe",
           "photo": "",
-          "chapter": ""
+          "chapter": "",
+          "university": "UNIOSUN",
+          "course": "Law"
         },
         {
           "group": "Administration & Records",
           "office": "Financial Secretary",
           "name": "Deborah Fatoke",
           "photo": "",
-          "chapter": "futa"
+          "chapter": "futa",
+          "university": "FUTA"
         },
         {
           "group": "Administration & Records",
           "office": "Organizing Secretary",
           "name": "Femi Ademola",
           "photo": "",
-          "chapter": ""
+          "chapter": "",
+          "university": "FUOYE"
         },
         {
           "group": "Administration & Records",
           "office": "Publicity Secretary",
           "name": "Toluwanimi Ojo",
           "photo": "",
-          "chapter": "uniilesha"
+          "chapter": "uniilesha",
+          "university": "UNIILESHA"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Bible Study Secretary",
           "name": "Enoch Agboola",
           "photo": "media/2026/enoch-agboola-74czr.jpg",
-          "chapter": ""
+          "chapter": "",
+          "university": "FUHSI"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Prayer, Evangelism & Outreach Secretary",
           "name": "Oyindamola Omotosho",
           "photo": "",
-          "chapter": ""
+          "chapter": "",
+          "university": "UNIOSUN"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Music Secretary",
           "name": "Emmanuel Oduniyi",
           "photo": "",
-          "chapter": ""
+          "chapter": "",
+          "university": "UNIOSUN"
         },
         {
           "group": "Welfare & Community",
           "office": "Brothers' Coordinator",
           "name": "Samuel Adunni",
           "photo": "",
-          "chapter": "uniosun"
+          "chapter": "uniosun",
+          "university": "UNIOSUN"
         },
         {
           "group": "Welfare & Community",
@@ -296,27 +312,31 @@
           "photo": "media/2026/oreoluwa-otitoola-t5zyo.jpg",
           "chapter": "uniosun",
           "course": "Nursing Science",
-          "level": "400L"
+          "level": "400L",
+          "university": "UNIOSUN"
         },
         {
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Precious Adegoke",
           "photo": "",
-          "chapter": "oau"
+          "chapter": "oau",
+          "university": "OAU"
         },
         {
           "group": "Welfare & Community",
           "office": "Students/Teens Ex-Officio I",
           "name": "Alice Fasoro",
           "photo": "",
-          "chapter": ""
+          "chapter": "",
+          "university": "UNIOSUN"
         },
         {
           "group": "Welfare & Community",
           "office": "Students/Teens Ex-Officio II",
           "name": "Mololuwa Ogunkola",
-          "chapter": "lautech"
+          "chapter": "lautech",
+          "university": "LAUTECH"
         }
       ]
     }

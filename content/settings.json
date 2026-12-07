@@ -36,5 +36,17 @@
     "owner": "gbmfamily",
     "repo": "gbmsf-website",
     "branch": "main"
-  }
+  },
+  "universities": [
+    {
+      "short": "FUOYE",
+      "name": "Federal University Oye-Ekiti",
+      "state": ""
+    },
+    {
+      "short": "FUHSI",
+      "name": "Federal University of Health Sciences, Ila-Orangun",
+      "state": ""
+    }
+  ]
 }
