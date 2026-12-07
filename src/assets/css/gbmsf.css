@@ -106,6 +106,7 @@ p { margin: 0 0 1em; }
 .ph { position: relative; display: grid; place-items: center; text-align: center; width: 100%; height: 100%; min-height: 160px; padding: 1.2rem; color: #fff; overflow: hidden; border-radius: inherit; background: var(--grad-blue); isolation: isolate; }
 .ph::before { content: ''; position: absolute; inset: 0; z-index: -1; background-image: var(--ph-pattern); background-size: 140px; opacity: .14; }
 .ph--navy { background: var(--grad-night); }
+.ph--blue { background: var(--grad-blue); }
 .ph--fire { background: var(--grad-fire); }
 .ph--yellow { background: linear-gradient(135deg, #FFE08F, var(--gb-yellow)); color: var(--gb-navy); }
 .ph__inner { max-width: 34ch; }
@@ -611,3 +612,41 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .sessions-title { margin-top: 4rem; font-size: 1.5rem; text-align: center; }
 .sessions-title + .session-links { justify-content: center; }
 @media (max-width: 560px) { .people { gap: 1.4rem .8rem; } .people > * { flex-basis: calc(50% - .4rem); } .people .person__name { font-size: 1rem; } }
+
+/* ---------- National Coordinators: the line through the years + profile ---------- */
+.coord-line { list-style: none; margin: 0 auto; padding: 0; max-width: 620px; display: grid; }
+.coord-step { position: relative; }
+.coord-step + .coord-step { padding-top: 2.2rem; }
+.coord-step + .coord-step::before { content: ""; position: absolute; left: 50%; top: .35rem; height: 1.5rem; border-left: 3px dotted var(--gb-red); transform: translateX(-50%); opacity: .55; }
+.coord-step a { display: grid; grid-template-columns: 76px 1fr auto; gap: 1.1rem; align-items: center; padding: 1rem 1.3rem 1rem 1rem; background: #fff; border: 1px solid var(--gb-line); border-radius: 22px; color: var(--gb-navy); text-decoration: none; box-shadow: var(--shadow-sm, 0 2px 10px rgba(27, 20, 100, .06)); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.coord-step a:hover, .coord-step a:focus-visible { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--gb-red); }
+.coord-step__photo { width: 76px; height: 76px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--grad-night, #1B1464); box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--gb-line); }
+.coord-step__photo img { width: 100%; height: 100%; object-fit: cover; }
+.coord-step__ini { font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; color: #fff; }
+.coord-step__text { display: grid; gap: .1rem; min-width: 0; }
+.coord-step__years { font-family: var(--font-display); font-weight: 900; font-size: .9rem; color: var(--gb-red); letter-spacing: .02em; }
+.coord-step__text b { font-family: var(--font-display); font-weight: 900; font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.2; }
+.coord-step__text small { color: var(--gb-ink-3); font-weight: 600; font-size: .88rem; }
+.coord-step__go { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--gb-mist); color: var(--gb-navy); transition: background .2s, color .2s; }
+.coord-step__go svg { width: 18px; height: 18px; }
+.coord-step a:hover .coord-step__go { background: var(--gb-red); color: #fff; }
+.coord-step--now a { border: 2px solid var(--gb-red); }
+.coord-step--now .coord-step__photo { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--gb-red); background: linear-gradient(160deg, #FF420C, #F60700); }
+.coord-step--here a { background: var(--gb-navy); border-color: var(--gb-navy); color: #fff; cursor: default; grid-template-columns: 76px 1fr; }
+.coord-step--here a:hover { transform: none; box-shadow: var(--shadow-sm, none); }
+.coord-step--here .coord-step__years { color: var(--gb-yellow); }
+.coord-step--here .coord-step__text small { color: #CFD0FF; }
+.coord-empty { max-width: 620px; margin: 1.5rem auto 0; }
+.coord-back { text-align: center; margin: 2.2rem 0 0; }
+.coord-word, .coord-profile { text-align: center; }
+.coord-word .eyebrow { justify-content: center; }
+.coord-word .quote { font-size: clamp(1.35rem, 2.6vw, 2rem); position: relative; padding-top: 2.4rem; }
+.coord-word .quote::before { content: "\201C"; position: absolute; left: 50%; top: -.6rem; transform: translateX(-50%); font-size: 4.5rem; line-height: 1; color: var(--gb-red); }
+.coord-word__by { font-weight: 800; color: var(--gb-red); margin: 0; }
+.coord-profile .prose { text-align: left; margin-top: 2rem; }
+.coord-plain { margin-inline: auto; color: var(--gb-ink-2, #3b3a5c); }
+@media (max-width: 560px) {
+  .coord-step a { grid-template-columns: 60px 1fr; padding: .85rem 1rem; gap: .9rem; }
+  .coord-step__photo { width: 60px; height: 60px; }
+  .coord-step__go { display: none; }
+}

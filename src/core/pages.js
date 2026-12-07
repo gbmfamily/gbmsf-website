@@ -293,18 +293,44 @@
       return { path: '/leadership/' + s.slug + '/', title: 'GBMSF national executives ' + s.session, description: 'The national executives of Grace Bible Mission Students\' Fellowship for the ' + s.session + ' academic session.', body, nav: 'leadership', crumbs };
     });
   }
+  /* National Coordinators: a list page (current one up front, then the line of those who served before)
+     and a profile page for each. Short words only: no explanations of how the role is given. */
   function coordinatorsPages(ctx) {
     const m = ctx.m;
     const crumbs = [{ name: 'Leadership', path: '/leadership/' }, { name: 'National Coordinators', path: '/leadership/coordinators/' }];
-    const item = (p) => '<li><div class="person__photo">' + (p.photo ? X.img(ctx, p.photo, p.name, 'past-coordinator') : X.ph(ctx, 'past-coordinator', { initials: U.initials(p.name) || '★', compact: true, variant: p.current ? 'fire' : 'navy' })) + '</div><div><span class="years">' + esc(p.years) + '</span><h3 style="margin:.2rem 0">' + '<a href="' + ctx.url(p.path) + '" style="color:inherit;text-decoration:none">' + esc((p.title ? p.title + ' ' : '') + (p.name || 'Name coming soon')) + '</a></h3><p class="muted" style="margin:0">' + (p.current ? 'Current National Coordinator' : 'Former National Coordinator') + '</p></div></li>';
-    const list = X.pageHero(ctx, { crumbs, eyebrow: 'Leadership', title: 'Our National Coordinators', lead: 'Every pastor who has carried the oversight of GBMSF, from the current National Coordinator to those who served before.' }) +
-      '<section class="section"><div class="container container--narrow">' + (m.currentCoordinator ? '<h2>Current</h2><ul class="timeline">' + item(m.currentCoordinator) + '</ul>' : '') +
-      '<h2 style="margin-top:3rem">Previous National Coordinators</h2>' + (m.previousCoordinators.length ? '<ul class="timeline">' + m.previousCoordinators.map(item).join('') + '</ul>' : '<div class="empty">Records of previous National Coordinators will be added here.</div>') + '</div></section>';
+    const full = (p) => (p.title ? p.title + ' ' : '') + (p.name || 'Name coming soon');
+    const shieldPhoto = (p, eager) => '<div class="shield-frame">' + (p && p.photo ? X.img(ctx, p.photo, full(p) + ', National Coordinator', p.current ? 'coordinator' : 'past-coordinator', { eager: !!eager }) : X.ph(ctx, p && p.current ? 'coordinator' : 'past-coordinator', { variant: p && p.current ? 'fire' : 'blue', initials: p && p.name ? U.initials(p.name) : undefined })) + '</div>';
+    const visual = (p, tag) => '<div class="hero__visual leader-visual">' + shieldPhoto(p, true) + (tag === false ? '</div>' : '<div class="leader-tag"><b>' + esc(full(p)) + '</b><span>' + (p.current ? 'National Coordinator' : 'Former National Coordinator') + ' · ' + esc(p.years) + '</span></div></div>');
+    /* One step in the line of coordinators: newest at the top, joined by a line. */
+    const step = (p, here) => '<li class="coord-step' + (p.current ? ' coord-step--now' : '') + (here ? ' coord-step--here' : '') + '"><a href="' + ctx.url(p.path) + '"' + (here ? ' aria-current="page"' : '') + '><span class="coord-step__photo">' + (p.photo ? X.img(ctx, p.photo, full(p), p.current ? 'coordinator' : 'past-coordinator') : '<span class="coord-step__ini">' + esc(U.initials(p.name) || '★') + '</span>') + '</span><span class="coord-step__text"><span class="coord-step__years">' + esc(p.years) + '</span><b>' + esc(full(p)) + '</b><small>' + (p.current ? 'National Coordinator' : 'Former National Coordinator') + '</small></span>' + (here ? '' : '<span class="coord-step__go" aria-hidden="true">' + I.arrow + '</span>') + '</a></li>';
+    const line = (here) => '<ol class="coord-line">' + m.coordinators.map((p) => step(p, p === here)).join('') + '</ol>';
+    const cur = m.currentCoordinator;
+
+    /* ---- List page ---- */
+    const listHero = X.pageHero(ctx, { cls: cur ? 'hero--split' : '', crumbs, eyebrow: 'Leadership', title: 'Our National <span class="hl">Coordinators</span>',
+      lead: 'The pastors who watch over GBMSF, past and present.',
+      actions: cur ? '<div class="btn-row" style="margin-top:1.6rem"><a class="btn" href="' + ctx.url(cur.path) + '">Read profile</a>' + (m.previousCoordinators.length ? '<a class="btn btn--ghost" href="#through-the-years">Through the years</a>' : '') + '</div>' : '',
+      aside: cur ? visual(cur) : '' });
+    const word = cur && cur.message ? '<section class="section"><div class="container container--narrow coord-word"><div class="eyebrow">' + B.flame() + 'A word to students</div><p class="quote">' + esc(cur.message) + '</p><p class="coord-word__by">' + esc(full(cur)) + '</p></div></section>' : '';
+    const list = listHero + word +
+      '<section class="section' + (word ? ' section--mist' : '') + '" id="through-the-years"><div class="container"><div class="section-head section-head--center"><div><div class="eyebrow">' + B.flame() + 'Through the years</div><h2>Every National Coordinator</h2></div></div>' +
+      (m.coordinators.length ? line(null) : '') + (m.previousCoordinators.length ? '' : '<div class="empty coord-empty">Earlier National Coordinators will be added here.</div>') +
+      '<p class="coord-back"><a class="link-arrow" href="' + ctx.url('/leadership/') + '">All leadership</a></p></div></section>';
     const pages = [{ path: '/leadership/coordinators/', title: 'GBMSF National Coordinators, past and present', description: 'The National Coordinators of Grace Bible Mission Students\' Fellowship, past and present, with their years of service.', body: list, nav: 'leadership', crumbs }];
+
+    /* ---- Profile pages ---- */
     m.coordinators.forEach((p) => {
       const c2 = crumbs.concat([{ name: p.name || 'National Coordinator', path: p.path }]);
-      const body = X.pageHero(ctx, { crumbs: c2, eyebrow: (p.current ? 'National Coordinator' : 'Former National Coordinator') + ' · ' + p.years, title: esc((p.title ? p.title + ' ' : '') + (p.name || 'Name coming soon')) }) +
-        '<section class="section"><div class="container"><div class="leader-feature"><div class="person__photo">' + (p.photo ? X.img(ctx, p.photo, p.name, p.current ? 'coordinator' : 'past-coordinator') : X.ph(ctx, p.current ? 'coordinator' : 'past-coordinator', { variant: 'navy' })) + '</div><div class="prose">' + (p.bio ? ctx.md(p.bio) : '<p>' + esc((p.current ? 'Serving' : 'Served') + ' as National Coordinator of Grace Bible Mission Students\' Fellowship' + (p.from ? (p.current ? ' since ' + p.from : ' from ' + p.from + (p.to ? ' to ' + p.to : '')) : '') + '.') + '</p>') + (p.message ? '<blockquote><p>' + esc(p.message) + '</p></blockquote>' : '') + '<p><a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">All National Coordinators</a></p></div></div></div></section>';
+      const meta = '<div class="hero-meta"><span>' + I.calendar + esc(p.years) + '</span></div>';
+      const hero = X.pageHero(ctx, { cls: 'hero--split', crumbs: c2, eyebrow: p.current ? 'National Coordinator' : 'Former National Coordinator', title: esc(full(p)), actions: meta, aside: visual(p, false) });
+      const said = p.message ? '<div class="coord-word"><p class="quote">' + esc(p.message) + '</p></div>' : '';
+      const story = p.bio ? '<div class="prose coord-bio">' + ctx.md(p.bio) + '</div>' : (said ? '' : '<p class="lead coord-plain">' + esc((p.current ? 'Serving' : 'Served') + ' as National Coordinator of Grace Bible Mission Students\' Fellowship' + (p.from ? (p.current ? ' since ' + p.from : ' from ' + p.from + (p.to ? ' to ' + p.to : '')) : '') + '.') + '</p>');
+      const others = m.coordinators.length > 1;
+      const body = hero +
+        '<section class="section"><div class="container container--narrow coord-profile">' + said + story + '</div></section>' +
+        '<section class="section section--mist"><div class="container"><div class="section-head section-head--center"><div><div class="eyebrow">' + B.flame() + 'Through the years</div><h2>' + (others ? 'Every National Coordinator' : 'National Coordinators') + '</h2></div></div>' + line(p) +
+        (others ? '' : '<div class="empty coord-empty">Earlier National Coordinators will be added here.</div>') +
+        '<p class="coord-back"><a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">All National Coordinators</a></p></div></section>';
       pages.push({ path: p.path, title: (p.name || 'National Coordinator') + ', GBMSF National Coordinator ' + p.years, description: (p.name || 'The National Coordinator') + (p.current ? ' is the National Coordinator of ' : ' served as National Coordinator of ') + 'Grace Bible Mission Students\' Fellowship (' + p.years + ').', body, nav: 'leadership', crumbs: c2, noindex: !p.name,
         jsonld: p.name ? [{ '@context': 'https://schema.org', '@type': 'Person', name: p.name, honorificPrefix: p.title || undefined, jobTitle: (p.current ? '' : 'Former ') + 'National Coordinator, GBMSF', affiliation: { '@id': ORG_ID(ctx) } }] : [] });
     });

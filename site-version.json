@@ -1,5 +1,5 @@
 {
-  "version": "1.16.0",
+  "version": "1.17.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -192,6 +192,12 @@
       "title": "Leadership hero and centred layouts",
       "installedAt": "2026-12-07T19:07:47.307Z",
       "files": 5
+    },
+    {
+      "version": "1.17.0",
+      "title": "New look for the National Coordinators pages",
+      "installedAt": "2026-12-07T19:21:40.226Z",
+      "files": 2
     }
   ]
 }
