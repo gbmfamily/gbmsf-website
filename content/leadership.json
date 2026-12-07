@@ -340,5 +340,10 @@
         }
       ]
     }
-  ]
+  ],
+  "grandPatron": {
+    "title": "Pastor",
+    "name": "Kayode Ajayi",
+    "photo": "media/2026/kayode-ajayi-89x9j.jpg"
+  }
 }
