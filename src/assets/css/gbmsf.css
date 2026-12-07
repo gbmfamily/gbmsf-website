@@ -357,13 +357,13 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 @media (min-width: 760px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1fr; } }
 .footer-grid h4 { color: var(--gb-yellow); font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1rem; }
 .footer-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-weight: 600; }
-.footer-brand svg { height: 150px; width: auto; margin-bottom: 1.2rem; }
+.footer-brand .footer-logo { height: 150px; width: auto; margin-bottom: 1.2rem; }
 .footer-brand p { max-width: 36ch; }
 .footer-bottom { border-top: 1px solid rgba(255, 255, 255, .1); padding-block: 1.3rem; display: flex; flex-wrap: wrap; gap: .8rem 2rem; justify-content: space-between; font-size: .85rem; }
 .socials { display: flex; gap: .5rem; margin-top: 1rem; }
 .socials a { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .08); }
 .socials a:hover { background: var(--gb-red); text-decoration: none; }
-.socials svg { width: 20px; height: 20px; }
+.socials svg { width: 20px; height: 20px; display: block; margin: 0; }
 .parent-link { display: inline-flex; align-items: center; gap: .6rem; padding: .7rem 1rem; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); margin-top: .4rem; }
 
 /* ---------- Misc ---------- */
@@ -470,8 +470,8 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
   .footer-grid { text-align: center; justify-items: center; grid-template-columns: 1fr 1fr; gap: 2rem 1rem; }
   .footer-grid > .footer-brand { grid-column: 1 / -1; }
   .footer-grid > div:last-child { grid-column: 1 / -1; }
-  .footer-brand svg { height: 110px; }
+  .footer-brand .footer-logo { height: 110px; }
   .footer-grid ul { justify-items: center; }
-  .footer-brand svg { display: block; margin-inline: auto; } .footer-brand p { margin-inline: auto; }
+  .footer-brand .footer-logo { display: block; margin-inline: auto; } .footer-brand p { margin-inline: auto; }
   .footer-bottom { flex-direction: column; align-items: center; text-align: center; }
 }

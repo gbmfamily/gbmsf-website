@@ -1,5 +1,5 @@
 {
-  "version": "1.5.1",
+  "version": "1.5.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -50,10 +50,10 @@
       "files": 3
     },
     {
-      "version": "1.5.1",
-      "title": "Course and level for executives",
-      "installedAt": "2026-12-07T11:22:26.979Z",
-      "files": 3
+      "version": "1.5.2",
+      "title": "Social icon fix",
+      "installedAt": "2026-12-07T11:24:06.703Z",
+      "files": 1
     }
   ]
 }
