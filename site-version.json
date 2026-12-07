@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
+  "version": "1.10.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -102,6 +102,12 @@
       "title": "Foundational Believers' Class",
       "installedAt": "2026-12-07T14:04:32.385Z",
       "files": 8
+    },
+    {
+      "version": "1.10.0",
+      "title": "Visual editor",
+      "installedAt": "2026-12-07T14:42:54.988Z",
+      "files": 7
     }
   ]
 }

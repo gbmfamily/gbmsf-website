@@ -459,6 +459,36 @@
         : h('div', { class: 'panel muted' }, 'No resources yet. Click "+ New resource" to add your first manual or study outline.')];
   }
   function markdownField(f, obj, set, lab, help) {
+    if (f.tall && window.GBMSF_EDITOR && !LS.get('rawEditor', false)) return visualField(f, obj, set, lab, help);
+    return rawMarkdownField(f, obj, set, lab, help);
+  }
+  function visualField(f, obj, set, lab, help) {
+    var prev = h('div', { class: 've-card__prev prose' });
+    var meta = h('span', { class: 've-card__meta' });
+    function refresh() {
+      var md = obj[f.k] || '';
+      prev.innerHTML = md.trim() ? U.markdown(md.slice(0, 2500), { media: mediaUrl }) : '<p style="color:#8a89a0">Nothing written yet.</p>';
+      var words = U.stripHtml(U.markdown(md, {})).split(/\s+/).filter(Boolean).length;
+      var secs = (md.match(/^# /gm) || []).length;
+      meta.textContent = words.toLocaleString() + ' words' + (f.sections && secs ? ' · ' + secs + ' sections' : '');
+    }
+    function openEditor() {
+      window.GBMSF_EDITOR.open({
+        value: obj[f.k] || '', title: obj.title || '', kind: f.sections ? 'Resource' : 'Blog post', sections: !!f.sections,
+        media: mediaUrl, pickPhoto: pickPhoto,
+        preview: function () { preview(currentPreviewPath()); },
+        onChange: function (md) { if (md !== (obj[f.k] || '')) set(md); },
+        onClose: function () { refresh(); }
+      });
+    }
+    refresh();
+    return h('div', { class: 'field field--md' }, lab, help,
+      h('div', { class: 've-card' }, prev,
+        h('div', { class: 've-card__bar' },
+          h('button', { type: 'button', class: 've-card__open', onclick: openEditor }, '✎ Open the editor'), meta,
+          h('button', { type: 'button', class: 've-card__raw', title: 'For advanced users', onclick: function () { LS.set('rawEditor', true); render(); toast('Switched to the Markdown editor. Use "Visual editor" to switch back.'); } }, 'Use Markdown instead'))));
+  }
+  function rawMarkdownField(f, obj, set, lab, help) {
     var ta = h('textarea', { class: 'md' + (f.tall ? ' md--tall' : ''), rows: f.tall ? 18 : 6, oninput: function (e) { set(e.target.value); prev.innerHTML = U.markdown(e.target.value, { media: mediaUrl }); } });
     ta.value = obj[f.k] || '';
     var prev = h('div', { class: 'md-prev prose', html: U.markdown(ta.value, { media: mediaUrl }) });
@@ -473,7 +503,8 @@
       h('button', { type: 'button', onclick: function () { line('> '); }, title: 'Quote / scripture' }, '❝ Quote'),
       h('button', { type: 'button', onclick: function () { var u = prompt('Paste the link address'); if (u) wrapSel('[', '](' + u + ')'); }, title: 'Link' }, '🔗 Link'),
       h('button', { type: 'button', onclick: function () { pickPhoto(obj.title || 'photo').then(function (rel) { if (rel) { wrapSel('\n![Photo description](' + rel + ')\n', ''); updateBadge(); } }); }, title: 'Photo' }, '📷 Photo'),
-      h('button', { type: 'button', onclick: function () { var u = prompt('Paste a YouTube link'); if (u) wrapSel('\n' + u + '\n', ''); }, title: 'YouTube video' }, '▶ Video'));
+      h('button', { type: 'button', onclick: function () { var u = prompt('Paste a YouTube link'); if (u) wrapSel('\n' + u + '\n', ''); }, title: 'YouTube video' }, '▶ Video'),
+      f.tall && window.GBMSF_EDITOR ? h('button', { type: 'button', onclick: function () { LS.set('rawEditor', false); render(); }, title: 'Back to the visual editor' }, '✎ Visual editor') : null);
     return h('div', { class: 'field field--md' }, lab, help, bar, h('div', { class: 'md-wrap' }, ta, prev));
   }
   function listField(f, obj, ctx) {

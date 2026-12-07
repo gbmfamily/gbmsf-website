@@ -40,6 +40,7 @@
       social,
       { k: 'parentLinks', t: 'list', l: 'Family links (footer)', item: 'label', fields: [{ k: 'label', t: 'text', l: 'Label' }, { k: 'url', t: 'url', l: 'Address' }] },
       { k: 'headquarters', t: 'text', l: 'Headquarters address' },
+      { k: 'goatcounter', t: 'text', l: 'GoatCounter code (visitor statistics)', ph: 'gbmsf', h: 'Free, private visitor counts with no cookie banner. Sign up at goatcounter.com, choose a code (e.g. gbmsf), and type it here. Leave empty to turn statistics off. View the numbers at https://CODE.goatcounter.com' },
       { k: 'homeHeroPhoto', t: 'image', l: 'Home page main photo', shot: 'home-hero', ratio: 1 },
       { k: 'homeStoryPhoto', t: 'image', l: 'Home page vision photo', shot: 'home-story', ratio: 1.6 }
     ],
@@ -124,7 +125,7 @@
       { k: 'summary', t: 'textarea', l: 'Short description (1–2 sentences, used on the card, the PDF cover and by Google)' },
       { k: 'edition', t: 'text', l: 'Edition (optional)', ph: '1st edition, 2026', half: true },
       { k: 'updated', t: 'date', l: 'Last updated', half: true, h: 'Set automatically when you publish a change to the text.' },
-      { k: 'body', t: 'markdown', l: 'The text', tall: true, sections: true, h: 'Use "Section" for each main part (each one starts a new page in the PDF and appears in the contents). Use "H" for smaller headings inside a section. Have it in Word already? Use "Import from Word" above. Leave empty if you only want to offer an uploaded file.' },
+      { k: 'body', t: 'markdown', l: 'The text', tall: true, sections: true, h: 'Click "Open the editor" to write. Use a Section for each main part, such as each lesson: it starts a new page in the PDF and appears in the contents. Have it in Word already? Use "Import from Word" above, or paste it straight into the editor. Leave empty if you only want to offer an uploaded file.' },
       { k: 'file', t: 'file', l: 'Or upload a ready-made file (PDF or Word)', h: 'Only used when "The text" is empty. Good for documents you do not want to retype.' },
       { k: 'order', t: 'number', l: 'Order in its category (optional)', half: true, h: 'Lower numbers come first.' },
       { k: 'draft', t: 'bool', l: 'Draft (don\'t show on the website yet)' },

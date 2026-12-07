@@ -142,7 +142,7 @@ details.panel[open] > summary::before { content: '▾'; }
 .changes { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .4rem; }
 
 /* preview */
-.pv { position: fixed; inset: 0; z-index: 100; background: rgba(15, 11, 62, .85); display: grid; grid-template-rows: auto 1fr; }
+.pv { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 11, 62, .85); display: grid; grid-template-rows: auto 1fr; }
 .pv__bar { display: flex; gap: 1rem; align-items: center; padding: .7rem 1rem; background: var(--gb-navy-deep); color: #fff; flex-wrap: wrap; }
 .pv__url { flex: 1; font-size: .85rem; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv__stage { display: grid; place-items: stretch; padding: 0; overflow: hidden; }
@@ -153,14 +153,14 @@ details.panel[open] > summary::before { content: '▾'; }
 .seg button { font: inherit; border: 0; background: transparent; color: #fff; padding: .35em .9em; border-radius: 999px; cursor: pointer; font-weight: 700; }
 .seg button.is-on { background: #fff; color: var(--gb-navy); }
 
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 200; background: var(--gb-navy); color: #fff; padding: .8rem 1.2rem; border-radius: 14px; box-shadow: var(--shadow-lg); font-weight: 600; max-width: min(560px, 92vw); transition: opacity .5s; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1100; background: var(--gb-navy); color: #fff; padding: .8rem 1.2rem; border-radius: 14px; box-shadow: var(--shadow-lg); font-weight: 600; max-width: min(560px, 92vw); transition: opacity .5s; }
 .toast--warn { background: #7A5300; } .toast--err { background: var(--gb-red-deep); }
 .toast.out { opacity: 0; }
 [hidden] { display: none !important; }
 .list > .btn-s, .strings > .btn-s { justify-self: start; }
 
 /* reuse-photo picker */
-.pick { position: fixed; inset: 0; z-index: 120; background: rgba(15, 11, 62, .7); display: grid; place-items: center; padding: 1rem; }
+.pick { position: fixed; inset: 0; z-index: 1020; background: rgba(15, 11, 62, .7); display: grid; place-items: center; padding: 1rem; }
 .pick__box { background: #fff; border-radius: 22px; width: min(820px, 100%); max-height: 88vh; overflow: auto; padding: 1.4rem; display: grid; gap: .8rem; }
 .pick__q { width: 100%; padding: .7rem 1rem; border-radius: 12px; border: 2px solid #E3E3F0; font: inherit; }
 .pick__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; }
