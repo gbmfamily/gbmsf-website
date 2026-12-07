@@ -57,8 +57,17 @@
     const photo = p.photo ? img(ctx, p.photo, p.name + ', ' + (p.office || ''), 'executive') : ph(ctx, o.shot || 'executive', { initials: U.initials(p.name) || '★', compact: true, variant: o.variant || 'navy', alt: p.name });
     return '<article class="person"><div class="person__photo">' + photo + '</div><h3 class="person__name">' + esc(p.name) + '</h3>' +
       (p.office ? '<p class="person__role">' + esc(p.office) + '</p>' : '') +
-      (p.chapter && o.chapters && o.chapters[p.chapter] ? '<p class="person__extra">' + esc(o.chapters[p.chapter].shortName) + '</p>' : (p.chapter ? '<p class="person__extra">' + esc(p.chapter) + '</p>' : '')) +
-      (p.course || p.level ? '<p class="person__extra">' + esc([p.course, p.level].filter(Boolean).join(' · ')) + '</p>' : '') + '</article>';
+      personExtra(p, o) + '</article>';
+  }
+  /* Under the name: "LAUTECH · 400L" (university, or home chapter if no university is set), then the course. */
+  function personExtra(p, o) {
+    const u = p.university && G.model.findUni(o.unis, p.university);
+    const ch = p.chapter && o.chapters && o.chapters[p.chapter];
+    const where = u ? u.short : (p.university || (ch ? ch.uniShort || ch.shortName : (p.chapter && p.chapter !== 'national' ? p.chapter : '')));
+    const whereTitle = u && u.name !== u.short ? ' title="' + esc(u.name) + '"' : '';
+    const line1 = [where, p.level].filter(Boolean);
+    return (line1.length ? '<p class="person__extra"' + whereTitle + '>' + (where ? '<b>' + esc(where) + '</b>' + (p.level ? ' · ' : '') : '') + esc(p.level || '') + '</p>' : '') +
+      (p.course ? '<p class="person__extra">' + esc(p.course) + '</p>' : '');
   }
   function peopleGrouped(ctx, session, o) {
     const people = session.people || [];
@@ -167,6 +176,8 @@
       '<a href="' + ctx.url('/leadership/') + '">Leadership</a><a href="' + ctx.url('/events/') + '">Events</a>' + (m.resources && m.resources.length ? '<a href="' + ctx.url('/resources/') + '">Resources</a>' : '') + '<a href="' + ctx.url('/blog/') + '">Blog</a><a href="' + ctx.url('/contact/') + '">Contact</a></nav>' +
       '<div class="flame-row" style="background-image:var(--flames-red);margin-top:2rem"></div></div>';
   }
+  /* GoatCounter visitor statistics: only the code (e.g. gbmsf) or a full https://gbmsf.goatcounter.com link is accepted. */
+  function gcCode(ctx) { const m = String(ctx.m.settings.goatcounter || '').trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]+)(?:\.goatcounter\.com)?\/?/); return m ? m[1] : ''; }
   function footer(ctx) {
     const m = ctx.m, s = m.settings;
     const socials = ['instagram', 'facebook', 'x', 'youtube', 'tiktok'].filter((k) => s.social && s.social[k]).map((k) => '<a href="' + esc(socialUrl(k, s.social[k])) + '" target="_blank" rel="noopener" aria-label="' + socialName(k) + '">' + I[k] + '</a>').join('');
@@ -179,7 +190,7 @@
   }
 
   function layout(ctx, page) {
-    return '<!doctype html><html lang="en-NG"><head>' + head(ctx, page) + '</head><body' + (page.bodyClass ? ' class="' + page.bodyClass + '"' : '') + '>' +
+    return '<!doctype html><html lang="en-NG"><head>' + head(ctx, page) + (gcCode(ctx) && !ctx.preview && !page.noindex ? '<script data-goatcounter="https://' + gcCode(ctx) + '.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' : '') + '</head><body' + (page.bodyClass ? ' class="' + page.bodyClass + '"' : '') + '>' +
       '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + G.brand.shieldClipDef() + '</defs></svg>' +
       header(ctx, page) + '<main id="main">' + page.body + '</main>' + footer(ctx) +
       (ctx.inlineJs ? '<script>' + ctx.inlineJs + '</script>' : '<script src="' + ctx.asset('js/site.js') + '" defer></script>') + (ctx.previewScript || '') + '</body></html>';

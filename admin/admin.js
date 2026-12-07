@@ -253,7 +253,20 @@
       case 'textarea': inp = h('textarea', { rows: 3, placeholder: f.ph || '', oninput: function (e) { set(e.target.value); } }); inp.value = v || ''; break;
       case 'markdown': return markdownField(f, obj, set, lab, help);
       case 'bool': inp = h('input', { type: 'checkbox', onchange: function (e) { set(e.target.checked); } }); inp.checked = !!v; return h('label', { class: 'field field--bool' }, inp, h('span', null, h('span', { class: 'field__label' }, f.l), help));
-      case 'select': inp = h('select', { onchange: function (e) { set(e.target.value); } }, f.options.map(function (o) { return h('option', { value: o[0] }, o[1]); })); inp.value = v || f.options[0][0]; break;
+      case 'select': { var sopts = f.options.slice(); if (v && !sopts.some(function (o) { return o[0] === v; })) sopts.push([v, v]); inp = h('select', { onchange: function (e) { set(e.target.value); } }, sopts.map(function (o) { return h('option', { value: o[0] }, o[1]); })); inp.value = v || f.options[0][0]; break; }
+      case 'university': {
+        var ulist = universities(), ucur = v ? G.model.findUni(ulist, v) : null, ukey = function (u) { return f.store === 'name' ? u.name : u.short; };
+        var uopts = function (cur) { var o = [['', '(not set)']].concat(ulist.map(function (u) { return [ukey(u), u.short + (u.name && u.name !== u.short ? ' · ' + u.name : '')]; })); if (cur && !G.model.findUni(ulist, cur)) o.push([cur, cur]); o.push(['__add', '+ Add a university…']); return o; };
+        var fillOpts = function (sel, cur) { sel.innerHTML = ''; uopts(cur).forEach(function (o) { sel.appendChild(h('option', { value: o[0] }, o[1])); }); };
+        var pick = function (u) { set(ukey(u)); if (f.fill) { if (!obj.shortName) obj.shortName = u.short; if (!obj.name) obj.name = u.name; if (!obj.state && u.state) obj.state = u.state; } };
+        inp = h('select', { onchange: function (e) {
+          var val = e.target.value;
+          if (val === '__add') { var u = addUniversity(); if (u) { pick(u); ulist = universities(); fillOpts(e.target, ukey(u)); e.target.value = ukey(u); if (f.fill) render(); } else e.target.value = obj[f.k] || ''; return; }
+          var u2 = G.model.findUni(ulist, val); if (u2) { pick(u2); if (f.fill) render(); } else set(val);
+        } }, uopts(v).map(function (o) { return h('option', { value: o[0] }, o[1]); }));
+        inp.value = ucur ? ukey(ucur) : (v || '');
+        break;
+      }
       case 'chapter': {
         var opts = (f.national ? [['national', 'GBMSF National']] : [['', '(none)']]).concat(Object.keys(state.data.chapters).map(function (s) { var c = state.data.chapters[s]; return [s, 'GBMSF ' + c.shortName + (c.campus ? ' ' + c.campus : '') + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter')]; }));
         inp = h('select', { onchange: function (e) { set(e.target.value); } }, opts.map(function (o) { return h('option', { value: o[0] }, o[1]); })); inp.value = v || opts[0][0]; break;
@@ -731,7 +744,7 @@
 
   function shell(main) {
     var n = changes().length;
-    var nav = [['home', 'Home', 'flame'], ['services', 'Sunday services', 'calendar'], ['people', 'Leaders & executives', 'users'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book'], ['resources', 'Resources', 'book'], ['chapters', 'Chapters', 'pin'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['letters', 'Letterheads', 'mail'], ['updates', 'Updates', 'external']];
+    var nav = [['home', 'Home', 'flame'], ['services', 'Sunday services', 'calendar'], ['people', 'Leaders & executives', 'users'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book'], ['resources', 'Resources', 'book'], ['chapters', 'Chapters', 'pin'], ['universities', 'Universities', 'school'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['letters', 'Letterheads', 'mail'], ['updates', 'Updates', 'external']];
     $app.innerHTML = '';
     $app.appendChild(h('div', { class: 'shell' },
       h('aside', { class: 'side' },
@@ -933,6 +946,36 @@
       h('li', null, 'When a phone number or email changes, update it in the console, publish, and download the letterhead again.'))));
     return out;
   }
+  function universities() { return G.model.uniList(state.data.settings, chapters()); }
+  function addUniversity() {
+    var short = prompt('Short name of the university, as students say it (for example UNILAG, FUOYE, OOU):');
+    if (!short || !short.trim()) return null;
+    var ex = G.model.findUni(universities(), short);
+    if (ex) { toast(ex.short + ' is already on the list.'); return ex; }
+    var name = prompt('Full name of ' + short.trim() + ' (for example University of Lagos):', '');
+    if (name == null) return null;
+    var u = { short: short.trim(), name: (name.trim() || short.trim()), state: '' };
+    state.data.settings.universities = state.data.settings.universities || [];
+    state.data.settings.universities.push(u);
+    markDirty(); toast('Added ' + u.short + ' to the list of universities.');
+    return u;
+  }
+  function universitiesView() {
+    var saved = state.data.settings.universities = state.data.settings.universities || [];
+    var fromChapters = universities().filter(function (u) { return u.hasFellowship && !G.model.findUni(saved, u.short) && !G.model.findUni(saved, u.name); });
+    var used = {};
+    var count = function (list) { (list || []).forEach(function (s) { (s.members || []).forEach(function (m) { if (m.university && m.name) { var u = G.model.findUni(universities(), m.university); var k = u ? u.short : m.university; used[k] = (used[k] || 0) + 1; } }); }); };
+    count(state.data.leadership.national);
+    return [head('Universities', 'One list used everywhere: pick from it for chapters and for national executives, so names are always written the same way. Universities with a GBMSF fellowship are added automatically.'),
+      h('div', { class: 'card' },
+        h('h3', null, 'Universities with a GBMSF fellowship'),
+        h('p', { class: 'muted' }, 'These come from your chapters. To change one, edit the chapter.'),
+        h('div', { class: 'rows' }, universities().filter(function (u) { return u.hasFellowship; }).map(function (u) { return h('div', { class: 'rowitem' }, h('span', { class: 'pill pill--g' }, 'Fellowship'), h('div', null, h('b', null, u.short), h('small', { class: 'muted block' }, u.name + (used[u.short] ? ' · ' + used[u.short] + ' national executive' + (used[u.short] === 1 ? '' : 's') : '')))); }))),
+      h('div', { class: 'card' },
+        h('h3', null, 'Other universities'),
+        h('p', { class: 'muted' }, 'Add universities where a national executive studies, or where a fellowship may start. Use the arrows to reorder; the list is shown A to Z in the console.'),
+        listField({ k: 'universities', l: 'Universities', item: 'short', fields: S.university }, state.data.settings, {}))];
+  }
   function photosView() {
     var rows = [];
     var add = function (where, val, shot, goto) { rows.push({ where: where, val: val, shot: shot, goto: goto }); };
@@ -973,7 +1016,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, photos: photosView, letters: lettersView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }

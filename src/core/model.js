@@ -44,6 +44,24 @@
   }
   function universityName(c) { return String(c.university || '').trim() || String(c.name || c.shortName || '').split(',')[0].trim(); }
 
+  /* One shared list of universities: those added in the console (settings.universities) plus every
+     university that has a GBMSF fellowship. Executives and chapters pick from it. */
+  const ukey = (s) => String(s || '').trim().toLowerCase();
+  function findUni(list, v) { const k = ukey(v); return k ? (list || []).find((u) => ukey(u.short) === k || ukey(u.name) === k) || null : null; }
+  function resolveUniName(c, saved) { const v = String(c.university || '').trim(); if (v) { const u = findUni(saved, v); return u ? u.name : v; } return universityName(c); }
+  function uniList(settings, chapters) {
+    const saved = ((settings && settings.universities) || []).filter((u) => u && (u.short || u.name));
+    const out = saved.map((u) => ({ short: String(u.short || u.name).trim(), name: String(u.name || u.short).trim(), state: u.state || '', hasFellowship: false }));
+    (chapters || []).forEach((c) => {
+      if (!c) return;
+      const name = resolveUniName(c, saved), short = String(c.shortName || '').trim();
+      const e = findUni(out, name) || findUni(out, short);
+      if (e) { e.hasFellowship = true; return; }
+      out.push({ short: short || name, name: name || short, state: c.state || '', hasFellowship: true });
+    });
+    return out.sort((a, b) => a.short.localeCompare(b.short));
+  }
+
   function chapterTitle(c) { return 'GBMSF ' + c.shortName + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter'); }
 
   function sortSessions(list) { return (list || []).slice().sort((a, b) => U.sessionKey(b.session) - U.sessionKey(a.session)); }
@@ -74,7 +92,7 @@
     const chapters = (raw.chapters || []).filter((c) => c && c.slug).map((c0) => {
       const c = JSON.parse(JSON.stringify(c0));
       const ci = campuses[c.slug];
-      Object.assign(c, { uniShort: ci.uniShort, campus: ci.campus, multiCampus: ci.multi, groupSlug: ci.groupSlug, shortName: ci.shortName, university: universityName(c) });
+      Object.assign(c, { uniShort: ci.uniShort, campus: ci.campus, multiCampus: ci.multi, groupSlug: ci.groupSlug, shortName: ci.shortName, university: resolveUniName(c, (raw.settings && raw.settings.universities) || []) });
       c.title = chapterTitle(c);
       c.typeLabel = (types[c.type] || types.campus).label;
       c.path = ci.path;
@@ -93,6 +111,7 @@
       return c;
     }).sort((a, b) => (a.type === b.type ? a.shortName.localeCompare(b.shortName) : a.type === 'campus' ? -1 : 1));
     const chapterBySlug = {}; chapters.forEach((c) => { chapterBySlug[c.slug] = c; });
+    const unis = uniList(raw.settings, raw.chapters);
     const universities = [];
     chapters.filter((c) => c.multiCampus).forEach((c) => {
       let u = universities.find((x) => x.slug === c.groupSlug);
@@ -165,8 +184,8 @@
     }).sort((a, b) => { const ia = CAT_ORDER.indexOf(a.category), ib = CAT_ORDER.indexOf(b.category); return a.category === b.category ? String(a.order || 999).localeCompare(String(b.order || 999), undefined, { numeric: true }) || a.title.localeCompare(b.title) : (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.category.localeCompare(b.category); });
     const resourceCategories = U.uniqueBy(resources.map((r) => r.category), (x) => x);
 
-    return { settings, about, chapters, chapterBySlug, universities, resources, resourceCategories, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { settings, about, chapters, chapterBySlug, universities, unis, resources, resourceCategories, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
-  G.model = { prepare, campusInfo, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
+  G.model = { prepare, campusInfo, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

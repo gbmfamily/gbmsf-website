@@ -8,7 +8,8 @@
     var f = [];
     if (withGroup) f.push({ k: 'group', t: 'text', l: 'Group', h: 'e.g. Cabinet, Administration & Records. People with the same group are shown together.' });
     f.push({ k: 'office', t: 'text', l: 'Office', req: true, h: 'Holding two offices on this team? Use one entry and type both, e.g. General Secretary & Welfare Officer.' }, { k: 'name', t: 'text', l: 'Full name', h: 'Leave empty if the office is vacant: it will simply not show. Write each person\'s name the same way on every team so their photo can be reused.' }, { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 });
-    f.push({ k: 'course', t: 'text', l: 'Course (optional)', h: 'As at the time of service, e.g. Mechanical Engineering', half: true }, { k: 'level', t: 'text', l: 'Level (optional)', h: 'As at the time of service, e.g. 400L', half: true });
+    if (withChapter) f.push({ k: 'university', t: 'university', l: 'University', h: 'Pick from the list, or choose "+ Add a university" if theirs is not there yet. Shown under their name with their level.' });
+    f.push({ k: 'level', t: 'select', l: 'Level (optional)', h: 'As at the time of service', half: true, options: [['', '(not set)'], ['100L', '100L'], ['200L', '200L'], ['300L', '300L'], ['400L', '400L'], ['500L', '500L'], ['600L', '600L'], ['700L', '700L'], ['Postgraduate', 'Postgraduate'], ['Graduate', 'Graduate']] }, { k: 'course', t: 'text', l: 'Course (optional)', h: 'As at the time of service, e.g. Mechanical Engineering', half: true });
     if (withChapter) f.push({ k: 'chapter', t: 'chapter', l: 'Home chapter (optional)' }, { k: 'message', t: 'textarea', l: 'Welcome message (National President only)', h: 'Shown on the home page as the welcome from the National President. Leave empty for the others.' });
     return f;
   };
@@ -25,6 +26,11 @@
   };
 
   window.GBMSF_SCHEMAS = {
+    university: [
+      { k: 'short', t: 'text', l: 'Short name', ph: 'UNILAG', req: true, half: true, h: 'How students usually say it.' },
+      { k: 'name', t: 'text', l: 'Full name', ph: 'University of Lagos', req: true, half: true },
+      { k: 'state', t: 'text', l: 'State (optional)', ph: 'Lagos State', half: true }
+    ],
     settings: [
       { k: 'siteName', t: 'text', l: 'Fellowship name' },
       { k: 'shortName', t: 'text', l: 'Short name' },
@@ -59,9 +65,9 @@
       { k: 'beliefs', t: 'list', l: 'Articles of Faith', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Title' }, { k: 'text', t: 'textarea', l: 'Statement' }, { k: 'refs', t: 'text', l: 'Bible references' }] }
     ],
     chapter: [
-      { k: 'shortName', t: 'text', l: 'Short name', ph: 'OAU', req: true },
-      { k: 'name', t: 'text', l: 'Full institution name', ph: 'Obafemi Awolowo University', req: true },
-      { k: 'university', t: 'text', l: 'University (optional)', ph: 'Osun State University', half: true, h: 'Only for a university with more than one campus. Fellowships on other campuses of the same university use the same Short name.' },
+      { k: 'shortName', t: 'text', l: 'Short name', ph: 'OAU', req: true, half: true },
+      { k: 'name', t: 'text', l: 'Full institution name', ph: 'Obafemi Awolowo University', req: true, half: true },
+      { k: 'university', t: 'university', l: 'University', store: 'name', fill: true, half: true, h: 'Pick from the list of universities. Fellowships on different campuses of the same university use the same Short name.' },
       { k: 'campus', t: 'text', l: 'Campus (optional)', ph: 'Osogbo', half: true, h: 'e.g. Osogbo. Once two campuses share a Short name, each gets its own address like /uniosun/osogbo/.' },
       { k: 'type', t: 'select', l: 'Type', options: [['campus', 'Campus fellowship (a full church home)'], ['cell', 'Cell fellowship (members also attend a church)']] },
       { k: 'label', t: 'lockup', l: 'Logo label', h: 'Shown under GBMSF in the chapter logo, e.g. "OAU CELL" or "LAUTECH CHAPTER".' },

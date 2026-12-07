@@ -1,5 +1,5 @@
 {
-  "version": "1.10.0",
+  "version": "1.11.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -107,6 +107,12 @@
       "version": "1.10.0",
       "title": "Visual editor",
       "installedAt": "2026-12-07T14:42:54.988Z",
+      "files": 7
+    },
+    {
+      "version": "1.11.0",
+      "title": "Universities list",
+      "installedAt": "2026-12-07T16:20:03.539Z",
       "files": 7
     }
   ]
