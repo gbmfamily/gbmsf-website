@@ -561,3 +561,12 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 /* Reading progress on posts and resources */
 .read-progress { position: fixed; left: 0; top: 0; height: 3px; width: 100%; z-index: 60; background: linear-gradient(90deg, var(--gb-red), var(--gb-orange)); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .hero h1 .hl { background: none; color: var(--gb-red); -webkit-background-clip: border-box; background-clip: border-box; } .read-progress { display: none; } }
+
+/* Many chapters: "more" links, search */
+.more-row { display: flex; justify-content: center; margin-top: 2rem; }
+.hero-chips .chip--more { background: var(--gb-yellow); border-color: var(--gb-yellow); color: var(--gb-navy); }
+.org__row .org__node--more { background: var(--gb-mist, #EEF0FF); border-style: dashed; }
+.chapter-search { position: relative; max-width: 560px; margin: 0 auto 2.5rem; }
+.chapter-search svg { position: absolute; left: 1.1rem; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--gb-navy); opacity: .6; pointer-events: none; }
+.chapter-search input { width: 100%; padding: 1rem 1.2rem 1rem 3rem; border-radius: var(--radius-pill); border: 2px solid var(--gb-line); font: inherit; font-weight: 600; color: var(--gb-navy); background: #fff; }
+.chapter-search input:focus { outline: none; border-color: var(--gb-blue); box-shadow: 0 0 0 4px rgba(0, 100, 255, .15); }

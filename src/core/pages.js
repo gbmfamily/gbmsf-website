@@ -57,6 +57,54 @@
     return list.concat((c.faqs || []).filter((f) => f.q && f.a));
   }
 
+  /* ---------- Many chapters: limits and rotation ----------
+     When the list grows, the home page features a few and links to the rest. Chapters ticked
+     "Always feature" come first; the others are shuffled once a day at build time (the nightly
+     rebuild), and site.js reshuffles them on every visit. Everything stays in the HTML for search. */
+  const LIMITS = { homeCards: 6, heroChips: 5, footer: 8, org: 8, contact: 6, search: 9 };
+  function daySeed(str) { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function seededShuffle(list, seed) {
+    const a = list.slice(); let x = seed || 1;
+    for (let i = a.length - 1; i > 0; i--) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; const j = x % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  /* Returns items in display order with { item, pin, hidden } so the page can mark them up. */
+  function rotation(items, n, seed) {
+    if (items.length <= n) return items.map((item) => ({ item, pin: false, hidden: false }));
+    const pins = items.filter((x) => x.featured), rest = seededShuffle(items.filter((x) => !x.featured), seed);
+    return pins.concat(rest).map((item, i) => ({ item, pin: !!item.featured, hidden: i >= n }));
+  }
+  const rAttrs = (r) => ' data-r' + (r.pin ? ' data-pin' : '') + (r.hidden ? ' hidden' : '');
+  /* Places to show as chips: a university with several campuses is one chip, to its campus list. */
+  function places(m) {
+    const out = [];
+    m.chapters.forEach((c) => {
+      if (c.universityObj) {
+        const u = c.universityObj, have = out.find((p) => p.path === u.path);
+        if (have) { have.featured = have.featured || !!c.featured; return; }
+        out.push({ label: u.shortName, path: u.path, featured: !!c.featured });
+      } else out.push({ label: c.shortName, path: c.path, featured: !!c.featured });
+    });
+    return out;
+  }
+
+  function heroChips(ctx, m) {
+    const list = places(m), n = LIMITS.heroChips;
+    if (list.length <= n + 1) return list.map((p) => '<a class="chip" href="' + ctx.url(p.path) + '">' + esc(p.label) + '</a>').join('');
+    return rotation(list, n, daySeed(m.today + 'chips')).map((r) => '<a class="chip"' + rAttrs(r) + ' href="' + ctx.url(r.item.path) + '">' + esc(r.item.label) + '</a>').join('') +
+      '<a class="chip chip--more" href="' + ctx.url('/chapters/') + '">+' + (list.length - n) + ' more</a>';
+  }
+  function homeChapters(ctx, m) {
+    const n = LIMITS.homeCards, many = m.chapters.length > n;
+    const cards = rotation(m.chapters, n, daySeed(m.today + 'cards')).map((r) => many ? X.chapterCard(ctx, r.item).replace('<a ', '<a' + rAttrs(r) + ' ') : X.chapterCard(ctx, r.item)).join('');
+    return '<div class="grid grid-3 snap-m"' + (many ? ' data-rotate="' + n + '"' : '') + '>' + cards + '</div>' +
+      (many ? '<div class="more-row"><a class="btn btn--lg" href="' + ctx.url('/chapters/') + '">See all ' + m.chapters.length + ' fellowships ' + I.arrow + '</a></div>' : '');
+  }
+  function chapterSearch(m) {
+    return '<div class="chapter-search"><label class="sr-only" for="chapter-q">Search fellowships</label>' + I.search + '<input id="chapter-q" type="search" placeholder="Search by university, city or state" autocomplete="off" data-search></div>';
+  }
+  const searchable = (html, c) => html.replace('<a ', '<a data-q="' + esc([c.shortName, c.name, c.university, c.campus, c.city, c.state].concat(c.alsoKnownAs || []).filter(Boolean).join(' ').toLowerCase()) + '" ');
+
   /* ======================= PAGES ======================= */
   function home(ctx) {
     const m = ctx.m, s = m.settings, a = m.about;
@@ -68,16 +116,16 @@
       '<h1 class="display">Bringing <span class="hl">many sons</span> to glory.</h1>' +
       '<p class="lead">' + esc(s.heroLead || 'The students\' fellowship of Grace Bible Mission: a family on fire for Jesus, right on your campus.') + '</p>' +
       '<div class="btn-row hero__ctas"><a class="btn btn--lg" href="' + ctx.url('/chapters/') + '">Find your fellowship ' + I.arrow + '</a><a class="btn btn--ghost btn--lg" href="' + ctx.url('/beliefs/') + '">What we believe</a></div>' +
-      '<div class="hero-chips"><span class="hero-chips__label">' + I.pin + 'Find us at</span>' + m.chapters.map((c) => '<a class="chip" href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '</a>').join('') + '</div></div>' +
+      '<div class="hero-chips"' + (places(m).length > LIMITS.heroChips + 1 ? ' data-rotate="' + LIMITS.heroChips + '"' : '') + '><span class="hero-chips__label">' + I.pin + 'Find us at</span>' + heroChips(ctx, m) + '</div></div>' +
       '<div class="hero__visual reveal"><div class="shield-frame">' + X.img(ctx, s.homeHeroPhoto, 'GBMSF students worshipping', 'home-hero', { eager: true }) + '</div><span class="sticker sticker--a">Jesus Army</span><span class="sticker sticker--yellow sticker--b">Welcome home!</span></div></div>' +
       '<div class="hero__flames" style="background-image:var(--flames-white)"></div></section>' +
-      '<div class="marquee" aria-label="Our chapters"><div class="marquee__track">' + marquee + marquee + marquee + marquee + '</div></div>' +
+      '<div class="marquee" aria-label="Our chapters"><div class="marquee__track">' + (m.chapters.length >= 8 ? marquee + marquee : marquee + marquee + marquee + marquee) + '</div></div>' +
 
       '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Our mission</div><h2>Four pillars.<br>One army.</h2><p class="lead">' + esc(a.intro || 'We make disciples of Jesus Christ on campus through four pillars.') + '</p></div></div>' +
       '<div class="grid grid-4 snap-m">' + (a.pillars || []).map((p, i) => '<article class="pillar reveal"><span class="pillar__num">0' + (i + 1) + '</span><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></article>').join('') + '</div></div></section>' +
 
       '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Chapters</div><h2>Find GBMSF on your campus</h2><p class="lead">Campus fellowships are a full church home on campus. Cell fellowships are smaller families that meet in the week.</p></div><a class="link-arrow" href="' + ctx.url('/chapters/') + '">All chapters</a></div>' +
-      '<div class="grid grid-3 snap-m">' + m.chapters.map((c) => X.chapterCard(ctx, c)).join('') + '</div></div></section>' +
+      homeChapters(ctx, m) + '</div></section>' +
 
       (m.upcomingEvents.length ? '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Coming up</div><h2>Don\'t miss it</h2></div><a class="link-arrow" href="' + ctx.url('/events/') + '">All events</a></div><div class="grid grid-3 snap-m">' + m.upcomingEvents.slice(0, 3).map((e) => X.eventCard(ctx, e)).join('') + '</div></div></section>' : '') +
 
@@ -104,7 +152,7 @@
       '<h3 style="margin-top:3rem">What we are committed to</h3><ol class="prose" style="max-width:820px">' + a.purposes.map((p) => '<li>' + esc(p) + '</li>').join('') + '</ol></div></section>' +
       '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'How we are organised</div><h2>One fellowship, many campuses</h2></div></div>' +
       '<div class="grid grid-3"><article class="card"><div class="card__body"><span class="badge badge--red">National</span><h3>National Level</h3><p>' + esc(a.structure.national) + '</p></div></article><article class="card"><div class="card__body"><span class="badge badge--campus">Campus Fellowship</span><h3>Campus Fellowships</h3><p>' + esc(a.structure.campus) + '</p></div></article><article class="card"><div class="card__body"><span class="badge badge--cell">Cell Fellowship</span><h3>Cell Fellowships</h3><p>' + esc(a.structure.cell) + '</p></div></article></div>' +
-      '<div class="org" style="margin-top:3rem"><div class="org__node org__node--navy">National Coordinator<small>Spiritual oversight · pastor of Grace Bible Mission</small></div><div class="org__line org__line--dash"></div><div class="org__node org__node--red">National President<small>Leads the fellowship day to day</small></div><div class="org__line"></div><div class="org__node">National Executive Council<small>President &amp; National Cabinet</small></div><div class="org__line"></div><div class="org__row">' + m.chapters.map((c) => '<a class="org__node" style="text-decoration:none" href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '<small>' + esc(c.typeLabel) + '</small></a>').join('') + '</div></div></div></section>' +
+      '<div class="org" style="margin-top:3rem"><div class="org__node org__node--navy">National Coordinator<small>Spiritual oversight · pastor of Grace Bible Mission</small></div><div class="org__line org__line--dash"></div><div class="org__node org__node--red">National President<small>Leads the fellowship day to day</small></div><div class="org__line"></div><div class="org__node">National Executive Council<small>President &amp; National Cabinet</small></div><div class="org__line"></div><div class="org__row">' + m.chapters.slice(0, m.chapters.length > LIMITS.org ? LIMITS.org - 1 : LIMITS.org).map((c) => '<a class="org__node" style="text-decoration:none" href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '<small>' + esc(c.typeLabel) + '</small></a>').join('') + (m.chapters.length > LIMITS.org ? '<a class="org__node org__node--more" style="text-decoration:none" href="' + ctx.url('/chapters/') + '">+' + (m.chapters.length - LIMITS.org + 1) + ' more<small>See all chapters</small></a>' : '') + '</div></div></div></section>' +
       '<section class="section section--mist"><div class="container"><div class="split"><div><div class="eyebrow">' + B.flame() + 'Membership</div><h2>Who can be a member?</h2><p class="lead">' + esc(a.membershipNote) + '</p></div><div><ul class="schedule">' + a.membership.map((x, i) => '<li class="service"><div class="service__date" style="background:var(--gb-red)"><b>' + (i + 1) + '</b></div><div><p style="color:var(--gb-ink);font-size:1rem">' + esc(x) + '</p></div></li>').join('') + '</ul></div></div></div></section>' +
       '<section class="section"><div class="container"><div class="split"><div><div class="eyebrow">' + B.flame() + 'What happens in GBMSF</div><h2>More than a Sunday service</h2><div class="chips" style="margin-top:1.2rem">' + a.activities.map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + '</div></div>' +
       '<div><div class="eyebrow">' + B.flame() + 'Our family</div><h2>Part of Grace Bible Mission</h2><p class="lead">' + esc(a.affiliation) + '</p><p>' + esc(a.alumni) + '</p><div class="btn-row">' + (s.parentLinks || []).filter((l) => l.url).map((l) => '<a class="btn btn--navy btn--sm" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ' + I.external + '</a>').join('') + '</div></div></div></div></section>';
@@ -124,8 +172,8 @@
     const m = ctx.m;
     const pins = m.chapters.filter((c) => c.venue && c.venue.lat).map((c) => ({ n: c.shortName, t: c.type, lat: +c.venue.lat, lng: +c.venue.lng, u: ctx.url(c.path) }));
     const body = X.pageHero(ctx, { crumbs: [{ name: 'Chapters', path: '/chapters/' }], eyebrow: 'Chapters', title: 'Find GBMSF <span class="hl">near you</span>', lead: 'GBMSF has ' + m.chapters.filter((c) => c.type === 'campus').length + ' campus fellowships and ' + m.chapters.filter((c) => c.type === 'cell').length + ' cell fellowships in South-West Nigeria. Pick your campus to see where and when we meet.' }) +
-      '<section class="section"><div class="container"><h2>Campus fellowships</h2><p class="lead" style="max-width:65ch">A full church home on campus: Sunday service, mid-week service, Bible study, prayer and discipleship.</p><div class="grid grid-3" style="margin-bottom:3.5rem">' + m.chapters.filter((c) => c.type === 'campus').map((c) => X.chapterCard(ctx, c)).join('') + '</div>' +
-      '<h2>Cell fellowships</h2><p class="lead" style="max-width:65ch">A smaller GBMSF family that meets in the week for the Word, prayer and fellowship. Members also attend a local church or campus fellowship.</p><div class="grid grid-3">' + m.chapters.filter((c) => c.type === 'cell').map((c) => X.chapterCard(ctx, c)).join('') + '</div></div></section>' +
+      '<section class="section"><div class="container">' + (m.chapters.length > LIMITS.search ? chapterSearch(m) : '') + '<h2 data-group>Campus fellowships</h2><p class="lead" style="max-width:65ch">A full church home on campus: Sunday service, mid-week service, Bible study, prayer and discipleship.</p><div class="grid grid-3" style="margin-bottom:3.5rem" data-search-list>' + m.chapters.filter((c) => c.type === 'campus').map((c) => searchable(X.chapterCard(ctx, c), c)).join('') + '</div>' +
+      '<h2 data-group>Cell fellowships</h2><p class="lead" style="max-width:65ch">A smaller GBMSF family that meets in the week for the Word, prayer and fellowship. Members also attend a local church or campus fellowship.</p><div class="grid grid-3" data-search-list>' + m.chapters.filter((c) => c.type === 'cell').map((c) => searchable(X.chapterCard(ctx, c), c)).join('') + '</div><div class="empty" data-search-none hidden>No fellowship matches that yet. Try the state or city, or <a href="' + ctx.url('/contact/') + '">ask us</a>.</div></div></section>' +
       '<section class="section section--mist"><div class="container"><div class="cta-band" style="background:var(--grad-blue)"><div><h2>Your campus isn\'t listed?</h2><p style="color:#DCE8FF">GBMSF is open to students in any recognised university, polytechnic or college. Talk to us about connecting with a fellowship or starting a cell on your campus.</p></div><a class="btn btn--yellow btn--lg" href="' + ctx.url('/contact/') + '">Get in touch</a></div></div></section>';
     return { path: '/chapters/', title: 'Chapters: campus and cell fellowships', description: 'Find a GBMSF fellowship on your campus: UNIILESHA, LAUTECH Ogbomoso and UNIOSUN Osogbo campus fellowships, and FUTA Akure and OAU Ile-Ife cell fellowships.', body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }], data: pins,
       jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'GBMSF chapters', itemListElement: m.chapters.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: ctx.abs(c.path), name: c.title })) }] };
@@ -304,7 +352,7 @@
     const body = X.pageHero(ctx, { crumbs: [{ name: 'Contact', path: '/contact/' }], eyebrow: 'Contact', title: 'Let\'s <span class="hl">talk</span>', lead: 'Questions about faith, about GBMSF, or about finding a fellowship on your campus? Reach the national team or your chapter directly.' }) +
       '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><h2>National team</h2>' + (X.contactList(ctx, Object.assign({}, s.social || {}, { phone: s.phone, whatsapp: s.whatsapp, email: s.email }), 'GBMSF') || '<p class="muted">National contact details coming soon.</p>') +
       '<h3 style="margin-top:2rem">Headquarters church</h3><p>Grace Bible Mission<br>' + esc(s.headquarters) + '</p></div>' +
-      '<div><h2>Chapters</h2><div class="grid" style="gap:.8rem">' + m.chapters.map((c) => '<a class="card card--link" href="' + ctx.url(c.path + '#visit') + '"><div class="card__body" style="flex-direction:row;align-items:center;justify-content:space-between"><div><h3 style="font-size:1.1rem">' + esc(c.title) + '</h3><p style="font-size:.9rem">' + esc(c.city + ', ' + c.state) + '</p></div>' + X.badge(c) + '</div></a>').join('') + '</div></div></div></div></section>';
+      '<div><h2>Chapters</h2><div class="grid" style="gap:.8rem">' + m.chapters.map((c, i) => '<a' + (m.chapters.length > LIMITS.contact + 1 && i >= LIMITS.contact ? ' data-more hidden' : '') + ' class="card card--link" href="' + ctx.url(c.path + '#visit') + '"><div class="card__body" style="flex-direction:row;align-items:center;justify-content:space-between"><div><h3 style="font-size:1.1rem">' + esc(c.title) + '</h3><p style="font-size:.9rem">' + esc(c.city + ', ' + c.state) + '</p></div>' + X.badge(c) + '</div></a>').join('') + '</div>' + (m.chapters.length > LIMITS.contact + 1 ? '<button type="button" class="btn btn--ghost" style="margin-top:1rem" data-show-more>Show all ' + m.chapters.length + ' chapters</button>' : '') + '</div></div></div></section>';
     return { path: '/contact/', title: 'Contact GBMSF', description: 'Contact Grace Bible Mission Students\' Fellowship: the national team and each campus and cell fellowship.', body, nav: '', crumbs: [{ name: 'Contact', path: '/contact/' }], jsonld: [{ '@context': 'https://schema.org', '@type': 'ContactPage', url: ctx.abs('/contact/'), about: { '@id': ORG_ID(ctx) } }] };
   }
 

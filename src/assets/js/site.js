@@ -29,6 +29,38 @@
     rev.forEach(function (el) { io.observe(el); });
   } else rev.forEach(function (el) { el.classList.add('is-in'); });
 
+  /* Featured chapters: show a different set on every visit (chapters marked "always feature" stay) */
+  d.querySelectorAll('[data-rotate]').forEach(function (box) {
+    var n = +box.getAttribute('data-rotate') || 6;
+    var items = Array.prototype.slice.call(box.querySelectorAll(':scope > [data-r]'));
+    if (items.length <= n) return;
+    var end = items[items.length - 1].nextSibling;
+    var pins = items.filter(function (x) { return x.hasAttribute('data-pin'); });
+    var rest = items.filter(function (x) { return !x.hasAttribute('data-pin'); });
+    for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = rest[i]; rest[i] = rest[j]; rest[j] = t; }
+    pins.concat(rest).forEach(function (el, k) { el.hidden = k >= n; box.insertBefore(el, end); });
+  });
+
+  /* Chapters page: search box */
+  var q = d.querySelector('[data-search]');
+  if (q) q.addEventListener('input', function () {
+    var v = q.value.trim().toLowerCase(), any = false;
+    d.querySelectorAll('[data-search-list]').forEach(function (list) {
+      var shown = 0;
+      list.querySelectorAll('[data-q]').forEach(function (c) { var ok = !v || v.split(/\s+/).every(function (w) { return c.getAttribute('data-q').indexOf(w) > -1; }); c.hidden = !ok; if (ok) shown++; });
+      list.hidden = !shown;
+      var h = list.previousElementSibling; while (h && !h.hasAttribute('data-group')) h = h.previousElementSibling;
+      if (h) { h.hidden = !shown; if (h.nextElementSibling && h.nextElementSibling.tagName === 'P') h.nextElementSibling.hidden = !shown; }
+      if (shown) any = true;
+    });
+    var none = d.querySelector('[data-search-none]'); if (none) none.hidden = any;
+  });
+
+  /* "Show all" buttons for long lists */
+  d.querySelectorAll('[data-show-more]').forEach(function (b) {
+    b.addEventListener('click', function () { b.parentNode.querySelectorAll('[data-more]').forEach(function (x) { x.hidden = false; }); b.remove(); });
+  });
+
   /* Maps load on tap (saves data on mobile) */
   d.querySelectorAll('[data-map-src]').forEach(function (b) {
     b.addEventListener('click', function () {
