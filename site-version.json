@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -72,6 +72,12 @@
       "title": "Resources library",
       "installedAt": "2026-12-07T12:01:28.116Z",
       "files": 10
+    },
+    {
+      "version": "1.8.0",
+      "title": "Animations",
+      "installedAt": "2026-12-07T12:06:33.325Z",
+      "files": 2
     }
   ]
 }
