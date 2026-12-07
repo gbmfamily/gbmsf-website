@@ -1,0 +1,101 @@
+/* Turns the raw content files into the data the pages need (sorting, splitting past/upcoming, URLs). */
+(function (G) {
+  'use strict';
+  const U = G.util;
+
+  /* Every photo slot on the site, with the exact picture wanted. Used by placeholders and docs/SHOT-LIST.md */
+  const SHOTS = {
+    'home-hero': { size: '1600 × 1580 px (square-ish, cropped into the shield shape)', want: 'Worship moment: students singing with hands raised in a Sunday service, faces visible and lit, shot from the front-side at eye level. Keep the main faces in the centre.' },
+    'home-story': { size: '1600 × 1000 px (landscape)', want: 'Big group photo from a national programme: members from several chapters together outdoors, smiling, wearing GBMSF shirts if possible.' },
+    'chapter-hero': { size: '1600 × 1580 px (square-ish, shield crop)', want: 'This chapter in action: a lively Sunday service or fellowship moment on this campus. Several people, real energy, faces visible.' },
+    'chapter-venue': { size: '1200 × 900 px (landscape)', want: 'The meeting venue from the outside, with the entrance clearly visible, so a first-timer can recognise it. Daylight, include any signboard.' },
+    'coordinator': { size: '1200 × 1500 px (portrait 4:5)', want: 'Portrait of the National Coordinator, chest up, looking at the camera, warm smile, plain or softly blurred background. Formal or smart-casual.' },
+    'past-coordinator': { size: '1000 × 1000 px (square)', want: 'Portrait of the former National Coordinator, chest up, facing the camera. An older photo from their years of service is fine.' },
+    'executive': { size: '1000 × 1250 px (portrait 4:5)', want: 'Head-and-shoulders portrait of this executive, facing the camera and smiling. Use the same plain background (white, navy or blue wall) for the whole team so the grid looks uniform.' },
+    'exec-group': { size: '1600 × 1000 px (landscape)', want: 'Group photo of the whole executive team for this academic session, standing together, ideally in matching GBMSF shirts.' },
+    'event': { size: '1600 × 1000 px (landscape), or the official flyer at 1080 × 1350 px', want: 'The official event flyer, or a strong photo from a previous edition of this programme.' },
+    'post': { size: '1600 × 900 px (landscape 16:9)', want: 'A photo that matches the story: the event, people or place the article is about. No text on the image.' }
+  };
+
+  const types = { campus: { label: 'Campus Fellowship', short: 'Campus' }, cell: { label: 'Cell Fellowship', short: 'Cell' } };
+
+  function chapterTitle(c) { return 'GBMSF ' + c.shortName + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter'); }
+
+  function sortSessions(list) { return (list || []).slice().sort((a, b) => U.sessionKey(b.session) - U.sessionKey(a.session)); }
+  function currentSession(list) {
+    const s = sortSessions(list);
+    return s.find((x) => x.current) || s[0] || null;
+  }
+  const filled = (members) => (members || []).filter((m) => m && String(m.name || '').trim());
+
+  function prepare(raw, opts) {
+    opts = opts || {};
+    const today = opts.today || U.lagosToday(opts.now);
+    const settings = Object.assign({}, raw.settings || {});
+    settings.siteUrl = String(settings.siteUrl || 'https://gbmsf.org').replace(/\/+$/, '');
+    let basePath = '';
+    try { basePath = new URL(settings.siteUrl).pathname.replace(/\/+$/, ''); } catch (e) { basePath = ''; }
+    const about = raw.about || {};
+
+    const chapters = (raw.chapters || []).filter((c) => c && c.slug).map((c0) => {
+      const c = JSON.parse(JSON.stringify(c0));
+      c.title = chapterTitle(c);
+      c.typeLabel = (types[c.type] || types.campus).label;
+      c.path = '/' + c.slug + '/';
+      const services = (c.services || []).filter((s) => s && s.date).sort((a, b) => a.date.localeCompare(b.date));
+      c.upcoming = services.filter((s) => s.date >= today);
+      c.past = services.filter((s) => s.date < today).reverse();
+      c.next = c.upcoming[0] || null;
+      const br = c.break || {};
+      c.onBreak = !!(br.active && (!br.from || br.from <= today) && (!br.resumeDate || br.resumeDate > today));
+      c.sessions = sortSessions(c.executives).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
+      c.currentSession = c.sessions.find((s) => s.current) || c.sessions[0] || null;
+      c.contact = c.contact || {};
+      c.venue = c.venue || {};
+      return c;
+    }).sort((a, b) => (a.type === b.type ? a.shortName.localeCompare(b.shortName) : a.type === 'campus' ? -1 : 1));
+    const chapterBySlug = {}; chapters.forEach((c) => { chapterBySlug[c.slug] = c; });
+
+    const L = raw.leadership || {};
+    const coordinators = (L.coordinators || []).filter((p) => p && (p.name || p.current)).map((p) => Object.assign({}, p)).sort((a, b) => (a.current === true) !== (b.current === true) ? (a.current === true ? -1 : 1) : String(b.from || '').localeCompare(String(a.from || '')));
+    coordinators.forEach((p, i) => {
+      p.current = typeof p.current === 'boolean' ? p.current : (!String(p.to || '').trim() || /present/i.test(p.to));
+      p.slug = U.slugify(p.name || 'national-coordinator-' + (i + 1));
+      p.path = '/leadership/coordinators/' + p.slug + '/';
+      p.years = p.from && (p.to || p.current) ? p.from + ' – ' + (p.current ? 'present' : p.to) : (p.current ? (p.from ? 'Since ' + p.from : 'Present') : (p.from || p.to ? (p.from || '?') + ' – ' + (p.to || '?') : 'Years to be confirmed'));
+    });
+    const currentCoordinator = coordinators.find((p) => p.current) || null;
+    const previousCoordinators = coordinators.filter((p) => !p.current);
+    const national = sortSessions(L.national).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
+    const nationalCurrent = national.find((s) => s.current) || national[0] || null;
+
+    const events = ((raw.events && raw.events.events) || raw.events || []).filter((e) => e && e.title).map((e) => {
+      e = Object.assign({}, e);
+      e.slug = e.slug || U.slugify(e.title);
+      e.path = '/events/' + e.slug + '/';
+      e.end = e.endDate || e.date || '';
+      e.tba = !e.date;
+      e.isPast = !!(e.end && e.end < today);
+      e.chapterObj = e.chapter && e.chapter !== 'national' ? chapterBySlug[e.chapter] : null;
+      return e;
+    });
+    const upcomingEvents = events.filter((e) => !e.isPast).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    const pastEvents = events.filter((e) => e.isPast).sort((a, b) => b.date.localeCompare(a.date));
+
+    const posts = (raw.posts || []).map((p) => {
+      const fm = typeof p === 'string' ? U.parseFrontMatter(p) : p;
+      const d = Object.assign({}, fm.data || {});
+      d.body = fm.body || '';
+      d.slug = d.slug || p.slug || U.slugify(d.title);
+      d.chapter = d.chapter || 'national';
+      d.chapterObj = d.chapter !== 'national' ? chapterBySlug[d.chapter] : null;
+      d.path = d.chapterObj ? '/' + d.chapter + '/blog/' + d.slug + '/' : '/blog/' + d.slug + '/';
+      d.tags = Array.isArray(d.tags) ? d.tags : (d.tags ? String(d.tags).split(',').map((x) => x.trim()) : []);
+      return d;
+    }).filter((p) => p.title && !p.draft && (!p.date || p.date <= today || opts.preview)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+
+    return { settings, about, chapters, chapterBySlug, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+  }
+
+  G.model = { prepare, SHOTS, chapterTitle, currentSession, sortSessions };
+})((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

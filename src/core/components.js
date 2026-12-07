@@ -1,0 +1,189 @@
+/* Page layout, shared components and SEO head. */
+(function (G) {
+  'use strict';
+  const U = G.util, I = G.icons;
+  const esc = U.esc;
+
+  function makeCtx(m, opts) {
+    opts = opts || {};
+    const base = m.basePath;
+    const ctx = {
+      m,
+      url: (p) => base + (p || '/'),
+      abs: (p) => m.settings.siteUrl + (p || '/'),
+      media: (src) => {
+        if (!src) return '';
+        if (/^(https?:|data:|blob:)/.test(src)) return src;
+        if (opts.mediaResolver) { const r = opts.mediaResolver(src); if (r) return r; }
+        return base + '/' + String(src).replace(/^\/+/, '');
+      },
+      asset: (p) => (opts.assetBase != null ? opts.assetBase : base) + '/assets/' + p + (opts.version ? '?v=' + opts.version : ''),
+      preview: !!opts.preview,
+      version: opts.version || ''
+    };
+    ctx.mdctx = { media: ctx.media, link: (h) => (h.startsWith('/') ? ctx.url(h) : h) };
+    ctx.md = (s) => U.markdown(s, ctx.mdctx);
+    return ctx;
+  }
+
+  /* ---------- small components ---------- */
+  function ph(ctx, shot, o) {
+    o = o || {};
+    const S = G.model.SHOTS[shot] || { want: 'Photo to come', size: '' };
+    const variant = o.variant ? ' ph--' + o.variant : '';
+    const inner = o.initials
+      ? '<div class="ph__inner"><div class="ph__initials">' + esc(o.initials) + '</div>' + (o.compact ? '' : '<p class="ph__text">' + esc(o.label || 'Photo coming soon') + '</p>') + '</div>'
+      : '<div class="ph__inner"><span class="ph__tag">' + I.camera.replace('<svg', '<svg width="14" height="14"') + ' Photo needed</span><p class="ph__text">' + esc(o.label || S.want) + '</p></div>';
+    return '<div class="ph' + variant + (o.compact ? ' ph--compact' : '') + '" role="img" aria-label="' + esc(o.alt || 'Photo placeholder') + '" data-shot="' + esc(shot) + '" title="' + esc('Shot list: ' + shot + (S.size ? ' · ' + S.size : '')) + '">' + inner + '</div>';
+  }
+  function img(ctx, src, alt, shot, o) {
+    o = o || {};
+    if (src) return '<img src="' + esc(ctx.media(src)) + '" alt="' + esc(alt || '') + '"' + (o.eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async"' + (o.width ? ' width="' + o.width + '" height="' + o.height + '"' : '') + '>';
+    return ph(ctx, shot, o);
+  }
+  const badge = (c) => '<span class="badge badge--' + (c.type === 'cell' ? 'cell' : 'campus') + '">' + esc(c.typeLabel) + '</span>';
+  function crumbs(ctx, items) {
+    if (!items || !items.length) return '';
+    return '<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="' + ctx.url('/') + '">Home</a></li>' +
+      items.map((it, i) => '<li>' + (i < items.length - 1 && it.path ? '<a href="' + ctx.url(it.path) + '">' + esc(it.name) + '</a>' : '<span aria-current="page">' + esc(it.name) + '</span>') + '</li>').join('') + '</ol></nav>';
+  }
+  function pageHero(ctx, o) {
+    return '<section class="hero hero--page' + (o.blue ? ' hero--blue' : '') + '"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div>' +
+      crumbs(ctx, o.crumbs) + (o.eyebrow ? '<div class="eyebrow">' + G.brand.flame(o.blue ? '#FFD35D' : '#F60700') + esc(o.eyebrow) + '</div>' : '') +
+      '<h1>' + o.title + '</h1>' + (o.lead ? '<p class="lead">' + o.lead + '</p>' : '') + (o.actions || '') + '</div>' + (o.aside || '') + '</div><div class="hero__flames" style="background-image:var(--flames-white)"></div></section>';
+  }
+  function person(ctx, p, o) {
+    o = o || {};
+    const photo = p.photo ? img(ctx, p.photo, p.name + ', ' + (p.office || ''), 'executive') : ph(ctx, o.shot || 'executive', { initials: U.initials(p.name) || '★', compact: true, variant: o.variant || 'navy', alt: p.name });
+    return '<article class="person"><div class="person__photo">' + photo + '</div><h3 class="person__name">' + esc(p.name) + '</h3>' +
+      (p.office ? '<p class="person__role">' + esc(p.office) + '</p>' : '') +
+      (p.chapter && o.chapters && o.chapters[p.chapter] ? '<p class="person__extra">' + esc(o.chapters[p.chapter].shortName) + '</p>' : (p.chapter ? '<p class="person__extra">' + esc(p.chapter) + '</p>' : '')) +
+      (p.course ? '<p class="person__extra">' + esc(p.course) + '</p>' : '') + '</article>';
+  }
+  function peopleGrouped(ctx, session, o) {
+    const people = session.people || [];
+    if (!people.length) return '<div class="empty">The ' + esc(session.session) + ' team will be published here soon.</div>';
+    const groups = [];
+    people.forEach((p) => { const g = p.group || ''; let grp = groups.find((x) => x.name === g); if (!grp) groups.push(grp = { name: g, people: [] }); grp.people.push(p); });
+    return groups.map((g) => (g.name && groups.length > 1 ? '<h3 class="group-title">' + esc(g.name === 'Cabinet' ? 'National Cabinet' : g.name) + '</h3>' : '') +
+      '<div class="people' + (g.name === 'Cabinet' ? ' people--lg' : '') + '">' + g.people.map((p) => person(ctx, p, o)).join('') + '</div>').join('');
+  }
+  function serviceItem(ctx, s, past) {
+    const d = U.dateParts(s.date);
+    const meta = [s.preacher ? 'Minister: ' + esc(s.preacher) : '', s.bibleText ? esc(s.bibleText) : '', s.time ? U.fmtTime(s.time) : ''].filter(Boolean).join(' · ');
+    return '<li class="service' + (past ? ' service--past' : '') + '" data-date="' + esc(s.date) + '"><div class="service__date"><small>' + d.m + '</small><b>' + d.d + '</b><small>' + d.wd + '</small></div><div><h4>' + esc(s.topic || s.title || 'Service') + '</h4>' +
+      '<p>' + (s.topic && s.title ? esc(s.title) + (meta ? ' · ' : '') : '') + (meta || (s.topic ? '' : 'Topic to be announced')) + '</p></div></li>';
+  }
+  function nextServiceCard(ctx, c, s, hidden) {
+    return '<article class="next-service" data-date="' + esc(s.date) + '"' + (hidden ? ' hidden' : '') + '><span class="badge badge--live" style="background:rgba(255,255,255,.2)">Next service</span>' +
+      '<h3>' + esc(s.topic || s.title || 'Sunday Worship Service') + '</h3>' +
+      '<div class="next-service__meta"><span>' + I.calendar + U.fmtDate(s.date, 'long') + '</span>' + (s.time ? '<span>' + I.clock + U.fmtTime(s.time) + '</span>' : (c.meetings && c.meetings[0] && c.meetings[0].time ? '<span>' + I.clock + U.fmtTime(c.meetings[0].time) + '</span>' : '')) +
+      (s.preacher ? '<span>' + I.user + esc(s.preacher) + '</span>' : '') + '</div>' +
+      (s.topic && s.title ? '<p style="margin:.8rem 0 0;font-weight:700;opacity:.9">' + esc(s.title) + '</p>' : '') +
+      (s.bibleText ? '<p style="margin:.8rem 0 0"><span class="bible">' + I.book.replace('<svg', '<svg width="16" height="16" style="display:inline;vertical-align:-3px;margin-right:4px"') + esc(s.bibleText) + '</span></p>' : '') +
+      (s.notes ? '<p style="margin:.8rem 0 0;opacity:.9">' + esc(s.notes) + '</p>' : '') + '</article>';
+  }
+  function breakBanner(ctx, c, show) {
+    const br = c.break || {};
+    return '<div class="break-banner" data-break' + (br.active ? ' data-active' : '') + ' data-from="' + esc(br.from || '') + '" data-resume="' + esc(br.resumeDate || '') + '"' + (show ? '' : ' hidden') + '><span class="eyebrow" style="color:var(--gb-red-deep);margin:0">' + G.brand.flame() + 'On break</span><h3>' +
+      (br.resumeDate ? 'We resume on ' + U.fmtDate(br.resumeDate, 'long') : 'We are on a short break') + '</h3><p style="margin:0;font-weight:600">' + esc(br.message || 'See you when school resumes!') + '</p></div>';
+  }
+  function eventCard(ctx, e) {
+    const d = U.dateParts(e.date);
+    return '<a class="card card--link' + (e.isPast ? ' is-past' : '') + '" href="' + ctx.url(e.path) + '" data-end="' + esc(e.end) + '"><div class="card__media" style="position:relative">' +
+      (d ? '<div class="event-date"><small>' + d.m + '</small><b>' + d.d + '</b></div>' : '<div class="event-date"><small>Date</small><b style="font-size:1rem">TBA</b></div>') +
+      img(ctx, e.poster, e.title, 'event', { variant: 'fire', compact: true }) + '</div><div class="card__body"><div class="card__meta"><span>' + (e.chapterObj ? esc(e.chapterObj.title) : 'National') + '</span>' + (e.venue ? '<span>' + esc(e.venue) + '</span>' : '') + '</div><h3>' + esc(e.title) + '</h3><p>' + esc(U.truncate(e.summary, 140)) + '</p>' +
+      '<div class="card__foot"><span class="link-arrow">' + (e.registrationUrl && !e.isPast ? 'Details & registration' : 'Details') + '</span></div></div></a>';
+  }
+  function postCard(ctx, p) {
+    return '<a class="card card--link" href="' + ctx.url(p.path) + '" data-chapter="' + esc(p.chapter) + '"><div class="card__media">' + img(ctx, p.cover, p.title, 'post', { compact: true, variant: p.chapterObj ? 'navy' : '' }) + '</div><div class="card__body"><div class="card__meta"><span>' + (p.chapterObj ? esc(p.chapterObj.title) : 'GBMSF National') + '</span><span>' + U.fmtDate(p.date, 'short') + '</span></div><h3>' + esc(p.title) + '</h3><p>' + esc(U.truncate(p.summary || U.stripHtml(ctx.md(p.body)), 150)) + '</p></div></a>';
+  }
+  function chapterCard(ctx, c) {
+    const nxt = c.onBreak ? 'On break' + (c.break.resumeDate ? ' · back ' + U.fmtDate(c.break.resumeDate, 'dm') : '') : (c.meetings && c.meetings[0] && c.meetings[0].day ? c.meetings[0].day + 's' + (c.meetings[0].time ? ' · ' + U.fmtTime(c.meetings[0].time) : '') : 'Meeting times on the page');
+    return '<a class="chapter-card' + (c.type === 'cell' ? ' chapter-card--cell' : '') + '" href="' + ctx.url(c.path) + '"><div class="chapter-card__top">' + G.brand.chapterLockup(c.label, 'color') + '</div><div class="chapter-card__body">' + badge(c) + '<h3>' + esc(c.name) + '</h3><p>' + I.pin.replace('<svg', '<svg width="15" height="15" style="display:inline;vertical-align:-2px;margin-right:4px;color:#F60700"') + esc(c.city + ', ' + c.state) + '</p><p style="font-weight:700;color:var(--gb-navy)">' + esc(nxt) + '</p></div></a>';
+  }
+  function mapEmbed(ctx, c) {
+    const v = c.venue || {};
+    if (!v.lat || !v.lng) return '';
+    const d = 0.006;
+    const osm = 'https://www.openstreetmap.org/export/embed.html?bbox=' + (v.lng - d) + '%2C' + (v.lat - d * .75) + '%2C' + (+v.lng + d) + '%2C' + (+v.lat + d * .75) + '&layer=mapnik&marker=' + v.lat + '%2C' + v.lng;
+    return '<div class="map"><button type="button" class="map__load" data-map-src="' + esc(osm) + '"><span>' + I.pin.replace('<svg', '<svg width="40" height="40" style="margin:auto;color:#FFD35D"') + '<b>Show map</b><br><small>' + esc(v.name || c.name) + '</small></span></button><noscript><iframe src="' + esc(osm) + '" title="Map"></iframe></noscript></div>';
+  }
+  const gmaps = (v, name) => v.mapLink || ('https://www.google.com/maps/search/?api=1&query=' + (v.lat && v.lng ? v.lat + ',' + v.lng : encodeURIComponent(name)));
+  const gdirs = (v, name) => 'https://www.google.com/maps/dir/?api=1&destination=' + (v.lat && v.lng ? v.lat + ',' + v.lng : encodeURIComponent(name));
+  function contactList(ctx, c, title) {
+    const k = c || {}; const out = [];
+    if (k.whatsapp) out.push('<li><a href="' + U.waHref(k.whatsapp, 'Hello ' + (title || 'GBMSF') + '! I found you on the website.') + '" target="_blank" rel="noopener">' + I.whatsapp + 'Chat on WhatsApp</a></li>');
+    if (k.phone) out.push('<li><a href="' + U.telHref(k.phone) + '">' + I.phone + esc(k.phone) + '</a></li>');
+    if (k.email) out.push('<li><a href="mailto:' + esc(k.email) + '">' + I.mail + esc(k.email) + '</a></li>');
+    ['instagram', 'facebook', 'x', 'tiktok', 'youtube'].forEach((s) => { if (k[s]) out.push('<li><a href="' + esc(socialUrl(s, k[s])) + '" target="_blank" rel="noopener">' + I[s] + esc(socialName(s)) + '</a></li>'); });
+    return out.length ? '<ul class="contact-list">' + out.join('') + '</ul>' : '';
+  }
+  function socialUrl(kind, v) {
+    v = String(v || '').trim(); if (/^https?:/.test(v)) return v;
+    const h = v.replace(/^@/, '');
+    return { instagram: 'https://instagram.com/', facebook: 'https://facebook.com/', x: 'https://x.com/', tiktok: 'https://www.tiktok.com/@', youtube: 'https://youtube.com/@' }[kind] + h;
+  }
+  const socialName = (k) => ({ instagram: 'Instagram', facebook: 'Facebook', x: 'X (Twitter)', tiktok: 'TikTok', youtube: 'YouTube' })[k];
+
+  /* ---------- SEO head ---------- */
+  function head(ctx, page) {
+    const m = ctx.m, s = m.settings;
+    const title = page.fullTitle || (page.title ? page.title + ' | ' + s.shortName : s.siteName + ' (' + s.shortName + ') | ' + s.motto);
+    const desc = U.truncate(page.description || s.description, 165);
+    const canonical = ctx.abs(page.canonical || page.path);
+    const ogImg = page.image ? (/^https?:/.test(page.image) ? page.image : ctx.abs('/' + page.image.replace(/^\/+/, ''))) : ctx.abs('/assets/og/' + (page.ogKey || 'default') + '.png');
+    const ld = [].concat(page.jsonld || []);
+    if (page.crumbs && page.crumbs.length) ld.push({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', path: '/' }].concat(page.crumbs).map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: ctx.abs(c.path || page.path) })) });
+    return '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+      '<title>' + esc(title) + '</title><meta name="description" content="' + esc(desc) + '">' +
+      '<link rel="canonical" href="' + esc(canonical) + '">' +
+      (page.noindex || ctx.preview ? '<meta name="robots" content="noindex">' : '<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">') +
+      '<meta name="theme-color" content="#1B1464">' +
+      '<meta property="og:site_name" content="' + esc(s.siteName) + '"><meta property="og:type" content="' + (page.ogType || 'website') + '"><meta property="og:title" content="' + esc(page.title || s.siteName) + '"><meta property="og:description" content="' + esc(desc) + '"><meta property="og:url" content="' + esc(canonical) + '"><meta property="og:image" content="' + esc(ogImg) + '"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="en_NG">' +
+      '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(page.title || s.siteName) + '"><meta name="twitter:description" content="' + esc(desc) + '"><meta name="twitter:image" content="' + esc(ogImg) + '">' +
+      (page.published ? '<meta property="article:published_time" content="' + esc(page.published) + '">' : '') +
+      '<link rel="icon" href="' + ctx.url('/favicon.svg') + '" type="image/svg+xml"><link rel="icon" href="' + ctx.url('/favicon-32.png') + '" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="' + ctx.url('/apple-touch-icon.png') + '"><link rel="manifest" href="' + ctx.url('/site.webmanifest') + '">' +
+      '<link rel="alternate" type="application/rss+xml" title="' + esc(s.shortName) + ' blog" href="' + ctx.url('/feed.xml') + '">' +
+      '<link rel="preload" href="' + ctx.asset('fonts/outfit-latin-wght-normal.woff2').replace(/\?v=.*/, '') + '" as="font" type="font/woff2" crossorigin>' +
+      '<link rel="stylesheet" href="' + ctx.asset('css/tokens.css') + '"><link rel="stylesheet" href="' + ctx.asset('css/gbmsf.css') + '">' + (ctx.inlineCss ? '<style>' + ctx.inlineCss + '</style>' : '<link rel="stylesheet" href="' + ctx.asset('css/brand.css') + '">') +
+      ld.map((x) => '<script type="application/ld+json">' + JSON.stringify(x).replace(/</g, '\\u003c') + '</script>').join('');
+  }
+
+  /* ---------- Header / footer ---------- */
+  function header(ctx, page) {
+    const m = ctx.m; const cur = page.nav || '';
+    const a = (key, path, label) => '<li><a href="' + ctx.url(path) + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a></li>';
+    const dd = m.chapters.map((c) => '<a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + ' <small>' + esc(c.type === 'cell' ? 'Cell · ' : 'Campus · ') + esc(c.city) + '</small></a>').join('');
+    return '<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container site-header__inner"><a class="brand-link" href="' + ctx.url('/') + '" aria-label="GBMSF home">' + G.brand.horizontal('color', { title: m.settings.siteName }) + '</a>' +
+      '<nav class="nav" aria-label="Main"><ul>' + a('about', '/about/', 'About') + a('beliefs', '/beliefs/', 'Beliefs') +
+      '<li><details><summary' + (cur === 'chapters' ? ' style="color:#F60700"' : '') + '>Chapters</summary><div class="dropdown">' + dd + '<a href="' + ctx.url('/chapters/') + '"><b>All chapters</b> <small>Map &amp; list</small></a></div></details></li>' +
+      a('leadership', '/leadership/', 'Leadership') + a('events', '/events/', 'Events') + a('blog', '/blog/', 'Blog') + '</ul></nav>' +
+      '<a class="btn btn--sm header-cta" href="' + ctx.url('/chapters/') + '">Find a fellowship</a>' +
+      '<button class="menu-btn" type="button" data-menu-open aria-expanded="false" aria-controls="mobile-menu">' + I.menu + 'Menu</button></div></header>' +
+      '<div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="mobile-menu__top">' + G.brand.horizontal('reverse') + '<button class="close-btn" type="button" data-menu-close aria-label="Close menu">' + I.close + '</button></div><nav>' +
+      '<a href="' + ctx.url('/') + '">Home</a><a href="' + ctx.url('/about/') + '">About us</a><a href="' + ctx.url('/beliefs/') + '">What we believe</a><a href="' + ctx.url('/chapters/') + '">Chapters</a>' +
+      '<div class="mm-chapters">' + m.chapters.map((c) => '<a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '<small>' + esc(c.typeLabel) + '</small></a>').join('') + '</div>' +
+      '<a href="' + ctx.url('/leadership/') + '">Leadership</a><a href="' + ctx.url('/events/') + '">Events</a><a href="' + ctx.url('/blog/') + '">Blog</a><a href="' + ctx.url('/contact/') + '">Contact</a></nav>' +
+      '<div class="flame-row" style="background-image:var(--flames-red);margin-top:2rem"></div></div>';
+  }
+  function footer(ctx) {
+    const m = ctx.m, s = m.settings;
+    const socials = ['instagram', 'facebook', 'x', 'youtube', 'tiktok'].filter((k) => s.social && s.social[k]).map((k) => '<a href="' + esc(socialUrl(k, s.social[k])) + '" target="_blank" rel="noopener" aria-label="' + socialName(k) + '">' + I[k] + '</a>').join('');
+    return '<footer class="site-footer"><div class="site-footer__flames" style="background-image:var(--flames-navy)"></div><div class="container footer-grid"><div class="footer-brand">' + G.brand.stacked('reverse', { className: 'footer-logo' }) +
+      '<p>' + esc(s.tagline) + '. The students\' fellowship of Grace Bible Mission. <b style="color:#FFD35D">' + esc(s.motto) + '!</b></p>' + (socials ? '<div class="socials">' + socials + '</div>' : '') + '</div>' +
+      '<div><h4>Chapters</h4><ul>' + m.chapters.map((c) => '<li><a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + ' <span style="opacity:.6;font-weight:500">· ' + esc(c.type === 'cell' ? 'Cell' : 'Campus') + '</span></a></li>').join('') + '</ul></div>' +
+      '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/leadership/coordinators/') + '">National Coordinators</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li><li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
+      '<div><h4>Family</h4><ul>' + (s.parentLinks || []).filter((l) => l.url).map((l) => '<li><a class="parent-link" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ' + I.external.replace('<svg', '<svg width="14" height="14"') + '</a></li>').join('') + '</ul></div></div>' +
+      '<div class="container footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(s.siteName) + '. All rights reserved.</span><span><a href="' + ctx.url('/brand/') + '">Brand &amp; design system</a> · <a href="' + ctx.url('/sitemap.xml') + '">Sitemap</a></span></div></footer>';
+  }
+
+  function layout(ctx, page) {
+    return '<!doctype html><html lang="en-NG"><head>' + head(ctx, page) + '</head><body' + (page.bodyClass ? ' class="' + page.bodyClass + '"' : '') + '>' +
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + G.brand.shieldClipDef() + '</defs></svg>' +
+      header(ctx, page) + '<main id="main">' + page.body + '</main>' + footer(ctx) +
+      (ctx.inlineJs ? '<script>' + ctx.inlineJs + '</script>' : '<script src="' + ctx.asset('js/site.js') + '" defer></script>') + (ctx.previewScript || '') + '</body></html>';
+  }
+
+  G.ui = { makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+})((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

@@ -1,0 +1,205 @@
+{
+  "slug": "lautech",
+  "type": "campus",
+  "shortName": "LAUTECH",
+  "name": "Ladoke Akintola University of Technology",
+  "label": "LAUTECH CHAPTER",
+  "city": "Ogbomoso",
+  "state": "Oyo State",
+  "alsoKnownAs": [
+    "LAUTECH Ogbomoso",
+    "Ladoke Akintola University"
+  ],
+  "tagline": "Your church home at LAUTECH, Ogbomoso.",
+  "intro": "GBMSF LAUTECH is the LAUTECH campus fellowship of Grace Bible Mission Students' Fellowship. We are a full church home for students at Ladoke Akintola University of Technology in Ogbomoso: Sunday worship, mid-week Bible study, prayer, discipleship and a family that walks with you from your first year to graduation.",
+  "about": "",
+  "heroPhoto": "",
+  "founded": "",
+  "venue": {
+    "name": "Venue to be confirmed",
+    "address": "Ladoke Akintola University of Technology, Ogbomoso, Oyo State",
+    "lat": 8.169,
+    "lng": 4.266,
+    "mapLink": "",
+    "directions": "",
+    "approximate": true
+  },
+  "meetings": [
+    {
+      "title": "Sunday Worship Service",
+      "day": "Sunday",
+      "time": ""
+    },
+    {
+      "title": "Mid-week Bible Study",
+      "day": "Wednesday",
+      "time": ""
+    },
+    {
+      "title": "Prayer Meeting",
+      "day": "Friday",
+      "time": ""
+    }
+  ],
+  "contact": {
+    "phone": "",
+    "whatsapp": "",
+    "email": "",
+    "instagram": "",
+    "facebook": "",
+    "x": "",
+    "tiktok": "",
+    "youtube": ""
+  },
+  "break": {
+    "active": false,
+    "from": "",
+    "resumeDate": "",
+    "message": "We are on break for the holidays. See you when school resumes!"
+  },
+  "services": [
+    {
+      "date": "2026-12-13",
+      "time": "",
+      "title": "Sunday Worship Service",
+      "topic": "",
+      "preacher": "",
+      "bibleText": "",
+      "notes": ""
+    },
+    {
+      "date": "2026-12-20",
+      "time": "",
+      "title": "Sunday Worship Service",
+      "topic": "",
+      "preacher": "",
+      "bibleText": "",
+      "notes": ""
+    },
+    {
+      "date": "2026-12-27",
+      "time": "",
+      "title": "Sunday Worship Service",
+      "topic": "",
+      "preacher": "",
+      "bibleText": "",
+      "notes": ""
+    },
+    {
+      "date": "2027-01-03",
+      "time": "",
+      "title": "Sunday Worship Service",
+      "topic": "",
+      "preacher": "",
+      "bibleText": "",
+      "notes": ""
+    }
+  ],
+  "executives": [
+    {
+      "session": "2025/2026",
+      "current": true,
+      "theme": "",
+      "groupPhoto": "",
+      "members": [
+        {
+          "office": "President",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Vice-President / Sisters' Coordinator",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "General Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Assistant General Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Financial Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Welfare Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Bible Study Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Outreach Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Prayer Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Organizing Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Publicity Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Music Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Drama Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Academic Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Librarian",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Chief Usher",
+          "name": "",
+          "photo": "",
+          "course": ""
+        }
+      ]
+    }
+  ],
+  "faqs": []
+}

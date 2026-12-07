@@ -1,0 +1,127 @@
+/* Form definitions for the console. Each field: { k: key, t: type, l: label, h: help, ... } */
+(function () {
+  var DAYS = ['', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var social = { k: 'social', t: 'group', l: 'Social media', h: 'Paste a handle like @gbmsf or a full link. Leave empty to hide.', fields: [
+    { k: 'instagram', t: 'text', l: 'Instagram' }, { k: 'facebook', t: 'text', l: 'Facebook' }, { k: 'x', t: 'text', l: 'X (Twitter)' }, { k: 'youtube', t: 'text', l: 'YouTube' }, { k: 'tiktok', t: 'text', l: 'TikTok' }] };
+
+  var person = function (withGroup, withChapter) {
+    var f = [];
+    if (withGroup) f.push({ k: 'group', t: 'text', l: 'Group', h: 'e.g. Cabinet, Administration & Records. People with the same group are shown together.' });
+    f.push({ k: 'office', t: 'text', l: 'Office', req: true }, { k: 'name', t: 'text', l: 'Full name', h: 'Leave empty if the office is vacant: it will simply not show.' }, { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 });
+    if (withChapter) f.push({ k: 'chapter', t: 'chapter', l: 'Home chapter (optional)' });
+    else f.push({ k: 'course', t: 'text', l: 'Course / level (optional)', h: 'e.g. Mechanical Engineering, 400L' });
+    return f;
+  };
+  var session = function (withGroup, withChapter) {
+    return [
+      { k: 'session', t: 'text', l: 'Academic session', ph: '2025/2026', req: true },
+      { k: 'current', t: 'bool', l: 'This is the current team', h: 'Only one session should be current.' },
+      { k: 'theme', t: 'text', l: 'Theme for the session (optional)' },
+      { k: 'note', t: 'text', l: 'Short note (optional)' },
+      { k: 'groupPhoto', t: 'image', l: 'Group photo (optional)', shot: 'exec-group', ratio: 1.6 },
+      { k: 'members', t: 'list', l: 'Executives', item: 'office', fields: person(withGroup, withChapter), compact: true }
+    ];
+  };
+
+  window.GBMSF_SCHEMAS = {
+    settings: [
+      { k: 'siteName', t: 'text', l: 'Fellowship name' },
+      { k: 'shortName', t: 'text', l: 'Short name' },
+      { k: 'siteUrl', t: 'url', l: 'Website address', h: 'Change to https://gbmsf.org when the new domain is ready. The Publish step updates everything else automatically.' },
+      { k: 'motto', t: 'text', l: 'Motto' },
+      { k: 'tagline', t: 'text', l: 'Tagline' },
+      { k: 'description', t: 'textarea', l: 'Description for Google and AI search', h: 'One or two sentences. This is often what people see in search results.' },
+      { k: 'annualTheme', t: 'text', l: 'Annual theme (optional)' },
+      { k: 'email', t: 'text', l: 'National email' },
+      { k: 'phone', t: 'text', l: 'National phone' },
+      { k: 'whatsapp', t: 'text', l: 'National WhatsApp number', h: 'e.g. 0803 123 4567' },
+      social,
+      { k: 'parentLinks', t: 'list', l: 'Family links (footer)', item: 'label', fields: [{ k: 'label', t: 'text', l: 'Label' }, { k: 'url', t: 'url', l: 'Address' }] },
+      { k: 'headquarters', t: 'text', l: 'Headquarters address' },
+      { k: 'homeHeroPhoto', t: 'image', l: 'Home page main photo', shot: 'home-hero', ratio: 1 },
+      { k: 'homeStoryPhoto', t: 'image', l: 'Home page vision photo', shot: 'home-story', ratio: 1.6 }
+    ],
+    about: [
+      { k: 'intro', t: 'textarea', l: 'Who we are' },
+      { k: 'vision', t: 'group', l: 'Vision', fields: [{ k: 'text', t: 'text', l: 'Vision' }, { k: 'reference', t: 'text', l: 'Bible reference' }, { k: 'verse', t: 'textarea', l: 'Verse text' }] },
+      { k: 'pillars', t: 'list', l: 'Mission pillars', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Pillar' }, { k: 'text', t: 'textarea', l: 'Short explanation' }] },
+      { k: 'purposes', t: 'strings', l: 'What we are committed to' },
+      { k: 'mottoText', t: 'textarea', l: 'About the motto' },
+      { k: 'affiliation', t: 'textarea', l: 'Relationship with Grace Bible Mission' },
+      { k: 'structure', t: 'group', l: 'How we are organised', fields: [{ k: 'national', t: 'textarea', l: 'National level' }, { k: 'campus', t: 'textarea', l: 'Campus fellowships' }, { k: 'cell', t: 'textarea', l: 'Cell fellowships' }] },
+      { k: 'membership', t: 'strings', l: 'Membership requirements' },
+      { k: 'membershipNote', t: 'textarea', l: 'Membership note' },
+      { k: 'activities', t: 'strings', l: 'Activities' },
+      { k: 'alumni', t: 'textarea', l: 'Alumni' },
+      { k: 'beliefs', t: 'list', l: 'Articles of Faith', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Title' }, { k: 'text', t: 'textarea', l: 'Statement' }, { k: 'refs', t: 'text', l: 'Bible references' }] }
+    ],
+    chapter: [
+      { k: 'shortName', t: 'text', l: 'Short name', ph: 'OAU', req: true },
+      { k: 'name', t: 'text', l: 'Full institution name', ph: 'Obafemi Awolowo University', req: true },
+      { k: 'type', t: 'select', l: 'Type', options: [['campus', 'Campus fellowship (a full church home)'], ['cell', 'Cell fellowship (members also attend a church)']] },
+      { k: 'label', t: 'lockup', l: 'Logo label', h: 'Shown under GBMSF in the chapter logo, e.g. "OAU CELL" or "LAUTECH CHAPTER".' },
+      { k: 'city', t: 'text', l: 'City / town' },
+      { k: 'state', t: 'text', l: 'State', ph: 'Osun State' },
+      { k: 'alsoKnownAs', t: 'tags', l: 'Other names people search for', h: 'Comma separated, e.g. Great Ife, OAU Ife. Helps Google and AI search find this chapter.' },
+      { k: 'tagline', t: 'text', l: 'One-line welcome' },
+      { k: 'intro', t: 'textarea', l: 'Introduction' },
+      { k: 'about', t: 'markdown', l: 'More about this chapter (optional)' },
+      { k: 'heroPhoto', t: 'image', l: 'Main photo', shot: 'chapter-hero', ratio: 1 },
+      { k: 'venue', t: 'group', l: 'Venue & map', fields: [
+        { k: 'name', t: 'text', l: 'Venue name', ph: 'e.g. Lecture Theatre 2, Faculty of Science' },
+        { k: 'address', t: 'text', l: 'Address / landmark' },
+        { k: 'mapLink', t: 'maplink', l: 'Google Maps link', h: 'Open Google Maps on your phone, drop a pin on the venue, tap Share, copy the link and paste it here. The map pin updates automatically.' },
+        { k: 'lat', t: 'number', l: 'Latitude', half: true }, { k: 'lng', t: 'number', l: 'Longitude', half: true },
+        { k: 'approximate', t: 'bool', l: 'Pin is only approximate (shows a note to visitors)' },
+        { k: 'directions', t: 'textarea', l: 'Directions for first-timers (optional)' },
+        { k: 'photo', t: 'image', l: 'Photo of the venue entrance', shot: 'chapter-venue', ratio: 1.33 }] },
+      { k: 'meetings', t: 'list', l: 'Weekly meetings', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Meeting' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Time', half: true }] },
+      { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }] },
+      { k: 'faqs', t: 'list', l: 'Extra questions & answers (optional)', item: 'q', fields: [{ k: 'q', t: 'text', l: 'Question' }, { k: 'a', t: 'textarea', l: 'Answer' }] }
+    ],
+    service: [
+      { k: 'date', t: 'date', l: 'Date', half: true, req: true }, { k: 'time', t: 'time', l: 'Time (optional)', half: true },
+      { k: 'title', t: 'text', l: 'Service', ph: 'Sunday Worship Service' },
+      { k: 'topic', t: 'text', l: 'Topic / sermon title' },
+      { k: 'preacher', t: 'text', l: 'Minister / preacher', half: true }, { k: 'bibleText', t: 'text', l: 'Bible text', half: true },
+      { k: 'notes', t: 'text', l: 'Note (optional)', ph: 'e.g. Freshers welcome service, Holy Communion' }
+    ],
+    brk: [
+      { k: 'active', t: 'bool', l: 'Turn on break mode', h: 'While on break, the schedule is hidden and visitors see "We resume on …". It switches off by itself on the resume date.' },
+      { k: 'from', t: 'date', l: 'Break starts (optional)', half: true }, { k: 'resumeDate', t: 'date', l: 'We resume on', half: true },
+      { k: 'message', t: 'text', l: 'Message' }
+    ],
+    execSession: session(false, false),
+    nationalSession: session(true, true),
+    coordinator: [
+      { k: 'title', t: 'text', l: 'Title', ph: 'Pastor', half: true }, { k: 'name', t: 'text', l: 'Name', ph: 'Dr. Kehinde Oketola', half: true },
+      { k: 'current', t: 'bool', l: 'Current National Coordinator', h: 'Tick this for a new coordinator: the previous one moves to "Previous National Coordinators" automatically.' },
+      { k: 'from', t: 'text', l: 'Started serving (year)', ph: '2019', half: true }, { k: 'to', t: 'text', l: 'Finished serving (year)', ph: 'leave empty if current', half: true },
+      { k: 'photo', t: 'image', l: 'Photo', shot: 'coordinator', ratio: 0.8 },
+      { k: 'message', t: 'textarea', l: 'Welcome message (shown on the home page for the current coordinator)' },
+      { k: 'bio', t: 'markdown', l: 'Biography' }
+    ],
+    event: [
+      { k: 'title', t: 'text', l: 'Event name', req: true },
+      { k: 'chapter', t: 'chapter', l: 'Organised by', national: true },
+      { k: 'date', t: 'date', l: 'Start date', half: true, h: 'Leave empty if not yet announced.' }, { k: 'endDate', t: 'date', l: 'End date (optional)', half: true },
+      { k: 'time', t: 'time', l: 'Start time', half: true }, { k: 'fee', t: 'text', l: 'Fee', ph: 'Free', half: true },
+      { k: 'venue', t: 'text', l: 'Venue' }, { k: 'address', t: 'text', l: 'Address' },
+      { k: 'summary', t: 'textarea', l: 'Short summary' },
+      { k: 'body', t: 'markdown', l: 'Full details' },
+      { k: 'poster', t: 'image', l: 'Flyer / poster', shot: 'event', ratio: 1.6 },
+      { k: 'registrationUrl', t: 'url', l: 'Registration link', h: 'e.g. a Google Form link' }, { k: 'registrationDeadline', t: 'date', l: 'Registration closes', half: true },
+      { k: 'contact', t: 'text', l: 'Enquiries (phone / WhatsApp)', half: true }
+    ],
+    post: [
+      { k: 'title', t: 'text', l: 'Title', req: true },
+      { k: 'chapter', t: 'chapter', l: 'Posted by', national: true },
+      { k: 'date', t: 'date', l: 'Publish date', half: true, h: 'Future dates stay hidden until that day.' }, { k: 'author', t: 'text', l: 'Author', half: true },
+      { k: 'summary', t: 'textarea', l: 'Summary (1–2 sentences, used by Google)' },
+      { k: 'cover', t: 'image', l: 'Cover photo', shot: 'post', ratio: 1.78 },
+      { k: 'tags', t: 'tags', l: 'Tags', ph: 'Testimony, Freshers' },
+      { k: 'draft', t: 'bool', l: 'Draft (don\'t show on the website yet)' },
+      { k: 'body', t: 'markdown', l: 'Article', tall: true }
+    ]
+  };
+})();

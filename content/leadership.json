@@ -1,0 +1,155 @@
+{
+  "coordinatorIntro": "The National Coordinator is an ordained pastor of Grace Bible Mission, appointed by the General Overseer, who oversees GBMSF at the national and chapter levels.",
+  "coordinators": [
+    {
+      "name": "Dr. Kehinde Oketola",
+      "title": "Pastor",
+      "photo": "",
+      "from": "",
+      "to": "",
+      "bio": "",
+      "message": "",
+      "current": true
+    },
+    {
+      "name": "Dr. Olufemi Olunlade",
+      "title": "Pastor",
+      "photo": "",
+      "from": "",
+      "to": "",
+      "bio": "",
+      "message": "",
+      "current": false
+    }
+  ],
+  "national": [
+    {
+      "session": "2025/2026",
+      "current": true,
+      "theme": "",
+      "groupPhoto": "",
+      "note": "The 2025/2026 National Cabinet is the first National Cabinet in GBMSF history.",
+      "members": [
+        {
+          "group": "Cabinet",
+          "office": "President",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Administration & Records (General Secretary)",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Spiritual Growth & Missions",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Welfare & Community",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Chapters & Growth",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Assistant General Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Financial Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Organizing Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Publicity Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Bible Study Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Prayer Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Evangelism & Outreach Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Music Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Brothers' Coordinator",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Sisters' Coordinator",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Welfare Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Students/Teens Ex-Officio",
+          "name": "",
+          "photo": "",
+          "chapter": ""
+        }
+      ]
+    }
+  ]
+}

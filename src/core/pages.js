@@ -1,0 +1,470 @@
+/* Every page of the site. buildSite(rawContent, options) -> { files: { 'path/index.html': html, ... }, pages: [...] } */
+(function (G) {
+  'use strict';
+  const U = G.util, I = G.icons, B = G.brand, X = G.ui;
+  const esc = U.esc;
+
+  const ORG_ID = (ctx) => ctx.abs('/') + '#organization';
+
+  function orgLd(ctx) {
+    const m = ctx.m, s = m.settings;
+    const sameAs = Object.keys(s.social || {}).filter((k) => s.social[k]).map((k) => X.socialUrl(k, s.social[k]));
+    return {
+      '@context': 'https://schema.org', '@type': 'Organization', '@id': ORG_ID(ctx), name: s.siteName, alternateName: [s.shortName, 'Grace Bible Mission Students Fellowship', 'GBM Students Fellowship'],
+      url: ctx.abs('/'), logo: ctx.abs('/brand/gbmsf-mark.png'), image: ctx.abs('/assets/og/default.png'), description: s.description, slogan: s.motto,
+      foundingLocation: 'Nigeria', areaServed: { '@type': 'Country', name: 'Nigeria' },
+      email: s.email || undefined, telephone: s.phone || undefined, sameAs: sameAs.length ? sameAs : undefined,
+      parentOrganization: { '@type': 'Organization', name: 'Grace Bible Mission', url: (s.parentLinks && s.parentLinks[1] && s.parentLinks[1].url) || undefined, address: { '@type': 'PostalAddress', streetAddress: 'No 1, Grace Bible Mission Street, Oke-Onitii Area', addressLocality: 'Osogbo', addressRegion: 'Osun State', addressCountry: 'NG' } },
+      subOrganization: m.chapters.map((c) => ({ '@id': ctx.abs(c.path) + '#chapter' })),
+      knowsAbout: ['Christian student fellowship', 'Campus ministry', 'Bible study', 'Discipleship', 'Evangelism']
+    };
+  }
+  function placeLd(ctx, c) {
+    const v = c.venue || {};
+    return { '@type': 'Place', name: (v.name && !/to be confirmed/i.test(v.name) ? v.name + ', ' : '') + c.name, address: { '@type': 'PostalAddress', streetAddress: v.address || undefined, addressLocality: c.city, addressRegion: c.state, addressCountry: 'NG' }, geo: v.lat ? { '@type': 'GeoCoordinates', latitude: +v.lat, longitude: +v.lng } : undefined, hasMap: X.gmaps(v, c.name) };
+  }
+  function chapterLd(ctx, c) {
+    const k = c.contact || {};
+    const sameAs = ['instagram', 'facebook', 'x', 'tiktok', 'youtube'].filter((s) => k[s]).map((s) => X.socialUrl(s, k[s]));
+    return {
+      '@context': 'https://schema.org', '@type': 'Organization', '@id': ctx.abs(c.path) + '#chapter', name: c.title, alternateName: ['GBMSF ' + c.shortName, 'Grace Bible Mission Students\' Fellowship ' + c.shortName, 'Grace Bible Mission ' + c.shortName].concat(c.alsoKnownAs ? c.alsoKnownAs.map((a) => 'GBMSF ' + a) : []),
+      url: ctx.abs(c.path), description: c.intro, parentOrganization: { '@id': ORG_ID(ctx) }, logo: ctx.abs('/brand/chapters/' + c.slug + '.png'),
+      location: placeLd(ctx, c), areaServed: { '@type': 'CollegeOrUniversity', name: c.name, address: { '@type': 'PostalAddress', addressLocality: c.city, addressRegion: c.state, addressCountry: 'NG' } },
+      telephone: k.phone || undefined, email: k.email || undefined, sameAs: sameAs.length ? sameAs : undefined,
+      member: c.currentSession ? c.currentSession.people.slice(0, 6).map((p) => ({ '@type': 'OrganizationRole', roleName: p.office, member: { '@type': 'Person', name: p.name } })) : undefined
+    };
+  }
+  function serviceEventLd(ctx, c, s) {
+    const time = s.time || (c.meetings && c.meetings[0] && c.meetings[0].time) || '';
+    return { '@context': 'https://schema.org', '@type': 'Event', name: c.title + ': ' + (s.topic || s.title || 'Sunday Worship Service'), startDate: U.isoLagos(s.date, time), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: placeLd(ctx, c), organizer: { '@id': ctx.abs(c.path) + '#chapter' }, description: [s.title, s.preacher ? 'Minister: ' + s.preacher : '', s.bibleText].filter(Boolean).join('. '), isAccessibleForFree: true, url: ctx.abs(c.path + 'services/') };
+  }
+  function faqLd(faqs) {
+    return { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+  }
+  function chapterFaqs(ctx, c) {
+    const v = c.venue || {};
+    const where = v.name && !/to be confirmed/i.test(v.name) ? v.name + (v.address ? ', ' + v.address : '') : c.name + ', ' + c.city;
+    const meet = (c.meetings || []).filter((x) => x.title).map((x) => x.title + (x.day ? ' on ' + x.day + 's' : '') + (x.time ? ' at ' + U.fmtTime(x.time) : '')).join('; ');
+    const list = [
+      { q: 'Is there a Grace Bible Mission fellowship at ' + c.shortName + '?', a: 'Yes. ' + c.title + ' is the ' + c.typeLabel.toLowerCase() + ' of Grace Bible Mission Students\' Fellowship (GBMSF) at ' + c.name + ', ' + c.city + ', ' + c.state + '.' },
+      { q: 'Where does GBMSF meet at ' + c.shortName + '?', a: 'We meet at ' + where + '. Open the map on this page for directions' + (c.contact.whatsapp || c.contact.phone ? ', or message us and someone will meet you.' : '.') },
+      meet ? { q: 'When does GBMSF ' + c.shortName + ' meet?', a: meet + '.' } : null,
+      c.type === 'campus'
+        ? { q: 'Is GBMSF ' + c.shortName + ' a church?', a: 'Yes. As a campus fellowship, GBMSF ' + c.shortName + ' is a full church home for students: Sunday worship, mid-week services, Bible study, prayer and discipleship.' }
+        : { q: 'Is GBMSF ' + c.shortName + ' a church?', a: 'GBMSF ' + c.shortName + ' is a cell fellowship: a smaller GBMSF family that meets for the Word, prayer and fellowship. Members also belong to an active church or fellowship on campus.' },
+      { q: 'Who can attend?', a: 'Everyone is welcome. Membership of GBMSF is open to students who have received Jesus Christ as Lord and Saviour and accept our Articles of Faith.' }
+    ].filter(Boolean);
+    return list.concat((c.faqs || []).filter((f) => f.q && f.a));
+  }
+
+  /* ======================= PAGES ======================= */
+  function home(ctx) {
+    const m = ctx.m, s = m.settings, a = m.about;
+    const marquee = m.chapters.map((c) => '<a class="marquee__item" href="' + ctx.url(c.path) + '">' + B.flame() + esc(c.shortName) + ' <span style="font-weight:600;opacity:.6">' + esc(c.type === 'cell' ? 'Cell' : 'Campus') + '</span></a>').join('');
+    const coord = m.currentCoordinator;
+    const body =
+      '<section class="hero"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div class="reveal">' +
+      '<div class="eyebrow">' + B.flame() + esc(s.motto) + ' · Hebrews 2:10</div>' +
+      '<h1 class="display">Bringing <span class="hl">many sons</span> to glory.</h1>' +
+      '<p class="lead">' + esc(a.intro || s.description) + '</p>' +
+      '<div class="btn-row" style="margin-top:1.6rem"><a class="btn btn--lg" href="' + ctx.url('/chapters/') + '">Find your fellowship ' + I.arrow + '</a><a class="btn btn--ghost btn--lg" href="' + ctx.url('/beliefs/') + '">What we believe</a></div>' +
+      '<div class="hero-meta"><span>' + I.pin + m.chapters.length + ' chapters across Nigeria</span><span>' + I.users + 'Students in higher institutions</span></div></div>' +
+      '<div class="hero__visual reveal"><div class="shield-frame">' + X.img(ctx, s.homeHeroPhoto, 'GBMSF students worshipping', 'home-hero', { eager: true }) + '</div><span class="sticker sticker--a">Jesus Army</span><span class="sticker sticker--yellow sticker--b">Welcome home!</span></div></div>' +
+      '<div class="hero__flames" style="background-image:var(--flames-white)"></div></section>' +
+      '<div class="marquee" aria-label="Our chapters"><div class="marquee__track">' + marquee + marquee + marquee + marquee + '</div></div>' +
+
+      '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Our mission</div><h2>Four pillars.<br>One army.</h2></div><p class="lead">' + 'We make disciples of Jesus Christ on campus through four pillars.' + '</p></div>' +
+      '<div class="grid grid-4">' + (a.pillars || []).map((p, i) => '<article class="pillar reveal"><span class="pillar__num">0' + (i + 1) + '</span><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></article>').join('') + '</div></div></section>' +
+
+      '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Chapters</div><h2>Find GBMSF on your campus</h2><p class="lead">Campus fellowships are a full church home on campus. Cell fellowships are smaller families that meet in the week.</p></div><a class="link-arrow" href="' + ctx.url('/chapters/') + '">All chapters</a></div>' +
+      '<div class="grid grid-3">' + m.chapters.map((c) => X.chapterCard(ctx, c)).join('') + '</div></div></section>' +
+
+      (m.upcomingEvents.length ? '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Coming up</div><h2>Don\'t miss it</h2></div><a class="link-arrow" href="' + ctx.url('/events/') + '">All events</a></div><div class="grid grid-3">' + m.upcomingEvents.slice(0, 3).map((e) => X.eventCard(ctx, e)).join('') + '</div></div></section>' : '') +
+
+      '<section class="section section--navy"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container"><div class="split"><div class="reveal"><div class="eyebrow">' + B.flame('#FFD35D') + 'Our vision</div><h2>"Bringing many sons <span class="hl-y">unto glory.</span>"</h2><p class="lead">' + esc(a.vision && a.vision.verse) + ' <b>(Hebrews 2:10, KJV)</b></p>' +
+      '<div class="stats" style="margin-top:2rem"><div class="stat"><b>' + m.chapters.filter((c) => c.type === 'campus').length + '</b><span>Campus fellowships</span></div><div class="stat"><b>' + m.chapters.filter((c) => c.type === 'cell').length + '</b><span>Cell fellowships</span></div><div class="stat"><b>4</b><span>Mission pillars</span></div></div>' +
+      '<div class="btn-row" style="margin-top:2rem"><a class="btn btn--yellow" href="' + ctx.url('/about/') + '">Our story</a><a class="btn btn--ghost" href="' + ctx.url('/beliefs/') + '">Articles of Faith</a></div></div>' +
+      '<div class="reveal" style="border-radius:28px;overflow:hidden;aspect-ratio:16/10;box-shadow:var(--shadow-lg)">' + X.img(ctx, s.homeStoryPhoto, 'GBMSF members at a national programme', 'home-story', { variant: 'fire' }) + '</div></div></div></section>' +
+
+      (coord ? '<section class="section"><div class="container"><div class="leader-feature"><div class="person__photo">' + (coord.photo ? X.img(ctx, coord.photo, coord.name, 'coordinator') : X.ph(ctx, 'coordinator', { variant: 'navy' })) + '</div><div><div class="eyebrow">' + B.flame() + 'From the National Coordinator</div>' +
+        '<p class="quote">' + esc(coord.message || 'Welcome to GBMSF. Whatever campus you are on, there is a family here for you, and a place for you in the army of the Lord.') + '</p><p style="font-weight:800;color:var(--gb-navy);margin:0">' + esc(coord.name ? (coord.title ? coord.title + ' ' : '') + coord.name : 'The National Coordinator') + '</p><p class="muted">National Coordinator, GBMSF' + (coord.from ? ' · since ' + esc(coord.from) : '') + '</p>' +
+        '<a class="link-arrow" href="' + ctx.url('/leadership/') + '">Meet our leaders</a></div></div></div></section>' : '') +
+
+      (m.posts.length ? '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'From the blog</div><h2>Stories, teachings &amp; news</h2></div><a class="link-arrow" href="' + ctx.url('/blog/') + '">All posts</a></div><div class="grid grid-3">' + m.posts.slice(0, 3).map((p) => X.postCard(ctx, p)).join('') + '</div></div></section>' : '') +
+
+      '<section class="section"><div class="container"><div class="cta-band"><div><h2>New on campus?</h2><p>Come as you are. There is a seat for you this week, and a family that will walk with you to graduation.</p></div><div class="btn-row"><a class="btn btn--white btn--lg" href="' + ctx.url('/chapters/') + '">Find your fellowship</a></div></div></div></section>';
+    const ld = [orgLd(ctx), { '@context': 'https://schema.org', '@type': 'WebSite', '@id': ctx.abs('/') + '#website', url: ctx.abs('/'), name: s.siteName, alternateName: s.shortName, publisher: { '@id': ORG_ID(ctx) }, inLanguage: 'en-NG' }];
+    return { path: '/', fullTitle: s.siteName + ' (' + s.shortName + ') · ' + s.motto, description: s.description, body, jsonld: ld, nav: 'home', ogKey: 'default' };
+  }
+
+  function about(ctx) {
+    const m = ctx.m, a = m.about, s = m.settings;
+    const body = X.pageHero(ctx, { crumbs: [{ name: 'About', path: '/about/' }], eyebrow: 'About GBMSF', title: 'A family of students on <span class="hl">fire</span> for Jesus.', lead: esc(a.intro) }) +
+      '<section class="section"><div class="container"><div class="split"><div><div class="eyebrow">' + B.flame() + 'Vision</div><h2>"' + esc(a.vision.text) + '"</h2><p class="lead">' + esc(a.vision.reference) + '</p><p>' + esc(a.vision.verse) + '</p></div>' +
+      '<div><div class="eyebrow">' + B.flame() + 'Motto</div><h2>Jesus Army</h2><p class="lead">' + esc(a.mottoText) + '</p></div></div></div></section>' +
+      '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Mission</div><h2>Our four pillars</h2></div></div><div class="grid grid-4">' + a.pillars.map((p, i) => '<article class="pillar"><span class="pillar__num">0' + (i + 1) + '</span><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></article>').join('') + '</div>' +
+      '<h3 style="margin-top:3rem">What we are committed to</h3><ol class="prose" style="max-width:820px">' + a.purposes.map((p) => '<li>' + esc(p) + '</li>').join('') + '</ol></div></section>' +
+      '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'How we are organised</div><h2>One fellowship, many campuses</h2></div></div>' +
+      '<div class="grid grid-3"><article class="card"><div class="card__body"><span class="badge badge--red">National</span><h3>National Level</h3><p>' + esc(a.structure.national) + '</p></div></article><article class="card"><div class="card__body"><span class="badge badge--campus">Campus Fellowship</span><h3>Campus Fellowships</h3><p>' + esc(a.structure.campus) + '</p></div></article><article class="card"><div class="card__body"><span class="badge badge--cell">Cell Fellowship</span><h3>Cell Fellowships</h3><p>' + esc(a.structure.cell) + '</p></div></article></div>' +
+      '<div class="org" style="margin-top:3rem"><div class="org__node org__node--red">National Coordinator<small>Ordained pastor of Grace Bible Mission</small></div><div class="org__line"></div><div class="org__node">National Executive Council<small>President &amp; National Cabinet</small></div><div class="org__line"></div><div class="org__row">' + m.chapters.map((c) => '<a class="org__node" style="text-decoration:none" href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '<small>' + esc(c.typeLabel) + '</small></a>').join('') + '</div></div></div></section>' +
+      '<section class="section section--mist"><div class="container"><div class="split"><div><div class="eyebrow">' + B.flame() + 'Membership</div><h2>Who can be a member?</h2><p class="lead">' + esc(a.membershipNote) + '</p></div><div><ul class="schedule">' + a.membership.map((x, i) => '<li class="service"><div class="service__date" style="background:var(--gb-red)"><b>' + (i + 1) + '</b></div><div><p style="color:var(--gb-ink);font-size:1rem">' + esc(x) + '</p></div></li>').join('') + '</ul></div></div></div></section>' +
+      '<section class="section"><div class="container"><div class="split"><div><div class="eyebrow">' + B.flame() + 'What happens in GBMSF</div><h2>More than a Sunday service</h2><div class="chips" style="margin-top:1.2rem">' + a.activities.map((x) => '<span class="chip">' + esc(x) + '</span>').join('') + '</div></div>' +
+      '<div><div class="eyebrow">' + B.flame() + 'Our family</div><h2>Part of Grace Bible Mission</h2><p class="lead">' + esc(a.affiliation) + '</p><p>' + esc(a.alumni) + '</p><div class="btn-row">' + (s.parentLinks || []).filter((l) => l.url).map((l) => '<a class="btn btn--navy btn--sm" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ' + I.external + '</a>').join('') + '</div></div></div></div></section>';
+    return { path: '/about/', title: 'About us', description: 'About Grace Bible Mission Students\' Fellowship (GBMSF): our vision (Hebrews 2:10), our four mission pillars, the Jesus Army motto, how we are organised, and who can be a member.', body, nav: 'about', crumbs: [{ name: 'About', path: '/about/' }], jsonld: [{ '@context': 'https://schema.org', '@type': 'AboutPage', url: ctx.abs('/about/'), about: { '@id': ORG_ID(ctx) } }] };
+  }
+
+  function beliefs(ctx) {
+    const a = ctx.m.about;
+    const body = X.pageHero(ctx, { crumbs: [{ name: 'What we believe', path: '/beliefs/' }], eyebrow: 'Articles of Faith', title: 'What we <span class="hl">believe</span>', lead: 'GBMSF stands on the Bible. These are the Articles of Faith every member accepts, as set out in our constitution.' }) +
+      '<section class="section"><div class="container container--narrow"><div class="accordion">' + a.beliefs.map((b, i) => '<details' + (i === 0 ? ' open' : '') + ' id="' + U.slugify(b.title) + '"><summary><span class="n">' + (i + 1) + '</span>' + esc(b.title) + '</summary><div class="acc-body"><p>' + esc(b.text) + '</p><p class="refs">' + I.book.replace('<svg', '<svg width="15" height="15" style="display:inline;vertical-align:-2px;margin-right:6px"') + esc(b.refs) + '</p></div></details>').join('') + '</div>' +
+      '<div class="notice" style="margin-top:2rem">Have a question about what we believe? <a href="' + ctx.url('/contact/') + '">Talk to us</a>: our leaders will gladly sit with you and open the Bible together.</div></div></section>';
+    return { path: '/beliefs/', title: 'What we believe: Articles of Faith', description: 'The Articles of Faith of Grace Bible Mission Students\' Fellowship: the Scripture, God, Jesus Christ, the Holy Spirit, salvation, baptism, the Lord\'s Supper, evangelism and discipleship.', body, nav: 'beliefs', crumbs: [{ name: 'What we believe', path: '/beliefs/' }],
+      jsonld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'What GBMSF believes', url: ctx.abs('/beliefs/'), about: { '@id': ORG_ID(ctx) }, hasPart: a.beliefs.map((b) => ({ '@type': 'WebPageElement', name: b.title, text: b.text })) }] };
+  }
+
+  function chaptersPage(ctx) {
+    const m = ctx.m;
+    const pins = m.chapters.filter((c) => c.venue && c.venue.lat).map((c) => ({ n: c.shortName, t: c.type, lat: +c.venue.lat, lng: +c.venue.lng, u: ctx.url(c.path) }));
+    const body = X.pageHero(ctx, { crumbs: [{ name: 'Chapters', path: '/chapters/' }], eyebrow: 'Chapters', title: 'Find GBMSF <span class="hl">near you</span>', lead: 'GBMSF has ' + m.chapters.filter((c) => c.type === 'campus').length + ' campus fellowships and ' + m.chapters.filter((c) => c.type === 'cell').length + ' cell fellowships in South-West Nigeria. Pick your campus to see where and when we meet.' }) +
+      '<section class="section"><div class="container"><h2>Campus fellowships</h2><p class="lead" style="max-width:65ch">A full church home on campus: Sunday service, mid-week service, Bible study, prayer and discipleship.</p><div class="grid grid-3" style="margin-bottom:3.5rem">' + m.chapters.filter((c) => c.type === 'campus').map((c) => X.chapterCard(ctx, c)).join('') + '</div>' +
+      '<h2>Cell fellowships</h2><p class="lead" style="max-width:65ch">A smaller GBMSF family that meets in the week for the Word, prayer and fellowship. Members also attend a local church or campus fellowship.</p><div class="grid grid-3">' + m.chapters.filter((c) => c.type === 'cell').map((c) => X.chapterCard(ctx, c)).join('') + '</div></div></section>' +
+      '<section class="section section--mist"><div class="container"><div class="cta-band" style="background:var(--grad-blue)"><div><h2>Your campus isn\'t listed?</h2><p style="color:#DCE8FF">GBMSF is open to students in any recognised university, polytechnic or college. Talk to us about connecting with a fellowship or starting a cell on your campus.</p></div><a class="btn btn--yellow btn--lg" href="' + ctx.url('/contact/') + '">Get in touch</a></div></div></section>';
+    return { path: '/chapters/', title: 'Chapters: campus and cell fellowships', description: 'Find a GBMSF fellowship on your campus: UNIILESHA, LAUTECH Ogbomoso and UNIOSUN Osogbo campus fellowships, and FUTA Akure and OAU Ile-Ife cell fellowships.', body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }], data: pins,
+      jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'GBMSF chapters', itemListElement: m.chapters.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: ctx.abs(c.path), name: c.title })) }] };
+  }
+
+  function chapterPage(ctx, c) {
+    const m = ctx.m, v = c.venue || {};
+    const cur = c.currentSession;
+    const posts = m.posts.filter((p) => p.chapter === c.slug);
+    const events = m.upcomingEvents.filter((e) => e.chapter === c.slug || e.chapter === 'national' || !e.chapter).slice(0, 3);
+    const faqs = chapterFaqs(ctx, c);
+    const leaders = cur ? cur.people.slice(0, 4) : [];
+    const meetings = (c.meetings || []).filter((x) => x.title);
+    const scheduleBlock = c.type === 'campus' || c.upcoming.length
+      ? '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '>' + (c.upcoming.length ? c.upcoming.map((s, i) => X.nextServiceCard(ctx, c, s, i > 0)).join('') +
+        (c.upcoming.length > 1 ? '<h3 style="margin-top:2rem;font-size:1.2rem">Coming Sundays</h3><ul class="schedule" data-upcoming>' + c.upcoming.slice(1, 6).map((s) => X.serviceItem(ctx, s)).join('') + '</ul>' : '') : '<div class="empty">The service schedule will be posted soon.</div>') +
+        '<p style="margin-top:1rem"><a class="link-arrow" href="' + ctx.url(c.path + 'services/') + '">Full schedule &amp; past services</a></p></div>' + X.breakBanner(ctx, c, c.onBreak)
+      : '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '><article class="next-service" style="background:var(--grad-blue)"><span class="badge" style="background:rgba(255,255,255,.2);color:#fff">Every week</span><h3>Come to a ' + esc(meetings[0] ? meetings[0].title.toLowerCase() : 'cell meeting') + '</h3><div class="next-service__meta">' + (meetings[0] && meetings[0].day ? '<span>' + I.calendar + esc(meetings[0].day) + 's</span>' : '<span>' + I.calendar + 'Day to be confirmed</span>') + (meetings[0] && meetings[0].time ? '<span>' + I.clock + U.fmtTime(meetings[0].time) + '</span>' : '') + '</div><p style="margin:.8rem 0 0;opacity:.95">First time? Message us and someone will meet you and bring you in.</p></article></div>' + X.breakBanner(ctx, c, c.onBreak);
+    const body =
+      '<section class="hero hero--chapter' + (c.type === 'campus' ? ' hero--blue' : '') + '"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div>' + X.crumbs(ctx, [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }]) +
+      '<div class="eyebrow">' + B.flame(c.type === 'campus' ? '#FFD35D' : '#F60700') + esc(c.typeLabel) + ' · ' + esc(c.city) + '</div><h1>' + esc(c.title) + '</h1><p class="lead">' + esc(c.tagline || '') + '</p>' +
+      '<div class="hero-meta"><span>' + I.pin + esc(c.name) + '</span>' + (meetings[0] && meetings[0].day ? '<span>' + I.clock + esc(meetings[0].day) + 's' + (meetings[0].time ? ' · ' + U.fmtTime(meetings[0].time) : '') + '</span>' : '') + '</div>' +
+      '<div class="btn-row" style="margin-top:1.6rem"><a class="btn btn--' + (c.type === 'campus' ? 'yellow' : '') + ' btn--lg" href="#visit">Plan your visit</a>' + (c.contact.whatsapp ? '<a class="btn btn--ghost btn--lg" href="' + U.waHref(c.contact.whatsapp, 'Hello GBMSF ' + c.shortName + '! I found you on the website.') + '" target="_blank" rel="noopener">' + I.whatsapp + 'WhatsApp us</a>' : '') + '</div></div>' +
+      '<div class="hero__visual"><div class="shield-frame">' + X.img(ctx, c.heroPhoto, c.title + ' fellowship', 'chapter-hero', { eager: true, variant: c.type === 'campus' ? 'navy' : '' }) + '</div><span class="sticker sticker--a' + (c.type === 'campus' ? ' sticker--yellow' : '') + '">' + esc(c.shortName) + '</span></div></div><div class="hero__flames" style="background-image:var(--flames-white)"></div></section>' +
+
+      '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div class="eyebrow">' + B.flame() + 'Welcome</div><h2>' + (c.type === 'campus' ? 'Your church home at ' + esc(c.shortName) : 'Your GBMSF family at ' + esc(c.shortName)) + '</h2><p class="lead">' + esc(c.intro) + '</p>' + (c.about ? '<div class="prose">' + ctx.md(c.about) + '</div>' : '') +
+      (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => '<div class="weekly__row"><span>' + esc(x.title) + '</span><span>' + esc((x.day ? x.day + 's' : 'Day TBC') + (x.time ? ' · ' + U.fmtTime(x.time) : ' · time TBC')) + '</span></div>').join('') + '</div>' : '') + '</div>' +
+      '<div><div class="eyebrow">' + B.flame() + (c.type === 'campus' ? 'This Sunday' : 'What\'s next') + '</div>' + scheduleBlock + '</div></div></div></section>' +
+
+      '<section class="section section--mist" id="visit"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Plan your visit</div><h2>Where to find us</h2></div></div><div class="split" style="align-items:start"><div>' + X.mapEmbed(ctx, c) +
+      '<div class="btn-row" style="margin-top:1rem"><a class="btn btn--blue btn--sm" href="' + esc(X.gdirs(v, c.name)) + '" target="_blank" rel="noopener">' + I.directions + 'Get directions</a><a class="btn btn--ghost btn--sm" href="' + esc(X.gmaps(v, c.name)) + '" target="_blank" rel="noopener">Open in Google Maps</a></div></div>' +
+      '<div class="stack"><dl class="kv"><dt>Venue</dt><dd>' + esc(v.name || 'To be confirmed') + '</dd><dt>Address</dt><dd>' + esc(v.address || c.name + ', ' + c.city) + '</dd>' + (v.directions ? '<dt>Directions</dt><dd>' + esc(v.directions) + '</dd>' : '') + '</dl>' +
+      (v.approximate ? '<p class="notice" style="font-size:.9rem">The pin shows the campus. Message us and we will guide you to the exact venue.</p>' : '') +
+      '<div style="border-radius:22px;overflow:hidden;aspect-ratio:4/3">' + X.img(ctx, v.photo, 'Entrance of the ' + c.title + ' venue', 'chapter-venue', { variant: 'yellow' }) + '</div>' +
+      '<h3 style="margin-top:1rem">Contact ' + esc(c.title) + '</h3>' + (X.contactList(ctx, c.contact, 'GBMSF ' + c.shortName) || '<p class="muted">Contact details coming soon. You can also reach the <a href="' + ctx.url('/contact/') + '">national team</a>.</p>') + '</div></div></div></section>' +
+
+      '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Leadership' + (cur ? ' · ' + esc(cur.session) + ' Academic Session' : '') + '</div><h2>Meet the team</h2>' + (cur && cur.theme ? '<p class="lead">Theme: ' + esc(cur.theme) + '</p>' : '') + '</div><a class="btn btn--navy btn--sm" href="' + ctx.url(c.path + 'executives/') + '">View all executives</a></div>' +
+      (leaders.length ? '<div class="people">' + leaders.map((p) => X.person(ctx, p)).join('') + '</div>' : '<div class="empty">The ' + esc(cur ? cur.session : '') + ' executives will be published here soon.</div>') + '</div></section>' +
+
+      (events.length ? '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Events</div><h2>Coming up</h2></div><a class="link-arrow" href="' + ctx.url('/events/') + '">All events</a></div><div class="grid grid-3">' + events.map((e) => X.eventCard(ctx, e)).join('') + '</div></div></section>' : '') +
+
+      '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Blog</div><h2>From GBMSF ' + esc(c.shortName) + '</h2></div>' + (posts.length ? '<a class="link-arrow" href="' + ctx.url(c.path + 'blog/') + '">All ' + esc(c.shortName) + ' posts</a>' : '') + '</div>' +
+      (posts.length ? '<div class="grid grid-3">' + posts.slice(0, 3).map((p) => X.postCard(ctx, p)).join('') + '</div>' : '<div class="empty">Stories from ' + esc(c.shortName) + ' are coming soon.</div>') + '</div></section>' +
+
+      '<section class="section section--mist"><div class="container container--narrow"><div class="eyebrow">' + B.flame() + 'Questions</div><h2>Good to know</h2><div class="faq">' + faqs.map((f) => '<details><summary>' + esc(f.q) + '</summary><p>' + esc(f.a) + '</p></details>').join('') + '</div></div></section>';
+    const ld = [chapterLd(ctx, c), faqLd(faqs)].concat(c.onBreak ? [] : c.upcoming.slice(0, 3).map((s) => serviceEventLd(ctx, c, s)));
+    return { path: c.path, title: c.title + ': ' + (c.type === 'campus' ? 'Christian fellowship & church' : 'Christian cell fellowship') + ' at ' + c.shortName + ', ' + c.city,
+      description: c.title + ' is the Grace Bible Mission Students\' Fellowship ' + c.typeLabel.toLowerCase() + ' at ' + c.name + ', ' + c.city + '. ' + (c.type === 'campus' ? 'Sunday service, Bible study, prayer and a church family on campus.' : 'Weekly fellowship, the Word and prayer.') + ' Find our venue, service times and leaders.',
+      body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }], jsonld: ld, ogKey: 'chapter-' + c.slug, image: c.heroPhoto || '' };
+  }
+
+  function chapterServices(ctx, c) {
+    const bySession = {};
+    c.past.forEach((s) => { const k = s.session || academicSession(s.date); (bySession[k] = bySession[k] || []).push(s); });
+    const body = X.pageHero(ctx, { blue: true, crumbs: [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Services', path: c.path + 'services/' }], eyebrow: c.title, title: 'Service schedule', lead: 'Upcoming services at ' + esc(c.title) + ', and an archive of past services by academic session.' }) +
+      '<section class="section"><div class="container container--narrow">' + X.breakBanner(ctx, c, c.onBreak) +
+      '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '><h2>Upcoming</h2>' + (c.upcoming.length ? '<ul class="schedule" data-upcoming>' + c.upcoming.map((s) => X.serviceItem(ctx, s)).join('') + '</ul>' : '<div class="empty">New services will be posted soon.</div>') + '</div>' +
+      '<h2 style="margin-top:3rem">Past services</h2>' + (Object.keys(bySession).length ? Object.keys(bySession).sort().reverse().map((k) => '<div class="session-group"><h3>' + esc(k) + ' Academic Session</h3><ul class="schedule">' + bySession[k].map((s) => X.serviceItem(ctx, s, true)).join('') + '</ul></div>').join('') : '<div class="empty">Past services will appear here automatically after each Sunday.</div>') + '</div></section>';
+    return { path: c.path + 'services/', title: c.title + ' service schedule', description: 'Sunday service topics, ministers and dates at ' + c.title + ', ' + c.name + ', plus past services by academic session.', body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Services', path: c.path + 'services/' }], ogKey: 'chapter-' + c.slug };
+  }
+  function academicSession(date) { // Nigerian academic sessions roughly run from September/October
+    const d = U.parseDate(date); if (!d) return 'Undated';
+    const y = d.getUTCFullYear(), mo = d.getUTCMonth();
+    return mo >= 8 ? y + '/' + (y + 1) : (y - 1) + '/' + y;
+  }
+
+  function sessionsNav(ctx, base, sessions, active) {
+    return '<div class="session-links">' + sessions.map((s) => '<a class="chip' + (active && s.slug === active.slug ? ' is-active' : '') + '" href="' + ctx.url(base + s.slug + '/') + '">' + esc(s.session) + (s.current ? ' · current' : '') + '</a>').join('') + '</div>';
+  }
+  function chapterExecs(ctx, c) {
+    const out = [];
+    const crumbsBase = [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Executives', path: c.path + 'executives/' }];
+    c.sessions.forEach((s) => {
+      const isCur = s === c.currentSession;
+      const body = X.pageHero(ctx, { crumbs: crumbsBase.concat(isCur ? [] : [{ name: s.session, path: c.path + 'executives/' + s.slug + '/' }]), eyebrow: c.title + ' · ' + s.session + ' Academic Session', title: (isCur ? 'Our executives' : s.session + ' executives'), lead: (s.theme ? 'Theme: ' + esc(s.theme) + '. ' : '') + (isCur ? 'The ' + (c.type === 'cell' ? 'Cell Leadership Team' : 'Chapter Executive Council') + ' serving GBMSF ' + esc(c.shortName) + ' this academic session.' : 'The team that served GBMSF ' + esc(c.shortName) + ' in the ' + esc(s.session) + ' academic session.') }) +
+        '<section class="section"><div class="container">' + (s.groupPhoto ? '<div style="border-radius:28px;overflow:hidden;margin-bottom:2.5rem;aspect-ratio:16/9">' + X.img(ctx, s.groupPhoto, c.title + ' executives ' + s.session, 'exec-group') + '</div>' : '') + X.peopleGrouped(ctx, s) +
+        '<h2 style="margin-top:4rem;font-size:1.5rem">Executives by academic session</h2>' + sessionsNav(ctx, c.path + 'executives/', c.sessions, s) + '</div></section>';
+      const page = { title: c.title + ' executives, ' + s.session + ' academic session', description: 'The ' + s.session + ' executives of ' + c.title + ' (Grace Bible Mission Students\' Fellowship, ' + c.name + ').', body, nav: 'chapters', ogKey: 'chapter-' + c.slug,
+        jsonld: s.people.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: c.title + ' executives ' + s.session, itemListElement: s.people.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Person', name: p.name, jobTitle: p.office, memberOf: { '@id': ctx.abs(c.path) + '#chapter' } } })) }] : [] };
+      out.push(Object.assign({}, page, { path: c.path + 'executives/' + s.slug + '/', crumbs: crumbsBase.concat([{ name: s.session, path: c.path + 'executives/' + s.slug + '/' }]), canonical: isCur ? c.path + 'executives/' : undefined, skipSitemap: isCur }));
+      if (isCur) out.push(Object.assign({}, page, { path: c.path + 'executives/', crumbs: crumbsBase }));
+    });
+    if (!c.sessions.length) out.push({ path: c.path + 'executives/', title: c.title + ' executives', body: X.pageHero(ctx, { title: 'Executives', crumbs: crumbsBase }) + '<section class="section"><div class="container"><div class="empty">Coming soon.</div></div></section>', crumbs: crumbsBase, nav: 'chapters' });
+    return out;
+  }
+
+  function leadership(ctx) {
+    const m = ctx.m, coord = m.currentCoordinator, cur = m.nationalCurrent;
+    const chapters = m.chapterBySlug;
+    const body = X.pageHero(ctx, { crumbs: [{ name: 'Leadership', path: '/leadership/' }], eyebrow: 'Leadership', title: 'Servant leaders, <span class="hl">raising leaders</span>', lead: 'GBMSF is overseen by the National Coordinator and led nationally by the National Executive Council, chosen afresh every academic session.' }) +
+      '<section class="section"><div class="container">' + (coord ? '<div class="leader-feature"><div class="person__photo">' + (coord.photo ? X.img(ctx, coord.photo, coord.name, 'coordinator') : X.ph(ctx, 'coordinator', { variant: 'navy' })) + '</div><div><div class="eyebrow">' + B.flame() + 'National Coordinator' + (coord.from ? ' · since ' + esc(coord.from) : '') + '</div><h2>' + esc(coord.name ? (coord.title ? coord.title + ' ' : '') + coord.name : 'Name coming soon') + '</h2><p class="lead">' + esc(coord.bio || m.coordinatorIntro) + '</p>' + (coord.message ? '<p class="quote">"' + esc(coord.message) + '"</p>' : '') +
+        '<div class="btn-row"><a class="btn btn--navy" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a></div></div></div>' : '<div class="empty">National Coordinator profile coming soon.</div>') + '</div></section>' +
+      '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + (cur ? esc(cur.session) + ' Academic Session' : 'National Executives') + '</div><h2>National executives</h2>' + (cur && (cur.theme || cur.note) ? '<p class="lead">' + esc([cur.theme ? 'Theme: ' + cur.theme : '', cur.note].filter(Boolean).join(' · ')) + '</p>' : '') + '</div></div>' +
+      (cur ? (cur.groupPhoto ? '<div style="border-radius:28px;overflow:hidden;margin-bottom:2.5rem;aspect-ratio:16/9">' + X.img(ctx, cur.groupPhoto, 'National executives ' + cur.session, 'exec-group') + '</div>' : '') + X.peopleGrouped(ctx, cur, { chapters }) : '') +
+      (m.national.length ? '<h2 style="margin-top:4rem;font-size:1.5rem">National executives by academic session</h2>' + sessionsNav(ctx, '/leadership/', m.national, cur) : '') + '</div></section>' +
+      '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Chapters</div><h2>Chapter leadership</h2><p class="lead">Each campus and cell fellowship has its own executive team, chosen every academic session.</p></div></div><div class="grid grid-3">' +
+      m.chapters.map((c) => '<a class="card card--link" href="' + ctx.url(c.path + 'executives/') + '"><div class="card__body">' + X.badge(c) + '<h3>' + esc(c.title) + '</h3><p>' + (c.currentSession ? esc(c.currentSession.session) + ' executives' : 'Executives') + '</p><span class="link-arrow">View team</span></div></a>').join('') + '</div></div></section>';
+    return { path: '/leadership/', title: 'Leadership: National Coordinator & executives', description: 'Meet the leaders of Grace Bible Mission Students\' Fellowship: the National Coordinator, the National Cabinet and national executives, and each chapter\'s executive team.', body, nav: 'leadership', crumbs: [{ name: 'Leadership', path: '/leadership/' }],
+      jsonld: coord && coord.name ? [{ '@context': 'https://schema.org', '@type': 'Person', name: coord.name, honorificPrefix: coord.title || undefined, jobTitle: 'National Coordinator', worksFor: { '@id': ORG_ID(ctx) } }] : [] };
+  }
+  function nationalSessions(ctx) {
+    const m = ctx.m;
+    return m.national.map((s) => {
+      const crumbs = [{ name: 'Leadership', path: '/leadership/' }, { name: s.session, path: '/leadership/' + s.slug + '/' }];
+      const body = X.pageHero(ctx, { crumbs, eyebrow: s.session + ' Academic Session', title: 'National executives ' + esc(s.session), lead: [s.theme ? 'Theme: ' + esc(s.theme) : '', esc(s.note || '')].filter(Boolean).join('. ') }) +
+        '<section class="section"><div class="container">' + (s.groupPhoto ? '<div style="border-radius:28px;overflow:hidden;margin-bottom:2.5rem;aspect-ratio:16/9">' + X.img(ctx, s.groupPhoto, 'National executives ' + s.session, 'exec-group') + '</div>' : '') + X.peopleGrouped(ctx, s, { chapters: m.chapterBySlug }) +
+        '<h2 style="margin-top:4rem;font-size:1.5rem">Other sessions</h2>' + sessionsNav(ctx, '/leadership/', m.national, s) + '</div></section>';
+      return { path: '/leadership/' + s.slug + '/', title: 'GBMSF national executives ' + s.session, description: 'The national executives of Grace Bible Mission Students\' Fellowship for the ' + s.session + ' academic session.', body, nav: 'leadership', crumbs };
+    });
+  }
+  function coordinatorsPages(ctx) {
+    const m = ctx.m;
+    const crumbs = [{ name: 'Leadership', path: '/leadership/' }, { name: 'National Coordinators', path: '/leadership/coordinators/' }];
+    const item = (p) => '<li><div class="person__photo">' + (p.photo ? X.img(ctx, p.photo, p.name, 'past-coordinator') : X.ph(ctx, 'past-coordinator', { initials: U.initials(p.name) || '★', compact: true, variant: p.current ? 'fire' : 'navy' })) + '</div><div><span class="years">' + esc(p.years) + '</span><h3 style="margin:.2rem 0">' + '<a href="' + ctx.url(p.path) + '" style="color:inherit;text-decoration:none">' + esc((p.title ? p.title + ' ' : '') + (p.name || 'Name coming soon')) + '</a></h3><p class="muted" style="margin:0">' + (p.current ? 'Current National Coordinator' : 'Former National Coordinator') + '</p></div></li>';
+    const list = X.pageHero(ctx, { crumbs, eyebrow: 'Leadership', title: 'Our National Coordinators', lead: 'Every pastor who has carried the oversight of GBMSF, from the current National Coordinator to those who served before.' }) +
+      '<section class="section"><div class="container container--narrow">' + (m.currentCoordinator ? '<h2>Current</h2><ul class="timeline">' + item(m.currentCoordinator) + '</ul>' : '') +
+      '<h2 style="margin-top:3rem">Previous National Coordinators</h2>' + (m.previousCoordinators.length ? '<ul class="timeline">' + m.previousCoordinators.map(item).join('') + '</ul>' : '<div class="empty">Records of previous National Coordinators will be added here.</div>') + '</div></section>';
+    const pages = [{ path: '/leadership/coordinators/', title: 'GBMSF National Coordinators, past and present', description: 'The National Coordinators of Grace Bible Mission Students\' Fellowship, past and present, with their years of service.', body: list, nav: 'leadership', crumbs }];
+    m.coordinators.forEach((p) => {
+      const c2 = crumbs.concat([{ name: p.name || 'National Coordinator', path: p.path }]);
+      const body = X.pageHero(ctx, { crumbs: c2, eyebrow: (p.current ? 'National Coordinator' : 'Former National Coordinator') + ' · ' + p.years, title: esc((p.title ? p.title + ' ' : '') + (p.name || 'Name coming soon')) }) +
+        '<section class="section"><div class="container"><div class="leader-feature"><div class="person__photo">' + (p.photo ? X.img(ctx, p.photo, p.name, p.current ? 'coordinator' : 'past-coordinator') : X.ph(ctx, p.current ? 'coordinator' : 'past-coordinator', { variant: 'navy' })) + '</div><div class="prose">' + (p.bio ? ctx.md(p.bio) : '<p>' + esc((p.current ? 'Serving' : 'Served') + ' as National Coordinator of Grace Bible Mission Students\' Fellowship' + (p.from ? (p.current ? ' since ' + p.from : ' from ' + p.from + (p.to ? ' to ' + p.to : '')) : '') + '.') + '</p>') + (p.message ? '<blockquote><p>' + esc(p.message) + '</p></blockquote>' : '') + '<p><a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">All National Coordinators</a></p></div></div></div></section>';
+      pages.push({ path: p.path, title: (p.name || 'National Coordinator') + ', GBMSF National Coordinator ' + p.years, description: (p.name || 'The National Coordinator') + (p.current ? ' is the National Coordinator of ' : ' served as National Coordinator of ') + 'Grace Bible Mission Students\' Fellowship (' + p.years + ').', body, nav: 'leadership', crumbs: c2, noindex: !p.name,
+        jsonld: p.name ? [{ '@context': 'https://schema.org', '@type': 'Person', name: p.name, honorificPrefix: p.title || undefined, jobTitle: (p.current ? '' : 'Former ') + 'National Coordinator, GBMSF', affiliation: { '@id': ORG_ID(ctx) } }] : [] });
+    });
+    return pages;
+  }
+
+  function eventsPage(ctx) {
+    const m = ctx.m;
+    const body = X.pageHero(ctx, { crumbs: [{ name: 'Events', path: '/events/' }], eyebrow: 'Events', title: 'What\'s <span class="hl">coming up</span>', lead: 'National programmes, conventions, retreats and chapter events. Register early!' }) +
+      '<section class="section is-past-hidden"><div class="container"><h2>Upcoming</h2>' + (m.upcomingEvents.length ? '<div class="grid grid-3" data-events>' + m.upcomingEvents.map((e) => X.eventCard(ctx, e)).join('') + '</div>' : '<div class="empty">No upcoming events right now. Check back soon!</div>') +
+      (m.pastEvents.length ? '<h2 style="margin-top:4rem">Past events</h2><div class="grid grid-3">' + m.pastEvents.map((e) => X.eventCard(ctx, Object.assign({}, e, { isPast: false }))).join('') + '</div>' : '') + '</div></section>';
+    return { path: '/events/', title: 'Events: conventions, retreats & programmes', description: 'Upcoming GBMSF national and chapter events: the Annual Students\' Convention, retreats, outreaches and more, with registration links.', body, nav: 'events', crumbs: [{ name: 'Events', path: '/events/' }] };
+  }
+  function eventPage(ctx, e) {
+    const crumbs = [{ name: 'Events', path: '/events/' }, { name: e.title, path: e.path }];
+    const when = e.tba ? 'Date to be announced' : U.fmtDate(e.date, 'long') + (e.endDate && e.endDate !== e.date ? ' to ' + U.fmtDate(e.endDate, 'long') : '');
+    const reg = e.registrationUrl && !e.isPast ? '<a class="btn btn--lg" href="' + esc(e.registrationUrl) + '" target="_blank" rel="noopener" data-reg data-deadline="' + esc(e.registrationDeadline || '') + '">' + I.ticket + 'Register now</a>' : '';
+    const body = X.pageHero(ctx, { crumbs, eyebrow: (e.chapterObj ? e.chapterObj.title : 'National event') + (e.isPast ? ' · Past event' : ''), title: esc(e.title), lead: esc(e.summary), actions: '<div class="pagehead-actions">' + reg + '</div>' }) +
+      '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div style="border-radius:28px;overflow:hidden;aspect-ratio:16/10;margin-bottom:2rem">' + X.img(ctx, e.poster, e.title + ' flyer', 'event', { variant: 'fire' }) + '</div><div class="prose">' + ctx.md(e.body) + '</div></div>' +
+      '<aside class="stack"><div class="event-facts"><div>' + I.calendar + '<span>' + esc(when) + '</span></div>' + (e.time ? '<div>' + I.clock + '<span>' + esc(U.fmtTime(e.time)) + '</span></div>' : '') + '<div>' + I.pin + '<span>' + esc([e.venue, e.address].filter(Boolean).join(', ') || 'Venue to be announced') + '</span></div>' + (e.fee ? '<div>' + I.ticket + '<span>' + esc(e.fee) + '</span></div>' : '') + (e.registrationDeadline ? '<div>' + I.clock + '<span>Register by ' + esc(U.fmtDate(e.registrationDeadline, 'long')) + '</span></div>' : '') + (e.contact ? '<div>' + I.phone + '<span>' + esc(e.contact) + '</span></div>' : '') + '</div>' + reg +
+      '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(e.title + ' ' + ctx.abs(e.path)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(e.path)) + '">Copy link</button></div></aside></div></div></section>';
+    const ld = e.date ? [{ '@context': 'https://schema.org', '@type': 'Event', name: e.title, description: e.summary, startDate: U.isoLagos(e.date, e.time), endDate: e.endDate ? U.isoLagos(e.endDate, '') : undefined, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: e.venue || 'To be announced', address: e.address || e.venue || 'Nigeria' }, image: e.poster ? ctx.abs('/' + e.poster) : ctx.abs('/assets/og/default.png'), organizer: { '@id': e.chapterObj ? ctx.abs(e.chapterObj.path) + '#chapter' : ORG_ID(ctx) }, offers: e.registrationUrl ? { '@type': 'Offer', url: e.registrationUrl, availability: 'https://schema.org/InStock', price: /free/i.test(e.fee || 'free') ? '0' : undefined, priceCurrency: 'NGN', validThrough: e.registrationDeadline || undefined } : undefined, url: ctx.abs(e.path) }] : [];
+    return { path: e.path, title: e.title, description: e.summary + (e.date ? ' ' + when + '.' : ''), body, nav: 'events', crumbs, jsonld: ld, image: e.poster || '', ogKey: 'event-' + e.slug };
+  }
+
+  function blogIndex(ctx, chapter) {
+    const m = ctx.m;
+    const posts = chapter ? m.posts.filter((p) => p.chapter === chapter.slug) : m.posts;
+    const path = chapter ? chapter.path + 'blog/' : '/blog/';
+    const crumbs = chapter ? [{ name: 'Chapters', path: '/chapters/' }, { name: chapter.shortName, path: chapter.path }, { name: 'Blog', path }] : [{ name: 'Blog', path }];
+    const filters = chapter ? '' : '<div class="chips" style="margin-bottom:2rem" data-filter><button class="chip" aria-pressed="true" data-f="all">All</button><button class="chip" aria-pressed="false" data-f="national">National</button>' + m.chapters.filter((c) => m.posts.some((p) => p.chapter === c.slug)).map((c) => '<button class="chip" aria-pressed="false" data-f="' + c.slug + '">' + esc(c.shortName) + '</button>').join('') + '</div>';
+    const body = X.pageHero(ctx, { crumbs, eyebrow: chapter ? chapter.title : 'Blog', title: chapter ? 'GBMSF ' + esc(chapter.shortName) + ' blog' : 'Stories, teachings &amp; <span class="hl">news</span>', lead: chapter ? 'News, testimonies and teachings from ' + esc(chapter.title) + ', ' + esc(chapter.city) + '.' : 'Teachings, testimonies, campus news and everything happening across GBMSF.' }) +
+      '<section class="section"><div class="container">' + filters + (posts.length ? '<div class="grid grid-3" data-posts>' + posts.map((p) => X.postCard(ctx, p)).join('') + '</div>' : '<div class="empty">No posts yet. Check back soon!</div>') + '</div></section>';
+    return { path, title: chapter ? 'GBMSF ' + chapter.shortName + ' blog' : 'Blog', description: chapter ? 'Blog of ' + chapter.title + ', the Grace Bible Mission Students\' Fellowship at ' + chapter.name + ', ' + chapter.city + '.' : 'The GBMSF blog: teachings, testimonies and campus news from Grace Bible Mission Students\' Fellowship.', body, nav: chapter ? 'chapters' : 'blog', crumbs };
+  }
+  function postPage(ctx, p) {
+    const m = ctx.m, c = p.chapterObj;
+    const crumbs = c ? [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Blog', path: c.path + 'blog/' }, { name: p.title, path: p.path }] : [{ name: 'Blog', path: '/blog/' }, { name: p.title, path: p.path }];
+    const related = m.posts.filter((x) => x !== p && (x.chapter === p.chapter || !c)).slice(0, 3);
+    const body = X.pageHero(ctx, { crumbs, eyebrow: (c ? c.title : 'GBMSF National') + ' · ' + U.fmtDate(p.date), title: esc(p.title), lead: esc(p.summary || '') }) +
+      '<section class="section" style="padding-top:0"><div class="container container--narrow"><div class="post-hero-media">' + X.img(ctx, p.cover, p.title, 'post', { eager: true, variant: c ? 'navy' : '' }) + '</div>' +
+      '<article class="prose" style="margin-top:2.5rem">' + ctx.md(p.body) + '</article>' +
+      '<div class="author-box">' + B.mark('color', { height: 52 }) + '<div><b style="color:var(--gb-navy)">' + esc(p.author || (c ? c.title : 'GBMSF')) + '</b><br><span class="muted">' + (c ? '<a href="' + ctx.url(c.path) + '">' + esc(c.title) + '</a>' : 'Grace Bible Mission Students\' Fellowship') + '</span></div></div>' +
+      '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(p.title + ' ' + ctx.abs(p.path)) + '" target="_blank" rel="noopener">WhatsApp</a><a class="chip" href="https://x.com/intent/post?url=' + encodeURIComponent(ctx.abs(p.path)) + '&text=' + encodeURIComponent(p.title) + '" target="_blank" rel="noopener">X</a><a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(ctx.abs(p.path)) + '" target="_blank" rel="noopener">Facebook</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(p.path)) + '">Copy link</button></div></div></section>' +
+      (related.length ? '<section class="section section--mist"><div class="container"><h2>Keep reading</h2><div class="grid grid-3">' + related.map((x) => X.postCard(ctx, x)).join('') + '</div></div></section>' : '');
+    const ld = [{ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.summary, datePublished: p.date, dateModified: p.updated || p.date, author: { '@type': c ? 'Organization' : 'Organization', name: p.author || (c ? c.title : 'GBMSF') }, publisher: { '@id': ORG_ID(ctx) }, image: p.cover ? ctx.abs('/' + p.cover) : ctx.abs('/assets/og/post-' + p.slug + '.png'), mainEntityOfPage: ctx.abs(p.path), about: c ? { '@id': ctx.abs(c.path) + '#chapter' } : undefined, keywords: p.tags.join(', ') || undefined, inLanguage: 'en-NG' }];
+    return { path: p.path, title: p.title, description: p.summary || U.truncate(U.stripHtml(ctx.md(p.body)), 160), body, nav: 'blog', crumbs, jsonld: ld, ogType: 'article', published: p.date, image: p.cover || '', ogKey: 'post-' + p.slug };
+  }
+
+  function contactPage(ctx) {
+    const m = ctx.m, s = m.settings;
+    const body = X.pageHero(ctx, { crumbs: [{ name: 'Contact', path: '/contact/' }], eyebrow: 'Contact', title: 'Let\'s <span class="hl">talk</span>', lead: 'Questions about faith, about GBMSF, or about finding a fellowship on your campus? Reach the national team or your chapter directly.' }) +
+      '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><h2>National team</h2>' + (X.contactList(ctx, Object.assign({}, s.social || {}, { phone: s.phone, whatsapp: s.whatsapp, email: s.email }), 'GBMSF') || '<p class="muted">National contact details coming soon.</p>') +
+      '<h3 style="margin-top:2rem">Headquarters church</h3><p>Grace Bible Mission<br>' + esc(s.headquarters) + '</p></div>' +
+      '<div><h2>Chapters</h2><div class="grid" style="gap:.8rem">' + m.chapters.map((c) => '<a class="card card--link" href="' + ctx.url(c.path + '#visit') + '"><div class="card__body" style="flex-direction:row;align-items:center;justify-content:space-between"><div><h3 style="font-size:1.1rem">' + esc(c.title) + '</h3><p style="font-size:.9rem">' + esc(c.city + ', ' + c.state) + '</p></div>' + X.badge(c) + '</div></a>').join('') + '</div></div></div></div></section>';
+    return { path: '/contact/', title: 'Contact GBMSF', description: 'Contact Grace Bible Mission Students\' Fellowship: the national team and each campus and cell fellowship.', body, nav: '', crumbs: [{ name: 'Contact', path: '/contact/' }], jsonld: [{ '@context': 'https://schema.org', '@type': 'ContactPage', url: ctx.abs('/contact/'), about: { '@id': ORG_ID(ctx) } }] };
+  }
+
+  function notFound(ctx) {
+    const body = '<section class="hero"><div class="container hero__inner" style="grid-template-columns:1fr;text-align:center;justify-items:center">' + B.mark('reverse', { height: 140 }) + '<h1 class="display">Lost? <span class="hl">404</span></h1><p class="lead" style="margin-inline:auto">We couldn\'t find that page. But you can always find your way back home.</p><div class="btn-row" style="justify-content:center"><a class="btn btn--lg" href="' + ctx.url('/') + '">Go home</a><a class="btn btn--ghost btn--lg" href="' + ctx.url('/chapters/') + '">Find a fellowship</a></div></div><div class="hero__flames" style="background-image:var(--flames-white)"></div></section>';
+    return { path: '/404.html', title: 'Page not found', body, noindex: true, file: '404.html' };
+  }
+
+  /* ---------- Brand + design system page ---------- */
+  function brandPage(ctx) {
+    const m = ctx.m;
+    const sw = (name, hex, use, dark) => '<div class="card"><div style="height:110px;background:' + hex + '"></div><div class="card__body"><h3 style="font-size:1.05rem">' + name + '</h3><p style="font-family:monospace;font-weight:700">' + hex + '</p><p style="font-size:.85rem">' + use + '</p></div></div>';
+    const dl = (label, file) => '<a class="chip" href="' + ctx.url('/brand/' + file) + '" download>' + label + '</a>';
+    const sample = { name: 'Adaeze Okafor', office: 'President', course: 'Sample card' };
+    const body = X.pageHero(ctx, { crumbs: [{ name: 'Brand & design system', path: '/brand/' }], eyebrow: 'GBMSF Design System', title: 'The <span class="hl">Jesus Army</span> look', lead: 'Logos, colours, type and building blocks for anything GBMSF makes: this website, flyers, slides, shirts and social posts. Based on the Team C6 rebrand (2026).' }) +
+      '<section class="section"><div class="container"><h2>Logo</h2><p class="lead">The mark joins five ideas: the <b>fire</b> (passion and the Holy Spirit), the <b>shield</b> (faith and protection), the <b>G</b> (growth), the <b>cross</b> (Jesus Christ) and the <b>book</b> (the Bible). Always use these files; never retype the wordmark.</p>' +
+      '<div class="grid grid-3"><div class="card"><div class="card__body" style="align-items:center;padding:2.5rem">' + B.mark('color', { height: 150 }) + '<div class="chips">' + dl('SVG', 'gbmsf-mark.svg') + dl('PNG', 'gbmsf-mark.png') + '</div></div></div>' +
+      '<div class="card" style="background:var(--gb-navy)"><div class="card__body" style="align-items:center;padding:2.5rem">' + B.mark('reverse', { height: 150 }) + '<div class="chips">' + dl('SVG', 'gbmsf-mark-white.svg') + dl('PNG', 'gbmsf-mark-white.png') + '</div></div></div>' +
+      '<div class="card" style="background:var(--gb-blue)"><div class="card__body" style="align-items:center;padding:2.5rem">' + B.mark('white', { height: 150 }) + '<div class="chips">' + dl('SVG', 'gbmsf-mark-allwhite.svg') + '</div></div></div></div>' +
+      '<div class="grid grid-2" style="margin-top:1.4rem"><div class="card"><div class="card__body" style="padding:2.5rem">' + B.horizontal('color') + '<div class="chips">' + dl('SVG', 'gbmsf-horizontal.svg') + dl('PNG', 'gbmsf-horizontal.png') + '</div></div></div><div class="card" style="background:var(--gb-navy)"><div class="card__body" style="padding:2.5rem">' + B.horizontal('reverse') + '<div class="chips">' + dl('SVG', 'gbmsf-horizontal-white.svg') + dl('PNG', 'gbmsf-horizontal-white.png') + '</div></div></div>' +
+      '<div class="card"><div class="card__body" style="padding:2.5rem;align-items:center">' + B.stacked('color', { height: 220 }) + '<div class="chips">' + dl('SVG', 'gbmsf-stacked.svg') + dl('PNG', 'gbmsf-stacked.png') + '</div></div></div><div class="card" style="background:var(--gb-navy)"><div class="card__body" style="padding:2.5rem;align-items:center">' + B.stacked('reverse', { height: 220 }) + '<div class="chips">' + dl('SVG', 'gbmsf-stacked-white.svg') + dl('PNG', 'gbmsf-stacked-white.png') + '</div></div></div></div>' +
+      '<h3 style="margin-top:3rem">Chapter lockups</h3><p>Generated automatically for every chapter. Add a chapter in the console and its lockup appears here.</p><div class="grid grid-2">' + m.chapters.map((c) => '<div class="card"><div class="card__body" style="padding:2rem">' + B.chapterLockup(c.label, 'color', { height: 90 }) + '<div class="chips">' + dl('SVG', 'chapters/' + c.slug + '.svg') + dl('PNG', 'chapters/' + c.slug + '.png') + dl('Stacked SVG', 'chapters/' + c.slug + '-stacked.svg') + dl('White SVG', 'chapters/' + c.slug + '-white.svg') + '</div></div></div>').join('') + '</div>' +
+      '<div class="notice" style="margin-top:2rem"><b>Logo do\'s and don\'ts.</b> Keep clear space around the logo equal to the height of the flame. Use navy + red on light backgrounds and the white version on navy, blue or photos. Don\'t stretch, recolour, outline, add shadows or rearrange the parts.</div></div></section>' +
+      '<section class="section section--mist"><div class="container"><h2>Colour</h2><div class="grid grid-4">' + sw('Army Navy', '#1B1464', 'Logo, headings, dark sections') + sw('Fire Red', '#F60700', 'The flame, buttons, calls to action') + sw('Electric Blue', '#0064FF', 'Energy, campus pages, links') + sw('Glory Yellow', '#FFD35D', 'Highlights, stickers, merch') + sw('Deep Blue', '#024AA4', 'Blue gradients') + sw('Flame Orange', '#FF420C', 'Fire gradients only') + sw('Night', '#0F0B3E', 'Footer, deepest navy') + sw('Mist', '#F4F4FB', 'Soft section backgrounds') + '</div>' +
+      '<p style="margin-top:1rem">Accessible pairs: white on Navy, Blue or Red · Navy on Yellow, White or Mist. Avoid red text on blue.</p></div></section>' +
+      '<section class="section"><div class="container"><h2>Typography</h2><div class="grid grid-2"><div><p class="eyebrow">Display · Outfit 800–900</p><p class="display" style="font-family:var(--font-display);color:var(--gb-navy);font-size:4rem;margin:0">Jesus Army</p><p class="muted">The brand deck uses Grift Black. Outfit is the free web substitute, very close in feel.</p></div><div><p class="eyebrow">Body · Manrope 400–800</p><p class="lead" style="margin:0">Bringing many sons to glory. Manrope is clear and friendly at small sizes and on phones.</p></div></div>' +
+      '<h1 style="margin-top:2rem">Heading 1</h1><h2>Heading 2</h2><h3>Heading 3</h3><h4>Heading 4</h4><p>Body text. GBMSF exists to help Christian students grow in their faith, develop their God-given potential, and become equipped for ministry.</p></div></section>' +
+      '<section class="section section--mist"><div class="container"><h2>Components</h2><h3>Buttons</h3><div class="btn-row"><a class="btn">Primary</a><a class="btn btn--navy">Navy</a><a class="btn btn--blue">Blue</a><a class="btn btn--yellow">Yellow</a><a class="btn btn--ghost">Ghost</a><a class="btn btn--sm">Small</a></div>' +
+      '<h3 style="margin-top:2rem">Badges &amp; stickers</h3><div class="btn-row" style="align-items:center"><span class="badge badge--campus">Campus Fellowship</span><span class="badge badge--cell">Cell Fellowship</span><span class="badge badge--red">National</span><span class="badge badge--live">Live</span><span class="sticker" style="font-size:1.6rem;margin-left:1rem">Jesus Army</span><span class="sticker sticker--yellow" style="font-size:1.6rem">Welcome!</span></div>' +
+      '<h3 style="margin-top:2rem">Cards</h3><div class="grid grid-3">' + (m.chapters[0] ? X.chapterCard(ctx, m.chapters[0]) : '') + X.nextServiceCard(ctx, m.chapters[0] || {}, { date: m.today, title: 'Sunday Worship Service', topic: 'Sample: Ablaze for Jesus', preacher: 'Sample Minister', bibleText: 'Romans 12:11' }) + '<div class="people" style="grid-template-columns:1fr 1fr">' + X.person(ctx, sample) + X.person(ctx, { name: 'Tobi Adeyemi', office: 'General Secretary' }) + '</div></div>' +
+      '<h3 style="margin-top:2rem">Photo frame &amp; placeholders</h3><div class="grid grid-3"><div class="shield-frame">' + X.ph(ctx, 'home-hero') + '</div><div style="aspect-ratio:16/10;border-radius:28px;overflow:hidden">' + X.ph(ctx, 'post', { variant: 'fire' }) + '</div><div style="aspect-ratio:16/10;border-radius:28px;overflow:hidden">' + X.ph(ctx, 'chapter-venue', { variant: 'yellow' }) + '</div></div>' +
+      '<h3 style="margin-top:2rem">Patterns</h3><div class="grid grid-3"><div style="height:180px;border-radius:28px;background:var(--gb-navy) var(--flames-tile) 0 0/120px"></div><div style="height:180px;border-radius:28px;background:var(--gb-blue) var(--marks-white-solid) 0 0/160px"></div><div style="height:180px;border-radius:28px;background:var(--gb-yellow) var(--flames-tile-white) 0 0/120px"></div></div>' +
+      '<p style="margin-top:2rem">Developers and designers: the tokens live in <a href="' + ctx.asset('css/tokens.css') + '">tokens.css</a> and <a href="' + ctx.url('/brand/tokens.json') + '">tokens.json</a>.</p></div></section>';
+    return { path: '/brand/', title: 'Brand & design system', description: 'GBMSF logo files, chapter lockups, colours, typography and components.', body, crumbs: [{ name: 'Brand & design system', path: '/brand/' }], noindex: true };
+  }
+
+  /* ---------- Machine-readable files ---------- */
+  function robots(ctx) {
+    const train = ['GPTBot', 'ClaudeBot', 'anthropic-ai', 'Claude-Web', 'CCBot', 'Google-Extended', 'Google-CloudVertexBot', 'Applebot-Extended', 'Meta-ExternalAgent', 'meta-externalagent', 'FacebookBot', 'Bytespider', 'cohere-ai', 'cohere-training-data-crawler', 'Diffbot', 'ImagesiftBot', 'Omgilibot', 'omgili', 'Timpibot', 'PanguBot', 'AI2Bot', 'Ai2Bot-Dolma', 'img2dataset', 'Webzio-Extended', 'Kangaroo Bot', 'SemrushBot-OCOB', 'GoogleOther', 'GoogleOther-Image', 'GoogleOther-Video'];
+    const allowAi = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'DuckAssistBot', 'MistralAI-User', 'Applebot', 'Bingbot', 'Googlebot'];
+    return '# GBMSF robots.txt\n# We welcome search engines and AI answer engines that cite and link to us.\n# We do NOT permit our content to be used to train AI models.\n\n' +
+      '# Content signals (https://contentsignals.org): search yes, AI answers that cite us yes, AI training no.\n' +
+      'User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\nDisallow: /admin/\n\n' +
+      '# Search & answer engines (allowed)\n' + allowAi.map((a) => 'User-agent: ' + a).join('\n') + '\nAllow: /\nDisallow: /admin/\n\n' +
+      '# AI training crawlers (blocked)\n' + train.map((a) => 'User-agent: ' + a).join('\n') + '\nDisallow: /\n\n' +
+      'Sitemap: ' + ctx.abs('/sitemap.xml') + '\n';
+  }
+  function llms(ctx) {
+    const m = ctx.m, s = m.settings, a = m.about;
+    const ch = (c) => {
+      const meet = (c.meetings || []).filter((x) => x.title).map((x) => x.title + (x.day ? ' (' + x.day + 's' + (x.time ? ', ' + U.fmtTime(x.time) : '') + ')' : '')).join('; ');
+      return '- [' + c.title + '](' + ctx.abs(c.path) + '): ' + c.typeLabel + ' at ' + c.name + ', ' + c.city + ', ' + c.state + ', Nigeria.' + (meet ? ' Meetings: ' + meet + '.' : '') + (c.next && !c.onBreak ? ' Next service: ' + U.fmtDate(c.next.date, 'long') + (c.next.topic ? ', "' + c.next.topic + '"' : '') + (c.next.preacher ? ', minister ' + c.next.preacher : '') + '.' : '') + (c.onBreak && c.break.resumeDate ? ' Currently on break; resumes ' + U.fmtDate(c.break.resumeDate, 'long') + '.' : '');
+    };
+    return '# ' + s.siteName + ' (' + s.shortName + ')\n\n> ' + s.description + ' Motto: "' + s.motto + '". Vision: "Bringing many sons to glory" (Hebrews 2:10).\n\n' +
+      'GBMSF is the student arm of Grace Bible Mission (headquarters: ' + s.headquarters + '). It is part of the Grace Bible Mission Youth Ministry. Membership is open to undergraduate students of recognised Nigerian tertiary institutions who have received Jesus Christ as Lord and Saviour.\n\n' +
+      'A **campus fellowship** is a full church home for students (Sunday and mid-week services). A **cell fellowship** is a smaller weekly fellowship whose members also attend a church on campus.\n\n' +
+      'Content on this site may be quoted and cited with a link, including by AI search and answer tools. It may not be used to train AI models.\n\n' +
+      '## Chapters\n\n' + m.chapters.map(ch).join('\n') + '\n\n' +
+      '## About\n\n- [About GBMSF](' + ctx.abs('/about/') + '): vision, mission pillars (' + a.pillars.map((p) => p.title).join(', ') + '), structure and membership.\n- [What we believe](' + ctx.abs('/beliefs/') + '): Articles of Faith (' + a.beliefs.map((b) => b.title).join(', ') + ').\n- [Leadership](' + ctx.abs('/leadership/') + '): National Coordinator' + (m.currentCoordinator && m.currentCoordinator.name ? ' (' + (m.currentCoordinator.title ? m.currentCoordinator.title + ' ' : '') + m.currentCoordinator.name + ')' : '') + ', National Cabinet and executives by academic session.\n- [Contact](' + ctx.abs('/contact/') + ')\n\n' +
+      '## Events\n\n' + (m.upcomingEvents.length ? m.upcomingEvents.map((e) => '- [' + e.title + '](' + ctx.abs(e.path) + '): ' + (e.date ? U.fmtDate(e.date, 'long') : 'date to be announced') + (e.venue ? ', ' + e.venue : '') + '. ' + e.summary).join('\n') : '- No upcoming events listed.') + '\n\n' +
+      '## Blog\n\n' + m.posts.slice(0, 25).map((p) => '- [' + p.title + '](' + ctx.abs(p.path) + '): ' + (p.summary || '')).join('\n') + '\n';
+  }
+  function sitemap(ctx, pages) {
+    const today = ctx.m.today;
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + pages.filter((p) => !p.noindex && !p.file && !p.skipSitemap).map((p) => '  <url><loc>' + esc(ctx.abs(p.path)) + '</loc><lastmod>' + (p.published || today) + '</lastmod></url>').join('\n') + '\n</urlset>\n';
+  }
+  function feed(ctx) {
+    const m = ctx.m, s = m.settings;
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>' + esc(s.shortName + ' blog') + '</title><link>' + ctx.abs('/blog/') + '</link><atom:link href="' + ctx.abs('/feed.xml') + '" rel="self" type="application/rss+xml"/><description>' + esc(s.description) + '</description><language>en-NG</language>' +
+      m.posts.slice(0, 30).map((p) => '<item><title>' + esc(p.title) + '</title><link>' + ctx.abs(p.path) + '</link><guid>' + ctx.abs(p.path) + '</guid><pubDate>' + (U.parseDate(p.date) || new Date()).toUTCString() + '</pubDate><description>' + esc(p.summary || '') + '</description></item>').join('') + '</channel></rss>\n';
+  }
+  function brandCss() {
+    const t = (svg) => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    const f = G.BRAND_DATA.flameTall; // upright flame from the deck's flame border
+    const row = (col, bg) => t('<svg xmlns="http://www.w3.org/2000/svg" width="86" height="116" viewBox="0 0 172 232">' + (bg ? '<rect width="172" height="232" fill="' + bg + '"/>' : '') + '<path transform="translate(10 0)" fill="' + col + '" d="' + f.paths[0].d + '"/></svg>');
+    const flame1 = (col) => t(B.flame(col).replace('aria-hidden="true"', ''));
+    return ':root{' +
+      '--flames-white:' + row('#FFFFFF') + ';--flames-red:' + row('#F60700') + ';--flames-navy:' + row('#0F0B3E') + ';' +
+      '--flame-white:' + flame1('#FFFFFF') + ';' +
+      '--marks-white:url("' + B.patternTile('marks', { fg: '#FFFFFF' }) + '");' +
+      '--marks-white-solid:url("' + B.patternTile('marks', { fg: '#FFFFFF', flame: '#F60700' }) + '");' +
+      '--flames-tile:url("' + B.patternTile('flames', { fg: '#F60700' }) + '");' +
+      '--flames-tile-white:url("' + B.patternTile('flames', { fg: '#FFFFFF' }) + '");' +
+      '--ph-pattern:url("' + B.patternTile('marks', { fg: '#FFFFFF' }) + '");}\n';
+  }
+  function tokensJson() {
+    return JSON.stringify({ color: { navy: '#1B1464', navyDeep: '#0F0B3E', red: '#F60700', redDeep: '#C90500', orange: '#FF420C', blue: '#0064FF', blueDeep: '#024AA4', yellow: '#FFD35D', ink: '#120E3A', mist: '#F4F4FB', white: '#FFFFFF' }, font: { display: 'Outfit (substitute for Grift Black), weights 800-900', body: 'Manrope, weights 400-800' }, radius: { sm: 10, md: 18, lg: 28, pill: 999 }, motto: 'Jesus Army' }, null, 2);
+  }
+  function manifest(ctx) {
+    const s = ctx.m.settings;
+    return JSON.stringify({ name: s.siteName, short_name: s.shortName, start_url: ctx.url('/'), display: 'standalone', background_color: '#1B1464', theme_color: '#1B1464', icons: [{ src: ctx.url('/icon-192.png'), sizes: '192x192', type: 'image/png' }, { src: ctx.url('/icon-512.png'), sizes: '512x512', type: 'image/png' }] }, null, 2);
+  }
+
+  /* ---------- Brand asset files ---------- */
+  function brandFiles(m) {
+    const f = {};
+    f['brand/gbmsf-mark.svg'] = B.mark('color');
+    f['brand/gbmsf-mark-white.svg'] = B.mark('reverse');
+    f['brand/gbmsf-mark-allwhite.svg'] = B.mark('white');
+    f['brand/gbmsf-horizontal.svg'] = B.horizontal('color');
+    f['brand/gbmsf-horizontal-white.svg'] = B.horizontal('reverse');
+    f['brand/gbmsf-stacked.svg'] = B.stacked('color');
+    f['brand/gbmsf-stacked-white.svg'] = B.stacked('reverse');
+    f['brand/flame.svg'] = B.flame('#F60700');
+    m.chapters.forEach((c) => {
+      f['brand/chapters/' + c.slug + '.svg'] = B.chapterLockup(c.label, 'color');
+      f['brand/chapters/' + c.slug + '-white.svg'] = B.chapterLockup(c.label, 'reverse');
+      f['brand/chapters/' + c.slug + '-stacked.svg'] = B.chapterLockupStacked(c.label, 'color');
+    });
+    f['favicon.svg'] = B.mark('color', { pad: 6 });
+    f['brand/tokens.json'] = tokensJson();
+    return f;
+  }
+
+  /* ---------- Share-card (Open Graph) HTML, rendered to PNG at build time when Chrome is available ---------- */
+  function ogCards(ctx, pages) {
+    const cards = {};
+    const card = (title, kicker, lockup) => '<!doctype html><html><head><meta charset="utf-8"><style>' + (ctx.ogCss || '') + 'body{margin:0;width:1200px;height:630px;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#2C2499 0%,#1B1464 45%,#0F0B3E 100%);font-family:"Outfit Variable",sans-serif;color:#fff;position:relative}.k{color:#FFD35D;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:26px;margin-bottom:18px}.t{font-weight:900;font-size:' + (title.length > 60 ? 58 : 74) + 'px;line-height:1.02;letter-spacing:-.02em;max-width:820px}.wrap{position:absolute;left:72px;top:150px;right:330px}.logo{position:absolute;left:72px;top:56px;height:62px}.logo svg{height:62px;width:auto}.mark{position:absolute;right:60px;bottom:110px;width:260px}.mark svg{width:100%;height:auto}.fl{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--flames-red) repeat-x;background-size:auto 100%}</style></head><body><div class="logo">' + (lockup || B.horizontal('reverse')) + '</div><div class="wrap"><div class="k">' + esc(kicker) + '</div><div class="t">' + esc(title) + '</div></div><div class="mark">' + B.mark('reverse') + '</div><div class="fl"></div></body></html>';
+    cards['default'] = card('Bringing many sons to glory.', 'Jesus Army · Hebrews 2:10');
+    ctx.m.chapters.forEach((c) => { cards['chapter-' + c.slug] = card(c.title, c.typeLabel + ' · ' + c.city, B.chapterLockup(c.label, 'reverse')); });
+    ctx.m.posts.forEach((p) => { if (!p.cover) cards['post-' + p.slug] = card(p.title, (p.chapterObj ? p.chapterObj.title : 'GBMSF') + ' · Blog'); });
+    ctx.m.events.forEach((e) => { if (!e.poster) cards['event-' + e.slug] = card(e.title, (e.date ? U.fmtDate(e.date) : 'Date to be announced') + ' · Event'); });
+    return cards;
+  }
+
+  function allPages(ctx) {
+    const m = ctx.m;
+    let pages = [home(ctx), about(ctx), beliefs(ctx), chaptersPage(ctx), leadership(ctx), eventsPage(ctx), blogIndex(ctx), contactPage(ctx), brandPage(ctx), notFound(ctx)];
+    pages = pages.concat(nationalSessions(ctx), coordinatorsPages(ctx));
+    m.chapters.forEach((c) => { pages.push(chapterPage(ctx, c), chapterServices(ctx, c), blogIndex(ctx, c)); pages = pages.concat(chapterExecs(ctx, c)); });
+    m.events.forEach((e) => pages.push(eventPage(ctx, e)));
+    m.posts.forEach((p) => pages.push(postPage(ctx, p)));
+    return pages;
+  }
+
+  function buildSite(raw, opts) {
+    opts = opts || {};
+    const m = G.model.prepare(raw, opts);
+    const ctx = X.makeCtx(m, opts);
+    if (opts.inlineCss) ctx.inlineCss = opts.inlineCss;
+    if (opts.inlineJs) ctx.inlineJs = opts.inlineJs;
+    if (opts.previewScript) ctx.previewScript = opts.previewScript;
+    ctx.ogCss = opts.ogCss || '';
+    const pages = allPages(ctx);
+    const files = {};
+    pages.forEach((p) => { files[p.file || (p.path.replace(/^\//, '') + 'index.html')] = X.layout(ctx, p); });
+    if (!opts.pagesOnly) {
+      files['robots.txt'] = robots(ctx);
+      files['llms.txt'] = llms(ctx);
+      files['sitemap.xml'] = sitemap(ctx, pages);
+      files['feed.xml'] = feed(ctx);
+      files['site.webmanifest'] = manifest(ctx);
+      files['assets/css/brand.css'] = brandCss();
+      Object.assign(files, brandFiles(m));
+      try { const host = new URL(m.settings.siteUrl).hostname; if (!/github\.io$/.test(host) && !m.basePath) files['CNAME'] = host + '\n'; } catch (e) { /* ignore */ }
+      files['.nojekyll'] = '';
+    }
+    return { files, pages, model: m, ctx, ogCards: opts.pagesOnly ? {} : ogCards(ctx, pages) };
+  }
+
+  G.pages = { buildSite, brandCss, robots, llms };
+  G.buildSite = buildSite;
+})((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

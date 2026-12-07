@@ -1,0 +1,69 @@
+# Managing the GBMSF website
+
+You never need to touch code. Everything happens in the **GBMSF Console**.
+
+## Opening the console
+
+- **Windows:** double-click `Open GBMSF Console (Windows).bat`.
+- **Mac:** double-click `Open GBMSF Console (Mac).command`. The first time, macOS may say it's from an unidentified developer: right-click it, choose **Open**, then **Open** again.
+- **Any computer or phone:** go to `https://gbmsf.org/admin/`.
+
+These always open the newest console from the live website, so they keep working after updates. The `First-time setup` launchers open the copy inside this folder; you only need them once, before the website is online.
+
+The first time on each computer, the console asks for a GitHub access key (see step 3 below). After that it just opens.
+
+## Everyday tasks
+
+| I want to… | In the console |
+|---|---|
+| Post this month's Sunday topics and preachers | **Sunday services** → pick the chapter → **+ Add next Sunday** or **+ Add several Sundays** → fill in topic, minister, Bible text |
+| Close for the holidays | **Sunday services** → chapter → **Holiday break**: tick *Turn on break mode*, set *We resume on*. The site shows "We resume on …" and switches back by itself on that date. |
+| Put in the new executives for a new academic session | **Leaders & executives** → choose National or a chapter → **+ Start new academic session**. Offices are copied from last session: type the names, add photos. Last year's team stays on its own archive page. |
+| Change the National Coordinator | **Leaders & executives** → **National Coordinators** → **+ Add a National Coordinator**, tick *Current*, and enter the year the previous coordinator finished. They move to "Previous National Coordinators" automatically. |
+| Announce a programme | **Events** → **+ New event** → dates, venue, flyer, registration link (e.g. Google Form) |
+| Write news or a testimony | **Blog** → **+ New post**. Choose the chapter under *Posted by* so it shows on that campus page. |
+| Add a new campus or cell | **Chapters** → **+ Add chapter**. Its page, logo lockup and map are made automatically. |
+| Fix the map pin | **Chapters** → chapter → *Google Maps link*: drop a pin in Google Maps, tap Share, paste the link. |
+
+Then press **Preview website** to check (computer and phone views), and **Publish changes**. The live site updates about 2 minutes later.
+
+**Things that happen by themselves:** past Sundays move to the archive every night; ended events move to "Past events"; break mode switches off on the resume date; posts with a future date appear on that date; vacant offices (no name) are hidden.
+
+Unpublished changes are kept in the browser if you close the tab, but photos you uploaded and didn't publish are not, so publish when you finish.
+
+## Installing updates
+
+When we agree on changes in chat, you receive an **update file** ending in `.gbmsf`.
+
+1. Download it to your computer.
+2. Open the console → **Updates** → **Open an update file…** and choose it.
+3. The console lists every file it will add, change or remove. A file marked *You changed this since* was edited on your side after the update was made: leave it unticked to keep yours, or tick it to take the new one.
+4. Press **Install**. The site rebuilds by itself and is live about 2 minutes later.
+
+Publish or discard your own unpublished edits first; the console reminds you. To share the current content (for example so changes can be prepared for you), use **Updates → Download a copy of the content** and send that file.
+
+## One-time setup
+
+You need: the `gbmfamily` GitHub sign-in, the install file `gbmsf-website-install-1.0.0.gbmsf`, and this folder unzipped on a computer.
+
+1. **Create the repository.** On github.com, signed in as `gbmfamily`, click **+** (top right) → **New repository**. Owner `gbmfamily`, name `gbmsf-website`, choose **Public** (GitHub Pages is free only for public repositories). Leave everything else as it is and click **Create repository**. Don't upload anything.
+2. **Turn on Pages.** In the new repository, open **Settings → Pages**. Under *Build and deployment*, set **Source** to **GitHub Actions**.
+3. **Create the console's access key.** Open https://github.com/settings/personal-access-tokens/new . Name `GBMSF Console`, Expiration 1 year (or the longest offered), Resource owner `gbmfamily`, **Only select repositories** → `gbmsf-website`. Under *Repository permissions* set **Contents: Read and write** and **Workflows: Read and write**. Click **Generate token** and copy it (it is shown once; keep it in a password manager).
+   If `gbmfamily` is an organisation and the owner list doesn't show it, an owner must allow fine-grained tokens in **Organisation settings → Personal access tokens**.
+4. **Install the website.** In this folder, double-click `First-time setup (Windows).bat` or `First-time setup (Mac).command`. Paste the key and click **Connect**. The console sees the empty repository and asks for the install file: choose `gbmsf-website-install-1.0.0.gbmsf` and press **Install**. In the repository, the **Actions** tab shows the build; when it turns green (about 2 minutes) the site is online at the address shown in **Settings → Pages**.
+5. **Connect gbmsf.org.** At the registrar where gbmsf.org was bought, open the DNS settings and add:
+   - four `A` records for `@` (the bare domain): `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - four `AAAA` records for `@` (optional, IPv6): `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`
+   - one `CNAME` record: name `www`, value `gbmfamily.github.io`
+   - remove any "parking" or default A/CNAME records the registrar added.
+   Then in the repository **Settings → Pages → Custom domain** enter `gbmsf.org`, save, and tick **Enforce HTTPS** once it becomes available (DNS can take from a few minutes to 24 hours).
+   *Recommended:* in the account/organisation **Settings → Pages**, add and verify `gbmsf.org` so nobody else can claim it on GitHub.
+6. **From now on** use `Open GBMSF Console`, or `https://gbmsf.org/admin/` from any device.
+7. **Search engines:** add the site to Google Search Console and Bing Webmaster Tools, and submit `https://gbmsf.org/sitemap.xml`.
+
+## AI and search
+
+- Google, Bing, ChatGPT search, Perplexity, Claude search and similar answer engines may read and cite the site.
+- AI *training* crawlers (GPTBot, ClaudeBot, CCBot, Google-Extended, Applebot-Extended, Meta, Bytespider and others) are blocked in `robots.txt`, which also carries a `Content-Signal: ai-train=no` notice.
+- `llms.txt` gives AI tools a clean summary of every chapter, meeting time and next service, and it is regenerated on every build.
+- Every chapter page carries structured data (organisation, place with map coordinates, upcoming services as events, FAQs) so "Christian fellowship at OAU"-type searches can match.

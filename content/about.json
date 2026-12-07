@@ -1,0 +1,45 @@
+{
+  "intro": "Grace Bible Mission Students' Fellowship (GBMSF) is the student arm of Grace Bible Mission for students in higher institutions. We exist to help Christian students grow in their faith, develop their God-given potential, and become equipped for ministry and purposeful Christian living.",
+  "vision": { "text": "Bringing many sons to glory.", "reference": "Hebrews 2:10", "verse": "For it became him, for whom are all things, and by whom are all things, in bringing many sons unto glory, to make the captain of their salvation perfect through sufferings." },
+  "pillars": [
+    { "title": "Exalting God", "text": "Worship is our first assignment. Everything we do on campus starts with lifting up the name of Jesus." },
+    { "title": "Encouraging Believers", "text": "A family for every student, so nobody walks through university alone or falls away under pressure." },
+    { "title": "Equipping Students for Ministry", "text": "Bible study, discipleship and leadership training that turn members into labourers." },
+    { "title": "Evangelizing the World", "text": "Hostels, lecture halls and beyond: we take the gospel to our campuses and our generation." }
+  ],
+  "purposes": [
+    "Leading students to genuine rebirth and salvation through the knowledge of our Lord Jesus Christ.",
+    "Building a platform for Christian fellowship among students.",
+    "Providing educational, career guidance and counselling support to students.",
+    "Nurturing spiritual maturity and Christlikeness in the home, on campus and in society, through the indwelling power of the Holy Spirit.",
+    "Guiding students to walk in dominion over every demonic influence through the supernatural power of God.",
+    "Training and equipping students to fulfil the Great Commission.",
+    "Preparing students, without spot or wrinkle, for the glorious appearing of our Lord."
+  ],
+  "mottoText": "Our motto is \"Jesus Army\". We are students enlisted in the army of the Lord: disciplined, courageous, and loyal to our Captain, Jesus Christ.",
+  "affiliation": "GBMSF operates within the constituted authority of Grace Bible Mission, whose headquarters is in Osogbo, Osun State, Nigeria, and aligns its principles and governance with the Mission. GBMSF is part of the Grace Bible Mission Youth Ministry family. On campus, our campus fellowships affiliate with the Joint Christian Fellowship (JCF).",
+  "structure": {
+    "national": "The National Level brings together every GBMSF member across Nigeria. It is led by the National Executive Council under the oversight of the National Coordinator, an ordained pastor of Grace Bible Mission, and the Coordinating Team.",
+    "campus": "A Campus Fellowship is a fully established chapter. It holds Sunday services, mid-week services and other gatherings, and is a complete spiritual home and church for its members while they are on campus. It is led by a Chapter Executive Council.",
+    "cell": "A Cell Fellowship is a smaller chapter that meets regularly for fellowship, prayer and the Word. It is not a full church: members also belong to an active church or fellowship on their campus. It is led by a Cell Leadership Team."
+  },
+  "membership": [
+    "You have accepted the Lord Jesus Christ as your personal Lord and Saviour.",
+    "You have publicly confessed your commitment to follow the teachings of Christ.",
+    "You accept the Articles of Faith and practices of GBMSF.",
+    "You are an undergraduate student of a recognised university, polytechnic, college of education, monotechnic or other accredited post-secondary institution."
+  ],
+  "membershipNote": "GBMSF is open to students irrespective of race, colour or ethnic origin. Anyone is welcome to attend our meetings, and our leaders will gladly talk with you about faith in Jesus and about becoming a member.",
+  "activities": ["Sunday worship service", "Bible study", "Prayer meetings", "Discipleship & baptismal classes", "Leadership training", "Evangelism & outreach", "Music, drama & creative arts", "Seminars & symposia", "Academic tutorials", "Christian literature"],
+  "alumni": "When members graduate they join the GBMSF Alumni Community, staying connected through reunions and by mentoring and supporting today's students.",
+  "beliefs": [
+    { "title": "The Scripture", "text": "We believe the Holy Bible is divinely inspired by God, a record of His revelation to humanity. It has salvation as its purpose and contains truth without error. It is the supreme standard for conduct, creeds and doctrine, and where Scripture has spoken, no other opinion stands.", "refs": "Psalm 19:7; Matt. 24:35; John 20:30-31; 2 Tim. 3:16; Heb. 4:12; 1 Pet. 1:25" },
+    { "title": "God", "text": "We believe in one living and true God, whose name is Jehovah: Creator, Redeemer, Preserver and Ruler of the universe, glorious in holiness. He is all-knowing, ever-present, all-powerful and eternal, revealed as Father, Son and Holy Spirit, equal in every divine perfection.", "refs": "Gen. 1:1; Ex. 3:14; Deut. 6:4-5; Matt. 3:16-17; 28:19; 2 Cor. 13:14" },
+    { "title": "Jesus Christ", "text": "We believe in Jesus Christ, the eternal Son of God, conceived by the Holy Spirit and born of the Virgin Mary. Without sin, He died on the cross to redeem humanity, rose from the dead, ascended into heaven, is seated at the right hand of God, and will return in power to judge the world.", "refs": "Isa. 7:14; 9:6; Matt. 1:18-23; John 1:1-18; Acts 1:9-11; Phil. 2:5-11; Col. 1:13-22" },
+    { "title": "The Holy Spirit", "text": "We believe in the Holy Spirit, the third Person of the Trinity. He convicts and calls to salvation, indwells believers, exalts Jesus Christ, and fills and empowers those who yield to Him for worship, witness and service.", "refs": "Joel 2:28-32; Luke 11:9-13; 24:49; John 14:16-17; 16:7-14; Rom. 8:9-16; Gal. 5:22-23" },
+    { "title": "Salvation", "text": "We believe salvation is the redemption of the whole person, wholly by grace, freely offered to all who receive Jesus Christ as Saviour and Lord. It brings regeneration (the new birth), justification, sanctification, and finally glorification at the Lord's return.", "refs": "Acts 4:12; Rom. 3:24-26; 10:9-10; Eph. 2:8-9; 2 Cor. 5:17; 1 Cor. 15:51-53; 1 John 3:2" },
+    { "title": "Baptism", "text": "We believe in Christian baptism by immersion, which shows the believer's faith in the crucified, buried and risen Saviour: death to sin, burial of the old life, and resurrection to walk in newness of life.", "refs": "Matt. 3:13-17; 28:19; Mark 16:16; Acts 8:38; Rom. 6:3-4" },
+    { "title": "The Lord's Supper", "text": "We believe the Lord's Supper, with bread and wine, commemorates the sacrificial love of Christ and is always preceded by solemn self-examination.", "refs": "Luke 22:17-20; 1 Cor. 11:25-29" },
+    { "title": "Evangelism and Discipleship", "text": "We believe every follower of Jesus is called to make disciples of all nations and to seek constantly to win the lost to Christ.", "refs": "Matt. 28:18-20; John 15:16; Acts 1:8; Rom. 10:13-15; 2 Tim. 2:2" }
+  ]
+}

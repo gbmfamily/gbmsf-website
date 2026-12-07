@@ -1,0 +1,80 @@
+{
+  "slug": "futa",
+  "type": "cell",
+  "shortName": "FUTA",
+  "name": "Federal University of Technology, Akure",
+  "label": "FUTA CELL",
+  "city": "Akure",
+  "state": "Ondo State",
+  "alsoKnownAs": [
+    "FUTA Akure",
+    "Federal University of Technology Akure"
+  ],
+  "tagline": "A GBMSF family at FUTA, Akure.",
+  "intro": "GBMSF FUTA is the FUTA cell fellowship of Grace Bible Mission Students' Fellowship. We meet regularly at Federal University of Technology, Akure in Akure for the Word, prayer and real friendship. Members also belong to a local church or campus fellowship, and we would love to help you find one.",
+  "about": "",
+  "heroPhoto": "",
+  "founded": "",
+  "venue": {
+    "name": "Venue to be confirmed",
+    "address": "Federal University of Technology, Akure, Akure, Ondo State",
+    "lat": 7.3006,
+    "lng": 5.1365,
+    "mapLink": "",
+    "directions": "",
+    "approximate": true
+  },
+  "meetings": [
+    {
+      "title": "Cell Meeting",
+      "day": "",
+      "time": ""
+    }
+  ],
+  "contact": {
+    "phone": "",
+    "whatsapp": "",
+    "email": "",
+    "instagram": "",
+    "facebook": "",
+    "x": "",
+    "tiktok": "",
+    "youtube": ""
+  },
+  "break": {
+    "active": false,
+    "from": "",
+    "resumeDate": "",
+    "message": "We are on break for the holidays. See you when school resumes!"
+  },
+  "services": [],
+  "executives": [
+    {
+      "session": "2025/2026",
+      "current": true,
+      "theme": "",
+      "groupPhoto": "",
+      "members": [
+        {
+          "office": "Cell Leader",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Secretary",
+          "name": "",
+          "photo": "",
+          "course": ""
+        },
+        {
+          "office": "Treasurer",
+          "name": "",
+          "photo": "",
+          "course": ""
+        }
+      ]
+    }
+  ],
+  "faqs": []
+}

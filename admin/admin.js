@@ -1,0 +1,724 @@
+/* GBMSF Console: edit the website's content, preview it, and publish to GitHub. No installs needed. */
+(function () {
+  'use strict';
+  var G = window.GBMSF, U = G.util, S = window.GBMSF_SCHEMAS;
+  var CFG = Object.assign({}, window.GBMSF_CONSOLE_CONFIG || {});
+  var LS = { get: function (k, d) { try { var v = localStorage.getItem('gbmsf.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem('gbmsf.' + k, JSON.stringify(v)); } catch (e) { toast('Your browser storage is full: publish soon so nothing is lost.', 'warn'); } }, del: function (k) { localStorage.removeItem('gbmsf.' + k); } };
+  Object.assign(CFG, LS.get('repo', {}));
+
+  var state = {
+    token: LS.get('token', ''), demo: false,
+    original: {},          // path -> text as on GitHub
+    data: null,            // working copy
+    media: {},             // repo path -> true (existing media files)
+    pending: {},           // repo path -> { b64, dataUrl } new photos
+    deleted: {},           // repo path -> true
+    view: 'home', sub: null, sub2: null, headSha: null
+  };
+
+  /* ---------- tiny DOM helper ---------- */
+  function h(tag, attrs) {
+    var el = document.createElement(tag), kids = Array.prototype.slice.call(arguments, 2);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k]; if (v == null || v === false) return;
+      if (k === 'class') el.className = v; else if (k === 'html') el.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    kids.flat(Infinity).forEach(function (c) { if (c == null || c === false) return; el.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c); });
+    return el;
+  }
+  var $app = document.getElementById('app');
+  function toast(msg, kind) {
+    var t = h('div', { class: 'toast toast--' + (kind || 'ok') }, msg);
+    document.body.appendChild(t); setTimeout(function () { t.classList.add('out'); }, 3200); setTimeout(function () { t.remove(); }, 3800);
+  }
+  var icon = function (n) { return h('span', { class: 'ic', html: G.icons[n] || '' }); };
+
+  /* ---------- GitHub ---------- */
+  function api(method, path, body) {
+    return fetch('https://api.github.com' + path, { method: method, headers: { Authorization: 'Bearer ' + state.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.message || ('GitHub said ' + r.status)); e.status = r.status; throw e; } return j; }); });
+  }
+  var repoPath = function () { return '/repos/' + CFG.owner + '/' + CFG.repo; };
+  function b64ToUtf8(b64) { var bin = atob(b64.replace(/\n/g, '')); var bytes = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+
+  function loadFromGitHub() {
+    setBusy('Loading the website content from GitHub…');
+    return api('GET', repoPath() + '/git/ref/heads/' + CFG.branch).catch(function (e) {
+      if (e.status !== 409 && e.status !== 404) throw e;
+      // Brand-new empty repository: make a first commit so there is something to build on.
+      return api('PUT', repoPath() + '/contents/site-version.json', { message: 'Start GBMSF website', content: btoa(JSON.stringify({ version: '0.0.0', installed: [] }, null, 2) + '\n'), branch: CFG.branch })
+        .then(function () { return api('GET', repoPath() + '/git/ref/heads/' + CFG.branch); });
+    }).then(function (ref) {
+      state.headSha = ref.object.sha;
+      return api('GET', repoPath() + '/git/trees/' + ref.object.sha + '?recursive=1');
+    }).then(function (tree) {
+      state.tree = {};
+      tree.tree.forEach(function (e) { if (e.type === 'blob') state.tree[e.path] = e.sha; });
+      var want = tree.tree.filter(function (e) { return e.type === 'blob' && (/^content\/.*\.(json|md)$/.test(e.path) || e.path === 'site-version.json'); });
+      state.media = {};
+      tree.tree.forEach(function (e) { if (e.type === 'blob' && /^content\/media\//.test(e.path)) state.media[e.path] = true; });
+      return Promise.all(want.map(function (e) { return api('GET', repoPath() + '/git/blobs/' + e.sha).then(function (b) { return [e.path, b64ToUtf8(b.content)]; }); }));
+    }).then(function (pairs) {
+      state.original = {}; pairs.forEach(function (p) { state.original[p[0]] = p[1]; });
+      try { state.version = JSON.parse(state.original['site-version.json'] || '{}'); } catch (e) { state.version = {}; }
+      delete state.original['site-version.json'];
+      state.installed = !!state.original['content/settings.json'];
+      state.data = parseAll(state.original); state.baseline = null;
+      if (state.installed) restoreDraft(); else state.view = 'updates';
+      render();
+    });
+  }
+  function parseAll(files) {
+    var d = { settings: {}, about: {}, leadership: { coordinators: [], national: [] }, events: { events: [] }, chapters: {}, posts: {} };
+    Object.keys(files).forEach(function (p) {
+      var t = files[p], m;
+      try {
+        if (p === 'content/settings.json') d.settings = JSON.parse(t);
+        else if (p === 'content/about.json') d.about = JSON.parse(t);
+        else if (p === 'content/leadership.json') d.leadership = JSON.parse(t);
+        else if (p === 'content/events.json') d.events = JSON.parse(t);
+        else if ((m = p.match(/^content\/chapters\/(.+)\.json$/))) d.chapters[m[1]] = JSON.parse(t);
+        else if ((m = p.match(/^content\/posts\/(.+)\.md$/))) { var fm = U.parseFrontMatter(t); d.posts[m[1]] = Object.assign({}, fm.data, { body: fm.body.trim() }); }
+      } catch (e) { toast('Could not read ' + p + ': ' + e.message, 'err'); }
+    });
+    return d;
+  }
+  function serialize(d) {
+    var out = {};
+    var j = function (o) { return JSON.stringify(o, function (k, v) { return k.charAt(0) === '_' ? undefined : v; }, 2) + '\n'; };
+    out['content/settings.json'] = j(d.settings);
+    out['content/about.json'] = j(d.about);
+    out['content/leadership.json'] = j(d.leadership);
+    out['content/events.json'] = j(d.events);
+    Object.keys(d.chapters).forEach(function (s) { out['content/chapters/' + s + '.json'] = j(d.chapters[s]); });
+    Object.keys(d.posts).forEach(function (s) {
+      var p = d.posts[s], fm = {}; ['title', 'date', 'chapter', 'author', 'summary', 'cover', 'tags', 'draft'].forEach(function (k) { if (p[k] !== undefined && p[k] !== '' && !(k === 'draft' && !p[k]) && !(k === 'tags' && (!p[k] || !p[k].length))) fm[k] = p[k]; });
+      out['content/posts/' + s + '.md'] = U.stringifyFrontMatter(fm, p.body);
+    });
+    return out;
+  }
+  function changes() {
+    var now = serialize(state.data), list = [];
+    if (!state.baseline) state.baseline = serialize(parseAll(state.original));
+    Object.keys(now).forEach(function (p) { if (canon(p, now[p]) !== canon(p, state.baseline[p])) list.push({ path: p, kind: state.original[p] == null ? 'new' : 'edit', text: now[p] }); });
+    Object.keys(state.original).forEach(function (p) { if (now[p] == null && /^content\/(chapters|posts)\//.test(p)) list.push({ path: p, kind: 'delete' }); });
+    Object.keys(state.pending).forEach(function (p) { list.push({ path: p, kind: 'photo', b64: state.pending[p].b64 }); });
+    return list;
+  }
+  function prune(v) {
+    if (Array.isArray(v)) { var a = v.map(prune).filter(function (x) { return x !== undefined; }); return a.length ? a : undefined; }
+    if (v && typeof v === 'object') { var o = {}, n = 0; Object.keys(v).sort().forEach(function (k) { if (k.charAt(0) === '_') return; var x = prune(v[k]); if (x !== undefined) { o[k] = x; n++; } }); return n ? o : undefined; }
+    return v === '' || v === null || v === false ? undefined : v;
+  }
+  function canon(p, text) { if (text == null) return null; if (/\.json$/.test(p)) { try { return JSON.stringify(prune(JSON.parse(text)) || {}); } catch (e) { return text; } } return text; }
+  function publish(message) {
+    var list = changes(); if (!list.length) { toast('Nothing to publish.'); return Promise.resolve(); }
+    if (state.demo) { toast('This is the demo: connect to GitHub to publish.', 'warn'); return Promise.resolve(); }
+    setBusy('Publishing ' + list.length + ' change' + (list.length > 1 ? 's' : '') + '…');
+    var head;
+    return api('GET', repoPath() + '/git/ref/heads/' + CFG.branch).then(function (ref) {
+      head = ref.object.sha;
+      return api('GET', repoPath() + '/git/commits/' + head);
+    }).then(function (commit) {
+      return Promise.all(list.map(function (c) {
+        if (c.kind === 'delete') return Promise.resolve({ path: c.path, mode: '100644', type: 'blob', sha: null });
+        var body = c.kind === 'photo' ? { content: c.b64, encoding: 'base64' } : { content: c.text, encoding: 'utf-8' };
+        return api('POST', repoPath() + '/git/blobs', body).then(function (b) { return { path: c.path, mode: '100644', type: 'blob', sha: b.sha }; });
+      })).then(function (entries) { return api('POST', repoPath() + '/git/trees', { base_tree: commit.tree.sha, tree: entries }); });
+    }).then(function (tree) {
+      return api('POST', repoPath() + '/git/commits', { message: message || 'Update website content', tree: tree.sha, parents: [head] });
+    }).then(function (c) {
+      return api('PATCH', repoPath() + '/git/refs/heads/' + CFG.branch, { sha: c.sha }).then(function () { return c; });
+    }).then(function (c) {
+      var now = serialize(state.data);
+      state.original = {}; Object.keys(now).forEach(function (p) { state.original[p] = now[p]; }); state.baseline = null;
+      Object.keys(state.pending).forEach(function (p) { state.media[p] = true; });
+      state.pending = {}; state.headSha = c.sha; LS.del('draft');
+      state.lastPublish = { at: new Date(), sha: c.sha };
+      state.view = 'published'; render();
+    }).catch(function (e) { render(); toast('Publishing failed: ' + e.message, 'err'); });
+  }
+
+  /* ---------- drafts (so a refresh never loses work) ---------- */
+  var saveTimer;
+  function markDirty() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { if (!state.demo) LS.set('draft', { base: state.headSha, data: state.data }); updateBadge(); }, 400);
+    updateBadge();
+  }
+  function restoreDraft() {
+    var d = LS.get('draft', null);
+    if (d && d.data && !state.demo) { state.data = d.data; toast('Restored your unpublished changes.'); }
+  }
+  function updateBadge() {
+    var n = changes().length, b = document.querySelector('[data-badge]');
+    if (b) { b.textContent = n; b.hidden = !n; }
+    var p = document.querySelector('[data-publish-btn]'); if (p) p.disabled = !n;
+  }
+
+  /* ---------- photos ---------- */
+  function mediaUrl(v) {
+    if (!v) return '';
+    if (/^(https?:|data:)/.test(v)) return v;
+    var repoP = 'content/' + v.replace(/^\/+/, '');
+    if (state.pending[repoP]) return state.pending[repoP].dataUrl;
+    if (state.demo) return new URL('../' + v, location.href).href;
+    return 'https://raw.githubusercontent.com/' + CFG.owner + '/' + CFG.repo + '/' + CFG.branch + '/' + repoP;
+  }
+  function pickPhoto(hint, ratio) {
+    return new Promise(function (res) {
+      var inp = h('input', { type: 'file', accept: 'image/*' });
+      inp.onchange = function () {
+        var f = inp.files[0]; if (!f) return res(null);
+        var img = new Image(), rd = new FileReader();
+        rd.onload = function () { img.src = rd.result; };
+        img.onload = function () {
+          var max = 1600, w = img.width, hh = img.height, s = Math.min(1, max / Math.max(w, hh));
+          var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(hh * s);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          var dataUrl = c.toDataURL('image/jpeg', 0.84);
+          var name = U.slugify(hint || f.name.replace(/\.[^.]+$/, '')) || 'photo';
+          var rel = 'media/' + new Date().getFullYear() + '/' + name + '-' + Math.random().toString(36).slice(2, 7) + '.jpg';
+          state.pending['content/' + rel] = { b64: dataUrl.split(',')[1], dataUrl: dataUrl };
+          if (c.width < 900) toast('That photo is quite small (' + c.width + 'px wide). A bigger one will look sharper.', 'warn');
+          res(rel);
+        };
+        rd.readAsDataURL(f);
+      };
+      inp.click();
+    });
+  }
+
+  /* ---------- form builder ---------- */
+  function field(f, obj, ctx) {
+    var v = obj[f.k];
+    var set = function (val) { obj[f.k] = val; markDirty(); if (ctx && ctx.onChange) ctx.onChange(f.k, val); };
+    var wrap = h('label', { class: 'field' + (f.half ? ' field--half' : '') + (f.t === 'bool' ? ' field--bool' : '') });
+    var lab = h('span', { class: 'field__label' }, f.l, f.req ? h('b', { class: 'req' }, ' *') : null);
+    var help = f.h ? h('span', { class: 'field__help' }, f.h) : null;
+    var inp;
+    switch (f.t) {
+      case 'textarea': inp = h('textarea', { rows: 3, placeholder: f.ph || '', oninput: function (e) { set(e.target.value); } }); inp.value = v || ''; break;
+      case 'markdown': return markdownField(f, obj, set, lab, help);
+      case 'bool': inp = h('input', { type: 'checkbox', onchange: function (e) { set(e.target.checked); } }); inp.checked = !!v; return h('label', { class: 'field field--bool' }, inp, h('span', null, h('span', { class: 'field__label' }, f.l), help));
+      case 'select': inp = h('select', { onchange: function (e) { set(e.target.value); } }, f.options.map(function (o) { return h('option', { value: o[0] }, o[1]); })); inp.value = v || f.options[0][0]; break;
+      case 'chapter': {
+        var opts = (f.national ? [['national', 'GBMSF National']] : [['', '(none)']]).concat(Object.keys(state.data.chapters).map(function (s) { var c = state.data.chapters[s]; return [s, 'GBMSF ' + c.shortName + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter')]; }));
+        inp = h('select', { onchange: function (e) { set(e.target.value); } }, opts.map(function (o) { return h('option', { value: o[0] }, o[1]); })); inp.value = v || opts[0][0]; break;
+      }
+      case 'date': inp = h('input', { type: 'date', onchange: function (e) { set(e.target.value); } }); inp.value = v || ''; break;
+      case 'time': inp = h('input', { type: 'time', onchange: function (e) { set(e.target.value); } }); inp.value = v || ''; break;
+      case 'number': inp = h('input', { type: 'number', step: 'any', oninput: function (e) { set(e.target.value === '' ? '' : +e.target.value); } }); inp.value = v == null ? '' : v; break;
+      case 'tags': inp = h('input', { type: 'text', placeholder: f.ph || '', onchange: function (e) { set(e.target.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean)); } }); inp.value = (v || []).join(', '); break;
+      case 'strings': return stringsField(f, obj, lab, help);
+      case 'image': return imageField(f, obj, set, lab, help);
+      case 'group': {
+        obj[f.k] = obj[f.k] || {};
+        return h('fieldset', { class: 'group' }, h('legend', null, f.l), help, h('div', { class: 'grid2' }, f.fields.map(function (g) { return field(g, obj[f.k], ctx); })));
+      }
+      case 'list': return listField(f, obj, ctx);
+      case 'lockup': {
+        var prev = h('div', { class: 'lockup-prev', html: G.brand.chapterLockup(v || 'LABEL', 'color') });
+        inp = h('input', { type: 'text', oninput: function (e) { var val = e.target.value.toUpperCase(); set(val); prev.innerHTML = G.brand.chapterLockup(val || 'LABEL', 'color'); } }); inp.value = v || '';
+        return h('label', { class: 'field' }, lab, inp, help, prev);
+      }
+      case 'maplink': {
+        inp = h('input', { type: 'url', placeholder: 'https://maps.app.goo.gl/… or https://www.google.com/maps/@7.51,4.52…', onchange: function (e) {
+          var val = e.target.value.trim(); set(val);
+          var c = U.coordsFromMapLink(val);
+          if (c) { obj.lat = c.lat; obj.lng = c.lng; obj.approximate = false; markDirty(); toast('Map pin updated.'); render(); }
+          else if (val) toast('Saved the link. Short links (maps.app.goo.gl) don\'t include the location: open the link, then copy the long address from the browser, or type the latitude and longitude below.', 'warn');
+        } }); inp.value = v || ''; break;
+      }
+      default: inp = h('input', { type: f.t === 'url' ? 'url' : 'text', placeholder: f.ph || '', oninput: function (e) { set(e.target.value); } }); inp.value = v == null ? '' : v;
+    }
+    wrap.appendChild(lab); wrap.appendChild(inp); if (help) wrap.appendChild(help);
+    return wrap;
+  }
+  function form(schema, obj, ctx) { return h('div', { class: 'form grid2' }, schema.map(function (f) { return field(f, obj, ctx); })); }
+  function stringsField(f, obj, lab, help) {
+    obj[f.k] = obj[f.k] || [];
+    var list = obj[f.k];
+    var box = h('div', { class: 'strings' });
+    function draw() {
+      box.innerHTML = '';
+      list.forEach(function (s, i) {
+        var t = h('textarea', { rows: 2, oninput: function (e) { list[i] = e.target.value; markDirty(); } }); t.value = s;
+        box.appendChild(h('div', { class: 'strings__row' }, t, h('button', { type: 'button', class: 'icon-btn', title: 'Remove', onclick: function () { list.splice(i, 1); markDirty(); draw(); } }, '✕')));
+      });
+      box.appendChild(h('button', { type: 'button', class: 'btn-s', onclick: function () { list.push(''); markDirty(); draw(); } }, '+ Add'));
+    }
+    draw();
+    return h('div', { class: 'field' }, lab, help, box);
+  }
+  function imageField(f, obj, set, lab, help) {
+    var shot = G.model.SHOTS[f.shot] || {};
+    var box = h('div', { class: 'imgf' });
+    function draw() {
+      box.innerHTML = '';
+      var v = obj[f.k];
+      var thumb = v ? h('img', { src: mediaUrl(v), alt: '' }) : h('div', { class: 'imgf__ph' }, icon('camera'), h('small', null, shot.want || 'No photo yet'));
+      box.appendChild(h('div', { class: 'imgf__thumb', style: { aspectRatio: String(f.ratio || 1.5) } }, thumb));
+      box.appendChild(h('div', { class: 'imgf__actions' },
+        h('button', { type: 'button', class: 'btn-s', onclick: function () { pickPhoto(obj.name || obj.title || f.k, f.ratio).then(function (rel) { if (rel) { set(rel); draw(); updateBadge(); } }); } }, v ? 'Change photo' : 'Upload photo'),
+        v ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { set(''); draw(); } }, 'Remove') : null,
+        shot.size ? h('small', { class: 'muted' }, 'Best size: ' + shot.size) : null));
+    }
+    draw();
+    return h('div', { class: 'field' }, lab, help, box);
+  }
+  function markdownField(f, obj, set, lab, help) {
+    var ta = h('textarea', { class: 'md' + (f.tall ? ' md--tall' : ''), rows: f.tall ? 18 : 6, oninput: function (e) { set(e.target.value); prev.innerHTML = U.markdown(e.target.value, { media: mediaUrl }); } });
+    ta.value = obj[f.k] || '';
+    var prev = h('div', { class: 'md-prev prose', html: U.markdown(ta.value, { media: mediaUrl }) });
+    var wrapSel = function (a, b) { var s = ta.selectionStart, e = ta.selectionEnd, t = ta.value; ta.value = t.slice(0, s) + a + t.slice(s, e) + b + t.slice(e); ta.focus(); ta.selectionStart = s + a.length; ta.selectionEnd = e + a.length; set(ta.value); prev.innerHTML = U.markdown(ta.value, { media: mediaUrl }); };
+    var line = function (p) { var s = ta.selectionStart, t = ta.value, ls = t.lastIndexOf('\n', s - 1) + 1; ta.value = t.slice(0, ls) + p + t.slice(ls); set(ta.value); prev.innerHTML = U.markdown(ta.value, { media: mediaUrl }); };
+    var bar = h('div', { class: 'md-bar' },
+      h('button', { type: 'button', onclick: function () { line('## '); }, title: 'Heading' }, 'H'),
+      h('button', { type: 'button', onclick: function () { wrapSel('**', '**'); }, title: 'Bold' }, h('b', null, 'B')),
+      h('button', { type: 'button', onclick: function () { wrapSel('*', '*'); }, title: 'Italic' }, h('i', null, 'I')),
+      h('button', { type: 'button', onclick: function () { line('- '); }, title: 'Bullet list' }, '• List'),
+      h('button', { type: 'button', onclick: function () { line('> '); }, title: 'Quote / scripture' }, '❝ Quote'),
+      h('button', { type: 'button', onclick: function () { var u = prompt('Paste the link address'); if (u) wrapSel('[', '](' + u + ')'); }, title: 'Link' }, '🔗 Link'),
+      h('button', { type: 'button', onclick: function () { pickPhoto(obj.title || 'photo').then(function (rel) { if (rel) { wrapSel('\n![Photo description](' + rel + ')\n', ''); updateBadge(); } }); }, title: 'Photo' }, '📷 Photo'),
+      h('button', { type: 'button', onclick: function () { var u = prompt('Paste a YouTube link'); if (u) wrapSel('\n' + u + '\n', ''); }, title: 'YouTube video' }, '▶ Video'));
+    return h('div', { class: 'field field--md' }, lab, help, bar, h('div', { class: 'md-wrap' }, ta, prev));
+  }
+  function listField(f, obj, ctx) {
+    obj[f.k] = obj[f.k] || [];
+    var list = obj[f.k];
+    var box = h('div', { class: 'list' });
+    var open = {};
+    function draw() {
+      box.innerHTML = '';
+      list.forEach(function (item, i) {
+        var title = item[f.item] || '(untitled)';
+        var sub = f.k === 'members' ? (item.name || 'Vacant: hidden on the site') : '';
+        var det = h('details', { class: 'list__item', open: open[i] || null, ontoggle: function () { open[i] = det.open; } },
+          h('summary', null, h('span', { class: 'list__title' }, title), sub ? h('span', { class: 'list__sub' + (item.name ? '' : ' is-empty') }, sub) : null,
+            h('span', { class: 'list__tools' },
+              h('button', { type: 'button', class: 'icon-btn', title: 'Move up', onclick: function (e) { e.preventDefault(); if (i > 0) { list.splice(i - 1, 0, list.splice(i, 1)[0]); markDirty(); draw(); } } }, '↑'),
+              h('button', { type: 'button', class: 'icon-btn', title: 'Move down', onclick: function (e) { e.preventDefault(); if (i < list.length - 1) { list.splice(i + 1, 0, list.splice(i, 1)[0]); markDirty(); draw(); } } }, '↓'),
+              h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Remove', onclick: function (e) { e.preventDefault(); if (confirm('Remove "' + title + '"?')) { list.splice(i, 1); markDirty(); draw(); } } }, '✕'))),
+          form(f.fields, item, { onChange: function () { var s = det.querySelector('.list__title'); if (s) s.textContent = item[f.item] || '(untitled)'; var sb = det.querySelector('.list__sub'); if (sb && f.k === 'members') { sb.textContent = item.name || 'Vacant: hidden on the site'; sb.classList.toggle('is-empty', !item.name); } } }));
+        box.appendChild(det);
+      });
+      box.appendChild(h('button', { type: 'button', class: 'btn-s', onclick: function () { list.push({}); open[list.length - 1] = true; markDirty(); draw(); } }, '+ Add ' + (f.l.replace(/s$/, '').toLowerCase())));
+    }
+    draw();
+    return h('div', { class: 'field field--list' }, h('span', { class: 'field__label' }, f.l), f.h ? h('span', { class: 'field__help' }, f.h) : null, box);
+  }
+
+  /* ---------- helpers for the content ---------- */
+  var chapters = function () { return Object.keys(state.data.chapters).map(function (s) { return Object.assign({ _slug: s }, state.data.chapters[s]); }).sort(function (a, b) { return a.type === b.type ? a.shortName.localeCompare(b.shortName) : a.type === 'campus' ? -1 : 1; }); };
+  var today = function () { return U.lagosToday(); };
+  function nextSundayAfter(date) { var d = U.parseDate(date || today()); d.setUTCDate(d.getUTCDate() + 1); while (d.getUTCDay() !== 0) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+  function newSession(list) {
+    var sorted = G.model.sortSessions(list);
+    var last = sorted[0];
+    var y = last ? U.sessionKey(last.session) + 1 : new Date().getFullYear();
+    var name = prompt('New academic session', y + '/' + (y + 1)); if (!name) return;
+    list.forEach(function (s) { s.current = false; });
+    list.unshift({ session: name, current: true, theme: '', groupPhoto: '', members: (last ? last.members : []).map(function (m) { return { group: m.group, office: m.office, name: '', photo: '', chapter: '', course: '' }; }).map(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === undefined) delete m[k]; }); return m; }) });
+    markDirty(); render(); toast('Started ' + name + '. The offices are copied from the last session: fill in the names. ' + (last ? last.session + ' stays in the archive.' : ''));
+  }
+
+  /* ---------- preview ---------- */
+  function rawContent() {
+    var d = state.data;
+    return { settings: d.settings, about: d.about, leadership: d.leadership, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
+  }
+  function preview(path) {
+    var link = document.querySelector('link[href*="tokens.css"]');
+    var assetBase = link.href.replace(/\/css\/tokens\.css.*$/, '').replace(/\/assets$/, '');
+    var res;
+    try {
+      res = G.buildSite(rawContent(), { pagesOnly: true, preview: true, assetBase: assetBase, inlineCss: G.pages.brandCss(), mediaResolver: function (src) { return mediaUrl(src); },
+        previewScript: '<script>document.addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;var h=a.getAttribute("href")||"";if(a.target==="_blank"||h.charAt(0)==="#"||/^(mailto|tel|https?):/.test(h))return;e.preventDefault();parent.postMessage({gbmsfNav:h},"*");});<\/script>' });
+    } catch (e) { toast('Preview failed: ' + e.message, 'err'); return; }
+    var base = res.model.basePath;
+    var key = (path || '/').replace(base, '') || '/';
+    var file = key === '/' ? 'index.html' : key.replace(/^\//, '').replace(/\/?$/, '/') + 'index.html';
+    var html = res.files[file] || res.files['404.html'];
+    var modal = document.querySelector('.pv') || buildPreviewModal();
+    modal.querySelector('iframe').srcdoc = html;
+    modal.querySelector('.pv__url').textContent = res.model.settings.siteUrl + key;
+    modal.hidden = false;
+  }
+  function buildPreviewModal() {
+    var frame = h('iframe', { title: 'Preview' });
+    var m = h('div', { class: 'pv', hidden: true },
+      h('div', { class: 'pv__bar' }, h('b', null, 'Preview'), h('span', { class: 'pv__url' }),
+        h('div', { class: 'seg' }, h('button', { type: 'button', class: 'is-on', onclick: function (e) { m.classList.remove('pv--phone'); e.target.classList.add('is-on'); e.target.nextSibling.classList.remove('is-on'); } }, 'Computer'), h('button', { type: 'button', onclick: function (e) { m.classList.add('pv--phone'); e.target.classList.add('is-on'); e.target.previousSibling.classList.remove('is-on'); } }, 'Phone')),
+        h('button', { type: 'button', class: 'btn-s', onclick: function () { m.hidden = true; } }, 'Close preview')),
+      h('div', { class: 'pv__stage' }, frame));
+    document.body.appendChild(m);
+    window.addEventListener('message', function (e) { if (e.data && e.data.gbmsfNav) preview(e.data.gbmsfNav); });
+    return m;
+  }
+
+  /* ---------- update system ---------- */
+  function bytesOf(f) {
+    if (f.encoding === 'base64') { var bin = atob(f.content); var u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+    return new TextEncoder().encode(f.content);
+  }
+  function blobSha(bytes) {
+    var head = new TextEncoder().encode('blob ' + bytes.length + '\0');
+    var all = new Uint8Array(head.length + bytes.length); all.set(head); all.set(bytes, head.length);
+    return crypto.subtle.digest('SHA-1', all).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
+  function cmpVer(a, b) { a = String(a || '0').split('.').map(Number); b = String(b || '0').split('.').map(Number); for (var i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) - (b[i] || 0); } return 0; }
+  function download(name, text) { var a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+  function downloadBackup() {
+    var files = serialize(state.data);
+    download('gbmsf-content-backup-' + today() + '.json', JSON.stringify({ format: 'gbmsf-backup', created: new Date().toISOString(), version: (state.version || {}).version || '', files: files, media: Object.keys(state.media || {}) }, null, 1));
+    toast('Backup downloaded. You can send this file when you want changes made to the content.');
+  }
+  function readUpdateFile() {
+    var inp = h('input', { type: 'file', accept: '.gbmsf,.json,application/json', style: 'position:fixed;left:-9999px' });
+    document.body.appendChild(inp);
+    inp.onchange = function () {
+      var f = inp.files[0]; inp.remove(); if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var pkg; try { pkg = JSON.parse(rd.result); } catch (e) { toast('That file is not a GBMSF update file.', 'err'); return; }
+        if (!pkg || pkg.format !== 'gbmsf-update' || !pkg.files) { toast('That file is not a GBMSF update file.', 'err'); return; }
+        analyseUpdate(pkg);
+      };
+      rd.readAsText(f);
+    };
+    inp.click();
+  }
+  function analyseUpdate(pkg) {
+    setBusy('Checking the update…');
+    var paths = Object.keys(pkg.files);
+    Promise.all(paths.map(function (p) {
+      var f = pkg.files[p];
+      return blobSha(bytesOf(f)).then(function (sha) {
+        var cur = state.tree[p];
+        var st = cur === undefined ? 'new' : cur === sha ? 'same' : (f.base && cur !== f.base ? 'conflict' : 'update');
+        return { path: p, status: st, pick: st === 'new' || st === 'update' };
+      });
+    })).then(function (rows) {
+      (pkg['delete'] || []).forEach(function (p) { if (state.tree[p]) rows.push({ path: p, status: 'delete', pick: true }); });
+      state.update = { pkg: pkg, rows: rows };
+      state.view = 'updates'; render();
+    }).catch(function (e) { render(); toast('Could not read the update: ' + e.message, 'err'); });
+  }
+  function installUpdate() {
+    var u = state.update; if (!u) return;
+    var pick = u.rows.filter(function (r) { return r.pick; });
+    var ver = Object.assign({ version: '0.0.0', installed: [] }, state.version || {});
+    if (cmpVer(u.pkg.version, ver.version) > 0) ver.version = u.pkg.version;
+    ver.installed = (ver.installed || []).concat([{ version: u.pkg.version, title: u.pkg.title, installedAt: new Date().toISOString(), files: pick.length }]);
+    setBusy('Installing "' + (u.pkg.title || 'update') + '" (' + pick.length + ' files)…');
+    var head;
+    api('GET', repoPath() + '/git/ref/heads/' + CFG.branch).then(function (ref) {
+      head = ref.object.sha; return api('GET', repoPath() + '/git/commits/' + head);
+    }).then(function (commit) {
+      var jobs = pick.map(function (r) {
+        if (r.status === 'delete') return Promise.resolve({ path: r.path, mode: '100644', type: 'blob', sha: null });
+        var f = u.pkg.files[r.path];
+        return api('POST', repoPath() + '/git/blobs', { content: f.content, encoding: f.encoding === 'base64' ? 'base64' : 'utf-8' }).then(function (b) { return { path: r.path, mode: f.mode || '100644', type: 'blob', sha: b.sha }; });
+      });
+      jobs.push(api('POST', repoPath() + '/git/blobs', { content: JSON.stringify(ver, null, 2) + '\n', encoding: 'utf-8' }).then(function (b) { return { path: 'site-version.json', mode: '100644', type: 'blob', sha: b.sha }; }));
+      return Promise.all(jobs).then(function (entries) { return api('POST', repoPath() + '/git/trees', { base_tree: commit.tree.sha, tree: entries }); });
+    }).then(function (tree) {
+      return api('POST', repoPath() + '/git/commits', { message: 'Install update ' + u.pkg.version + ': ' + (u.pkg.title || ''), tree: tree.sha, parents: [head] });
+    }).then(function (c) { return api('PATCH', repoPath() + '/git/refs/heads/' + CFG.branch, { sha: c.sha }); })
+      .then(function () { state.update = null; LS.del('draft'); return loadFromGitHub(); })
+      .then(function () { state.view = 'published'; state.justInstalled = u.pkg; render(); })
+      .catch(function (e) {
+        render();
+        toast(/workflow/i.test(e.message) ? 'GitHub refused to change the build settings file. Edit your access key and set "Workflows" to "Read and write", then try again.' : 'Install failed: ' + e.message, 'err');
+      });
+  }
+  function updatesView() {
+    var v = state.version || {};
+    var pending = state.installed ? changes().length : 0;
+    var u = state.update;
+    var out = [head(state.installed ? 'Website updates' : 'Install the website', state.installed ? 'Installed version: ' + (v.version || 'unknown') + '. When we agree on changes, you\'ll get an update file (.gbmsf). Open it here and press Install.' : 'This repository is empty. Choose the install file (gbmsf-website-install-….gbmsf) to put the whole website in it.')];
+    if (pending) out.push(h('div', { class: 'alert' }, 'You have ' + pending + ' unpublished change' + (pending > 1 ? 's' : '') + '. Publish or discard them before installing an update.', ' ', h('button', { class: 'btn-s', onclick: function () { go('publish'); } }, 'Go to Publish')));
+    if (!u) {
+      out.push(h('section', { class: 'panel' }, h('div', { class: 'row' },
+        h('button', { class: 'btn-p', disabled: !!pending || state.demo, onclick: readUpdateFile }, state.installed ? 'Open an update file…' : 'Choose the install file…'),
+        state.installed ? h('button', { class: 'btn-g', onclick: downloadBackup }, 'Download a copy of the content') : null),
+        h('p', { class: 'muted small' }, 'Update files only change what they list, and you see every file before anything happens. Your own content edits are never overwritten without asking.')));
+      if ((v.installed || []).length) out.push(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Installed updates'), h('ul', { class: 'changes' }, v.installed.slice().reverse().map(function (i) { return h('li', null, h('span', { class: 'pill' }, i.version), ' ', i.title || '', h('span', { class: 'muted small' }, ' · ' + String(i.installedAt || '').slice(0, 10))); }))));
+      return out;
+    }
+    var p = u.pkg;
+    var older = state.installed && !p.full && cmpVer(p.version, v.version) <= 0;
+    var needs = p.requires && state.installed && cmpVer(v.version, p.requires) < 0;
+    var label = { new: ['New', 'pill--g'], update: ['Update', ''], same: ['Already up to date', ''], conflict: ['You changed this since', 'pill--r'], delete: ['Remove', 'pill--r'] };
+    out.push(h('section', { class: 'panel' },
+      h('h2', { class: 'h3' }, (p.title || 'Update'), h('span', { class: 'pill pill--y' }, 'v' + p.version)),
+      p.created ? h('p', { class: 'muted small' }, 'Made ' + String(p.created).slice(0, 10)) : null,
+      p.notes ? h('div', { class: 'prose', html: U.markdown(p.notes) }) : null,
+      older ? h('div', { class: 'alert' }, 'This update (v' + p.version + ') is not newer than what is installed (v' + v.version + '). You may already have it.') : null,
+      needs ? h('div', { class: 'alert' }, 'This update needs version ' + p.requires + ' or later first. Install the earlier update files before this one.') : null,
+      u.rows.some(function (r) { return r.status === 'conflict'; }) ? h('div', { class: 'alert' }, 'Some files were edited in the console after this update was made. They are unticked so your edits are kept. Tick them only if you want the update\'s version instead.') : null,
+      h('ul', { class: 'changes' }, u.rows.map(function (r) {
+        var cb = h('input', { type: 'checkbox', disabled: r.status === 'same' || null, onchange: function (e) { r.pick = e.target.checked; } }); cb.checked = r.pick;
+        return h('li', null, h('label', { class: 'row' }, cb, h('span', { class: 'pill ' + label[r.status][1] }, label[r.status][0]), h('code', null, r.path)));
+      })),
+      h('div', { class: 'row' }, h('button', { class: 'btn-p', disabled: !!pending || !!needs, onclick: function () { if (!u.rows.some(function (r) { return r.pick; })) { toast('Nothing selected: everything is already up to date.'); return; } installUpdate(); } }, state.installed ? 'Install update' : 'Install the website'), h('button', { class: 'btn-g', onclick: function () { state.update = null; render(); } }, 'Cancel'))));
+    return out;
+  }
+
+  /* ---------- screens ---------- */
+  function setBusy(msg) { $app.innerHTML = ''; $app.appendChild(h('div', { class: 'boot' }, h('div', { class: 'spinner' }), msg)); }
+  function go(view, sub, sub2) { state.view = view; state.sub = sub || null; state.sub2 = sub2 || null; render(); window.scrollTo(0, 0); }
+
+  function connectScreen(err) {
+    var tok = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' });
+    var owner = h('input', { type: 'text', value: CFG.owner }), repo = h('input', { type: 'text', value: CFG.repo }), branch = h('input', { type: 'text', value: CFG.branch });
+    var tokenUrl = 'https://github.com/settings/personal-access-tokens/new';
+    $app.innerHTML = '';
+    $app.appendChild(h('div', { class: 'connect' },
+      h('div', { class: 'connect__card' },
+        h('div', { class: 'connect__logo', html: G.brand.horizontal('color') }),
+        h('h1', null, 'GBMSF Console'),
+        h('p', { class: 'muted' }, 'Edit the website, preview it, and publish. First time on this computer? Connect it to GitHub once (about 2 minutes).'),
+        err ? h('div', { class: 'alert' }, err) : null,
+        h('ol', { class: 'steps' },
+          h('li', null, 'Sign in to GitHub with the account that manages the website, then ', h('a', { href: tokenUrl, target: '_blank', rel: 'noopener' }, 'open this page to create an access key'), '.'),
+          h('li', null, 'Name it "GBMSF Console", set Expiration to 1 year, set Resource owner to ', h('b', null, CFG.owner), ', choose "Only select repositories" and pick ', h('b', null, CFG.repo), '.'),
+          h('li', null, 'Under Repository permissions, set ', h('b', null, 'Contents'), ' and ', h('b', null, 'Workflows'), ' to ', h('b', null, 'Read and write'), '. Click Generate token and copy it.'),
+          h('li', null, 'Paste it below. It stays only in this browser on this computer.')),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Access key (token)'), tok),
+        h('details', { class: 'adv' }, h('summary', null, 'Repository settings'), h('div', { class: 'grid2' }, h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Owner'), owner), h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Repository'), repo), h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Branch'), branch))),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn-p', onclick: function () {
+            state.token = tok.value.trim(); CFG.owner = owner.value.trim(); CFG.repo = repo.value.trim(); CFG.branch = branch.value.trim() || 'main';
+            if (!state.token) { toast('Paste your access key first.', 'warn'); return; }
+            setBusy('Checking your access…');
+            api('GET', repoPath()).then(function (r) {
+              if (r.permissions && !r.permissions.push) throw new Error('This key can read but not save. Set Contents to "Read and write".');
+              LS.set('token', state.token); LS.set('repo', { owner: CFG.owner, repo: CFG.repo, branch: CFG.branch });
+              return loadFromGitHub();
+            }).catch(function (e) { state.token = ''; connectScreen(e.status === 401 ? 'That access key was not accepted. Copy it again and paste it.' : e.status === 404 ? 'Can\'t find ' + CFG.owner + '/' + CFG.repo + ' with this key. Check the repository was selected when creating the key.' : e.message); });
+          } }, 'Connect'),
+          window.GBMSF_SNAPSHOT ? h('button', { class: 'btn-g', onclick: function () { state.demo = true; state.installed = true; state.tree = {}; state.original = Object.assign({}, window.GBMSF_SNAPSHOT); state.data = parseAll(state.original); render(); } }, 'Look around first (demo)') : null))));
+  }
+
+  function shell(main) {
+    var n = changes().length;
+    var nav = [['home', 'Home', 'flame'], ['services', 'Sunday services', 'calendar'], ['people', 'Leaders & executives', 'users'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book'], ['chapters', 'Chapters', 'pin'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['updates', 'Updates', 'external']];
+    $app.innerHTML = '';
+    $app.appendChild(h('div', { class: 'shell' },
+      h('aside', { class: 'side' },
+        h('a', { class: 'side__logo', href: '#', onclick: function (e) { e.preventDefault(); go('home'); }, html: G.brand.horizontal('reverse') }),
+        h('nav', null, nav.map(function (x) { var f = function (e) { e.preventDefault(); go(x[0]); }; return h('a', { href: '#', class: state.view === x[0] ? 'is-on' : '', onclick: f }, h('span', { class: 'ic', html: x[2] === 'flame' ? G.brand.flame('currentColor') : G.icons[x[2]] }), x[1]); })),
+        h('div', { class: 'side__foot' },
+          h('button', { class: 'btn-p btn-block', 'data-publish-btn': true, disabled: !n, onclick: function () { go('publish'); } }, 'Publish changes ', h('span', { class: 'badge', 'data-badge': true, hidden: !n }, String(n))),
+          h('button', { class: 'btn-g btn-block', onclick: function () { preview(currentPreviewPath()); } }, 'Preview website'),
+          state.demo ? h('small', { class: 'demo-tag' }, 'Demo mode: changes are not saved') : h('small', { class: 'muted' }, CFG.owner + '/' + CFG.repo, ' · ', h('a', { href: '#', onclick: function (e) { e.preventDefault(); if (confirm('Disconnect this computer from GitHub?')) { LS.del('token'); location.reload(); } } }, 'Disconnect')))),
+      h('main', { class: 'main' }, main)));
+  }
+  function currentPreviewPath() {
+    var v = state.view, s = state.sub;
+    if ((v === 'services' || v === 'chapters') && s) return '/' + s + '/';
+    if (v === 'people') return s && s !== 'national' && s !== 'coordinators' ? '/' + s + '/executives/' : '/leadership/';
+    if (v === 'events') { var e = s != null && state.data.events.events[s]; return e ? '/events/' + (e.slug || U.slugify(e.title)) + '/' : '/events/'; }
+    if (v === 'blog' && s) { var p = state.data.posts[s]; return p && p.chapter && p.chapter !== 'national' ? '/' + p.chapter + '/blog/' + s + '/' : '/blog/' + s + '/'; }
+    if (v === 'blog') return '/blog/';
+    if (v === 'site') return '/about/';
+    return '/';
+  }
+  var head = function (title, sub, actions) { return h('header', { class: 'mhead' }, h('div', null, h('h1', null, title), sub ? h('p', { class: 'muted' }, sub) : null), actions ? h('div', { class: 'row' }, actions) : null); };
+  var tabs = function (items, cur, onPick) { return h('div', { class: 'tabs' }, items.map(function (it) { return h('button', { type: 'button', class: it[0] === cur ? 'is-on' : '', onclick: function () { onPick(it[0]); } }, it[1]); })); };
+
+  function homeView() {
+    var t = today();
+    var cards = chapters().map(function (c) {
+      var up = (c.services || []).filter(function (s) { return s.date >= t; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+      var br = c.break || {};
+      var onBreak = br.active && (!br.from || br.from <= t) && (!br.resumeDate || br.resumeDate > t);
+      return h('div', { class: 'card' },
+        h('div', { class: 'card__top', html: G.brand.chapterLockup(c.label || c.shortName, 'color') }),
+        onBreak ? h('p', { class: 'pill pill--y' }, 'On break · resumes ' + (br.resumeDate ? U.fmtDate(br.resumeDate, 'dm') : '?'))
+          : up[0] ? h('p', null, h('b', null, 'Next: '), U.fmtDate(up[0].date, 'dm') + ' · ' + (up[0].topic || up[0].title || 'Service') + (up[0].preacher ? ' · ' + up[0].preacher : ''))
+          : h('p', { class: c.type === 'campus' ? 'pill pill--r' : 'muted' }, c.type === 'campus' ? 'No upcoming services posted' : 'Weekly meetings'),
+        c.type === 'campus' ? h('p', { class: 'muted small' }, up.length + ' upcoming service' + (up.length === 1 ? '' : 's') + ' scheduled') : null,
+        h('div', { class: 'row' }, h('button', { class: 'btn-s', onclick: function () { go('services', c._slug); } }, 'Services & break'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('people', c._slug); } }, 'Executives')));
+    });
+    return [head('Welcome to the GBMSF Console', 'Make changes on the left, check them with Preview, then press Publish. The website updates about 2 minutes later.'),
+      h('div', { class: 'quick' },
+        h('button', { onclick: function () { go('services', chapters()[0] && chapters()[0]._slug); } }, icon('calendar'), h('b', null, 'Update Sunday services'), h('small', null, 'Topics, ministers, holiday breaks')),
+        h('button', { onclick: function () { newPost(); } }, icon('book'), h('b', null, 'Write a blog post'), h('small', null, 'News, testimonies, teachings')),
+        h('button', { onclick: function () { newEvent(); } }, icon('ticket'), h('b', null, 'Announce an event'), h('small', null, 'With a registration link')),
+        h('button', { onclick: function () { go('people', 'national'); } }, icon('users'), h('b', null, 'Update executives'), h('small', null, 'New academic session, photos'))),
+      h('h2', { class: 'h2' }, 'This week across the chapters'), h('div', { class: 'cards' }, cards)];
+  }
+
+  function servicesView() {
+    var list = chapters(); var slug = state.sub || (list[0] && list[0]._slug);
+    var c = state.data.chapters[slug]; if (!c) return head('Sunday services', 'Add a chapter first.');
+    c.services = c.services || []; c.break = c.break || {};
+    var t = today();
+    c.services.sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+    var upcoming = c.services.filter(function (s) { return !s.date || s.date >= t; });
+    var past = c.services.filter(function (s) { return s.date && s.date < t; }).reverse();
+    var svcCard = function (s) {
+      return h('div', { class: 'svc' }, h('div', { class: 'svc__date' }, s.date ? U.fmtDate(s.date, 'short') : 'No date'),
+        form(S.service, s), h('button', { type: 'button', class: 'icon-btn icon-btn--danger svc__x', title: 'Delete', onclick: function () { if (confirm('Delete this service?')) { c.services.splice(c.services.indexOf(s), 1); markDirty(); render(); } } }, '✕'));
+    };
+    var last = c.services.length ? c.services[c.services.length - 1].date : null;
+    var add = function (n) { var d = last && last >= t ? last : U.lagosToday(); for (var i = 0; i < n; i++) { d = nextSundayAfter(d); c.services.push({ date: d, time: (c.meetings && c.meetings[0] && c.meetings[0].time) || '', title: 'Sunday Worship Service', topic: '', preacher: '', bibleText: '', notes: '' }); } markDirty(); render(); };
+    return [head('Sunday services', 'Past services move to the archive by themselves after each Sunday.', [h('button', { class: 'btn-g', onclick: function () { preview('/' + slug + '/'); } }, 'Preview ' + c.shortName + ' page')]),
+      tabs(list.map(function (x) { return [x._slug, x.shortName]; }), slug, function (s) { go('services', s); }),
+      h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Holiday break'), form(S.brk, c.break)),
+      h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, 'Upcoming (' + upcoming.length + ')'), h('div', { class: 'row' }, h('button', { class: 'btn-s', onclick: function () { add(1); } }, '+ Add next Sunday'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { var n = +prompt('How many Sundays to add?', '8'); if (n > 0 && n < 40) add(n); } }, '+ Add several Sundays'))),
+        upcoming.length ? upcoming.map(svcCard) : h('p', { class: 'muted' }, c.type === 'cell' ? 'Cell fellowships can leave this empty: the weekly meetings show instead.' : 'No upcoming services. Add the next Sunday.')),
+      past.length ? h('details', { class: 'panel' }, h('summary', { class: 'h3' }, 'Past services (' + past.length + ')'), past.map(svcCard)) : null];
+  }
+
+  function peopleView() {
+    var sub = state.sub || 'national';
+    var items = [['national', 'National executives'], ['coordinators', 'National Coordinators']].concat(chapters().map(function (c) { return [c._slug, c.shortName]; }));
+    var L = state.data.leadership; L.national = L.national || []; L.coordinators = L.coordinators || [];
+    var body;
+    if (sub === 'coordinators') {
+      body = [h('p', { class: 'muted' }, 'To add a new National Coordinator: add them, tick "Current", and enter the year the previous coordinator finished. The previous coordinator moves to "Previous National Coordinators" automatically.'),
+        h('section', { class: 'panel' }, field({ k: 'coordinatorIntro', t: 'textarea', l: 'About the office of National Coordinator' }, L)),
+        L.coordinators.map(function (p, i) {
+          return h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, (p.title ? p.title + ' ' : '') + (p.name || 'New coordinator'), p.current ? h('span', { class: 'pill pill--r' }, 'Current') : h('span', { class: 'pill' }, 'Previous')),
+            h('button', { class: 'icon-btn icon-btn--danger', onclick: function () { if (confirm('Remove ' + (p.name || 'this coordinator') + '?')) { L.coordinators.splice(i, 1); markDirty(); render(); } } }, '✕')),
+            form(S.coordinator, p, { onChange: function (k, v) { if (k === 'current' && v) { L.coordinators.forEach(function (o) { if (o !== p) o.current = false; }); markDirty(); render(); } } }));
+        }),
+        h('button', { class: 'btn-s', onclick: function () { L.coordinators.unshift({ title: 'Pastor', name: '', current: false, from: '', to: '', photo: '', bio: '', message: '' }); markDirty(); render(); } }, '+ Add a National Coordinator')];
+    } else {
+      var isNat = sub === 'national';
+      var owner = isNat ? L : state.data.chapters[sub];
+      var key = isNat ? 'national' : 'executives';
+      owner[key] = owner[key] || [];
+      var sessions = owner[key];
+      sessions.sort(function (a, b) { return U.sessionKey(b.session) - U.sessionKey(a.session); });
+      body = [h('div', { class: 'row row--between' }, h('p', { class: 'muted' }, 'Each academic session keeps its own page, so past teams stay on record. Empty names are treated as vacant offices and hidden.'),
+        h('button', { class: 'btn-p', onclick: function () { newSession(sessions); } }, '+ Start new academic session')),
+        sessions.map(function (s, i) {
+          return h('details', { class: 'panel', open: i === 0 || null }, h('summary', { class: 'h3' }, s.session || 'Session', s.current ? h('span', { class: 'pill pill--r' }, 'Current') : null, h('span', { class: 'muted small' }, ' · ' + (s.members || []).filter(function (m) { return m.name; }).length + ' named')),
+            form(isNat ? S.nationalSession : S.execSession, s, { onChange: function (k, v) { if (k === 'current' && v) { sessions.forEach(function (o) { if (o !== s) o.current = false; }); markDirty(); render(); } } }),
+            h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete the whole ' + s.session + ' session? This removes its archive page.')) { sessions.splice(i, 1); markDirty(); render(); } } }, 'Delete this session'));
+        })];
+    }
+    return [head('Leaders & executives', null, [h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]), tabs(items, sub, function (s) { go('people', s); }), body];
+  }
+
+  function newEvent() { state.data.events.events = state.data.events.events || []; state.data.events.events.unshift({ title: 'New event', chapter: 'national', date: '', summary: '', body: '' }); markDirty(); go('events', 0); }
+  function eventsView() {
+    var list = state.data.events.events = state.data.events.events || [];
+    if (state.sub != null && list[state.sub]) {
+      var e = list[state.sub];
+      return [head(e.title || 'Event', 'Web address: /events/' + (e.slug || U.slugify(e.title)) + '/', [h('button', { class: 'btn-g', onclick: function () { go('events'); } }, '← All events'), h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]),
+        h('section', { class: 'panel' }, form(S.event, e, { onChange: function (k) { if (k === 'title' && !e._slugLocked) e.slug = U.slugify(e.title); } })),
+        h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete this event?')) { list.splice(state.sub, 1); markDirty(); go('events'); } } }, 'Delete event')];
+    }
+    var t = today();
+    return [head('Events', 'Past events stay listed under "Past events" on the website.', [h('button', { class: 'btn-p', onclick: newEvent }, '+ New event')]),
+      h('div', { class: 'rows' }, list.map(function (e, i) {
+        var past = (e.endDate || e.date) && (e.endDate || e.date) < t;
+        if (!e.slug) e.slug = U.slugify(e.title);
+        return h('button', { class: 'rowitem', onclick: function () { e._slugLocked = true; go('events', i); } }, h('b', null, e.title), h('span', { class: 'muted' }, (e.date ? U.fmtDate(e.date, 'short') : 'Date TBA') + ' · ' + (e.chapter && e.chapter !== 'national' ? e.chapter.toUpperCase() : 'National')), past ? h('span', { class: 'pill' }, 'Past') : h('span', { class: 'pill pill--y' }, 'Upcoming'));
+      }))];
+  }
+
+  function newPost() {
+    var title = prompt('Title of the new post'); if (!title) return;
+    var slug = U.slugify(title); var n = 2; while (state.data.posts[slug]) slug = U.slugify(title) + '-' + n++;
+    state.data.posts[slug] = { title: title, date: today(), chapter: 'national', author: '', summary: '', cover: '', tags: [], body: '' };
+    markDirty(); go('blog', slug);
+  }
+  function blogView() {
+    var posts = state.data.posts;
+    if (state.sub && posts[state.sub]) {
+      var p = posts[state.sub];
+      return [head(p.title || 'Post', null, [h('button', { class: 'btn-g', onclick: function () { go('blog'); } }, '← All posts'), h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]),
+        h('section', { class: 'panel' }, form(S.post, p)),
+        h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete this post from the website?')) { delete posts[state.sub]; markDirty(); go('blog'); } } }, 'Delete post')];
+    }
+    var keys = Object.keys(posts).sort(function (a, b) { return String(posts[b].date).localeCompare(String(posts[a].date)); });
+    return [head('Blog', 'Campus posts appear on that chapter\'s page and help people searching for fellowships on that campus find you.', [h('button', { class: 'btn-p', onclick: newPost }, '+ New post')]),
+      h('div', { class: 'rows' }, keys.map(function (k) { var p = posts[k]; return h('button', { class: 'rowitem', onclick: function () { go('blog', k); } }, h('b', null, p.title), h('span', { class: 'muted' }, U.fmtDate(p.date, 'short') + ' · ' + (p.chapter && p.chapter !== 'national' ? p.chapter.toUpperCase() : 'National')), p.draft ? h('span', { class: 'pill' }, 'Draft') : p.date > today() ? h('span', { class: 'pill pill--y' }, 'Scheduled') : null); }))];
+  }
+
+  function chaptersView() {
+    var list = chapters();
+    if (state.sub && state.data.chapters[state.sub]) {
+      var c = state.data.chapters[state.sub];
+      return [head('GBMSF ' + c.shortName, 'Web address: /' + state.sub + '/', [h('button', { class: 'btn-g', onclick: function () { go('chapters'); } }, '← All chapters'), h('button', { class: 'btn-g', onclick: function () { preview('/' + state.sub + '/'); } }, 'Preview')]),
+        h('section', { class: 'panel' }, form(S.chapter, c)),
+        h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Remove GBMSF ' + c.shortName + ' from the website? Its page, services and executives will be deleted.')) { delete state.data.chapters[state.sub]; markDirty(); go('chapters'); } } }, 'Remove chapter')];
+    }
+    return [head('Chapters', 'Campus and cell fellowships. Each gets its own page, logo, map and executives.', [h('button', { class: 'btn-p', onclick: function () {
+      var short = prompt('Short name of the institution (e.g. UNILAG)'); if (!short) return;
+      var slug = U.slugify(short); if (state.data.chapters[slug]) { toast('That chapter already exists.', 'warn'); return; }
+      var cell = confirm('Is it a CELL fellowship?\n\nOK = Cell fellowship\nCancel = Campus fellowship');
+      state.data.chapters[slug] = { slug: slug, type: cell ? 'cell' : 'campus', shortName: short.toUpperCase(), name: '', label: short.toUpperCase() + (cell ? ' CELL' : ' CHAPTER'), city: '', state: '', alsoKnownAs: [], tagline: '', intro: '', about: '', heroPhoto: '', venue: { name: '', address: '', lat: '', lng: '', approximate: true }, meetings: [{ title: cell ? 'Cell Meeting' : 'Sunday Worship Service', day: cell ? '' : 'Sunday', time: '' }], contact: {}, break: { active: false }, services: [], executives: [{ session: (new Date().getFullYear() - 1) + '/' + new Date().getFullYear(), current: true, members: (cell ? ['Cell Leader', 'Secretary', 'Treasurer'] : ['President', 'Vice-President', 'General Secretary']).map(function (o) { return { office: o, name: '', photo: '' }; }) }], faqs: [] };
+      markDirty(); go('chapters', slug);
+    } }, '+ Add chapter')]),
+      h('div', { class: 'cards' }, list.map(function (c) { return h('button', { class: 'card card--btn', onclick: function () { go('chapters', c._slug); } }, h('div', { class: 'card__top', html: G.brand.chapterLockup(c.label || c.shortName, 'color') }), h('b', null, c.name || c.shortName), h('span', { class: 'muted' }, (c.type === 'cell' ? 'Cell' : 'Campus') + ' fellowship · /' + c._slug + '/')); }))];
+  }
+
+  function siteView() {
+    var sub = state.sub || 'settings';
+    return [head('Site & beliefs', null, [h('button', { class: 'btn-g', onclick: function () { preview(sub === 'settings' ? '/' : '/about/'); } }, 'Preview')]),
+      tabs([['settings', 'Site settings'], ['about', 'About & Articles of Faith']], sub, function (s) { go('site', s); }),
+      h('section', { class: 'panel' }, sub === 'settings' ? form(S.settings, state.data.settings) : form(S.about, state.data.about))];
+  }
+
+  function photosView() {
+    var rows = [];
+    var add = function (where, val, shot, goto) { rows.push({ where: where, val: val, shot: shot, goto: goto }); };
+    var st = state.data.settings;
+    add('Home page: main photo', st.homeHeroPhoto, 'home-hero', ['site', 'settings']);
+    add('Home page: vision photo', st.homeStoryPhoto, 'home-story', ['site', 'settings']);
+    (state.data.leadership.coordinators || []).forEach(function (p) { add('National Coordinator: ' + (p.name || '?'), p.photo, p.current ? 'coordinator' : 'past-coordinator', ['people', 'coordinators']); });
+    (state.data.leadership.national || []).filter(function (s) { return s.current; }).forEach(function (s) { (s.members || []).filter(function (m) { return m.name; }).forEach(function (m) { add('National ' + s.session + ': ' + m.office + ' (' + m.name + ')', m.photo, 'executive', ['people', 'national']); }); });
+    chapters().forEach(function (c) {
+      add(c.shortName + ': main photo', c.heroPhoto, 'chapter-hero', ['chapters', c._slug]);
+      add(c.shortName + ': venue entrance', c.venue && c.venue.photo, 'chapter-venue', ['chapters', c._slug]);
+      (c.executives || []).filter(function (s) { return s.current; }).forEach(function (s) { (s.members || []).filter(function (m) { return m.name; }).forEach(function (m) { add(c.shortName + ' ' + s.session + ': ' + m.office + ' (' + m.name + ')', m.photo, 'executive', ['people', c._slug]); }); });
+    });
+    var done = rows.filter(function (r) { return r.val; }).length;
+    return [head('Photo checklist', done + ' of ' + rows.length + ' photos added. Each slot says exactly what kind of picture works best there.'),
+      h('div', { class: 'rows' }, rows.map(function (r) { var S2 = G.model.SHOTS[r.shot] || {}; return h('button', { class: 'rowitem rowitem--photo', onclick: function () { go(r.goto[0], r.goto[1]); } }, h('span', { class: 'pill ' + (r.val ? 'pill--g' : 'pill--r') }, r.val ? '✓ Added' : 'Needed'), h('div', null, h('b', null, r.where), h('small', { class: 'muted block' }, S2.want), h('small', { class: 'muted block' }, 'Size: ' + S2.size))); }))];
+  }
+
+  function publishView() {
+    var list = changes();
+    var msg = h('input', { type: 'text', placeholder: 'What changed? e.g. "Added December services for LAUTECH"' });
+    var label = function (c) { var p = c.path.replace(/^content\//, ''); return { 'settings.json': 'Site settings', 'about.json': 'About & beliefs', 'leadership.json': 'Leaders & executives (national)', 'events.json': 'Events' }[p] || p.replace(/^chapters\/(.+)\.json$/, 'Chapter: $1').replace(/^posts\/(.+)\.md$/, 'Blog post: $1').replace(/^media\//, 'Photo: '); };
+    return [head('Publish', 'Everything below goes live together. The website rebuilds in about 2 minutes.'),
+      list.length ? h('section', { class: 'panel' }, h('ul', { class: 'changes' }, list.map(function (c) { return h('li', null, h('span', { class: 'pill ' + (c.kind === 'delete' ? 'pill--r' : c.kind === 'photo' ? 'pill--y' : '') }, { new: 'New', edit: 'Edited', delete: 'Removed', photo: 'Photo' }[c.kind]), ' ', label(c)); })),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Note (optional)'), msg),
+        h('div', { class: 'row' }, h('button', { class: 'btn-p', onclick: function () { publish(msg.value.trim() || 'Update website content (GBMSF Console)'); } }, 'Publish now'), h('button', { class: 'btn-g', onclick: function () { preview('/'); } }, 'Preview first'),
+          h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Throw away ALL unpublished changes?')) { state.data = parseAll(state.original); state.pending = {}; LS.del('draft'); render(); } } }, 'Discard all changes')))
+        : h('p', { class: 'muted' }, 'No unpublished changes.')];
+  }
+  function publishedView() {
+    var site = state.data.settings.siteUrl;
+    var inst = state.justInstalled; state.justInstalled = null;
+    return [head(inst ? 'Installed! 🔥' : 'Published! 🔥', inst ? '"' + (inst.title || 'Update') + '" (v' + inst.version + ') is now on GitHub. The website will rebuild in about 2 minutes.' : 'Your changes are saved on GitHub. The website will update in about 2 minutes.'),
+      h('section', { class: 'panel' }, h('div', { class: 'row' }, h('a', { class: 'btn-p', href: site, target: '_blank', rel: 'noopener' }, 'Open the website'), h('a', { class: 'btn-g', href: 'https://github.com/' + CFG.owner + '/' + CFG.repo + '/actions', target: '_blank', rel: 'noopener' }, 'Watch the build'), h('button', { class: 'btn-g', onclick: function () { go('home'); } }, 'Back to the console')),
+        h('p', { class: 'muted small' }, 'If the website hasn\'t changed after 5 minutes, open "Watch the build": a red ✕ means something needs fixing.'))];
+  }
+
+  function render() {
+    if (!state.data) return connectScreen();
+    if (!state.installed && state.view !== 'published') state.view = 'updates';
+    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, chapters: chaptersView, site: siteView, photos: photosView, publish: publishView, published: publishedView };
+    shell((views[state.view] || homeView)());
+    updateBadge();
+  }
+
+  window.addEventListener('beforeunload', function (e) { if (Object.keys(state.pending).length) { e.preventDefault(); e.returnValue = ''; } });
+
+  // Start
+  if (state.token) loadFromGitHub().catch(function (e) { connectScreen(e.status === 401 ? 'Your access key has expired or was removed. Create a new one and paste it below.' : 'Could not load from GitHub: ' + e.message); });
+  else connectScreen();
+})();

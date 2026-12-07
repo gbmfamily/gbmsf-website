@@ -1,4 +1,11 @@
 {
-  "version": "0.0.0",
-  "installed": []
+  "version": "1.0.0",
+  "installed": [
+    {
+      "version": "1.0.0",
+      "title": "GBMSF website, first install",
+      "installedAt": "2026-12-07T08:51:21.917Z",
+      "files": 47
+    }
+  ]
 }

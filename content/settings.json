@@ -1,0 +1,40 @@
+{
+  "siteName": "Grace Bible Mission Students' Fellowship",
+  "shortName": "GBMSF",
+  "siteUrl": "https://gbmsf.org",
+  "tagline": "Bringing many sons to glory",
+  "motto": "Jesus Army",
+  "description": "GBMSF is the students' fellowship of Grace Bible Mission: a Christ-centred family for university, polytechnic and college students in Nigeria, with campus fellowships at UNIILESHA, LAUTECH and UNIOSUN and cell fellowships at FUTA and OAU.",
+  "annualTheme": "",
+  "email": "",
+  "phone": "",
+  "whatsapp": "",
+  "social": {
+    "instagram": "",
+    "facebook": "",
+    "x": "",
+    "youtube": "",
+    "tiktok": ""
+  },
+  "parentLinks": [
+    {
+      "label": "Grace Bible Mission Youth Ministry",
+      "url": "https://youth.gbmfamily.org",
+      "note": ""
+    },
+    {
+      "label": "Grace Bible Mission",
+      "url": "https://gbmfamily.org",
+      "note": ""
+    }
+  ],
+  "headquarters": "No 1, Grace Bible Mission Street, Oke-Onitii Area, Osogbo, Osun State, Nigeria",
+  "homeHeroPhoto": "",
+  "homeStoryPhoto": "",
+  "defaultShareImage": "",
+  "github": {
+    "owner": "gbmfamily",
+    "repo": "gbmsf-website",
+    "branch": "main"
+  }
+}
