@@ -24,6 +24,168 @@
   ],
   "national": [
     {
+      "session": "2026/2027",
+      "current": false,
+      "startsOn": "",
+      "theme": "",
+      "groupPhoto": "",
+      "members": [
+        {
+          "group": "Cabinet",
+          "office": "President",
+          "name": "Amos Oyeyemi",
+          "photo": "",
+          "chapter": "lautech",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Administration & Records (General Secretary)",
+          "name": "Samuel Adunni",
+          "photo": "",
+          "chapter": "uniosun",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Spiritual Growth & Missions",
+          "name": "Samuel Owoyale",
+          "photo": "",
+          "chapter": "uniilesha",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Welfare & Community",
+          "name": "Precious Adegoke",
+          "photo": "",
+          "chapter": "oau",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Cabinet",
+          "office": "Vice President, Chapters & Growth",
+          "name": "Oreoluwa Otitoola",
+          "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
+          "chapter": "uniosun",
+          "course": "Nursing Science",
+          "level": "500L"
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Assistant General Secretary",
+          "name": "Alice Fasoro",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Financial Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Organizing Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Administration & Records",
+          "office": "Publicity Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Bible Study Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Prayer, Evangelism & Outreach Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Music Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Brothers' Coordinator",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Sisters' Coordinator",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Welfare Secretary",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Students/Teens Ex-Officio I",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Students/Teens Ex-Officio II",
+          "name": "",
+          "photo": "",
+          "chapter": "",
+          "course": "",
+          "level": ""
+        }
+      ]
+    },
+    {
       "session": "2025/2026",
       "current": true,
       "theme": "Shinning Light",
@@ -35,7 +197,9 @@
           "office": "President",
           "name": "Israel Oladejo",
           "photo": "media/2026/israel-oladejo-eepux.jpg",
-          "chapter": "oau"
+          "chapter": "oau",
+          "course": "Quantity Surveying",
+          "level": "500L"
         },
         {
           "group": "Cabinet",
@@ -49,14 +213,18 @@
           "office": "Vice President, Spiritual Growth & Missions",
           "name": "Abisola Adegboyega",
           "photo": "",
-          "chapter": "uniosun"
+          "chapter": "uniosun",
+          "course": "Nursing Science",
+          "level": "500L"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Welfare & Community",
           "name": "Oreoluwa Otitoola",
           "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
-          "chapter": ""
+          "chapter": "uniosun",
+          "course": "Nursing Science",
+          "level": "400L"
         },
         {
           "group": "Cabinet",
@@ -125,8 +293,10 @@
           "group": "Welfare & Community",
           "office": "Sisters' Coordinator",
           "name": "Oreoluwa Otitoola",
-          "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
-          "chapter": "uniosun"
+          "photo": "media/2026/oreoluwa-otitoola-t5zyo.jpg",
+          "chapter": "uniosun",
+          "course": "Nursing Science",
+          "level": "400L"
         },
         {
           "group": "Welfare & Community",
