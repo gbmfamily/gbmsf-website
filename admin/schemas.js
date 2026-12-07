@@ -20,9 +20,10 @@
       { k: 'current', t: 'bool', l: 'This is the current team', h: 'Tick to show this team as current right away. A team with a future "Takes office on" date stays hidden until then.' },
       { k: 'theme', t: 'text', l: 'Theme for the session (optional)' },
       { k: 'note', t: 'text', l: 'Short note (optional)' },
+      withChapter ? { k: 'teamMessage', t: 'textarea', l: 'A word from the team (Leadership page)', h: 'Two or three sentences from this National Executive Council, e.g. their commitment to serve. Shown at the top of the Leadership page beside the National President\'s photo, signed by the team.' } : null,
       { k: 'groupPhoto', t: 'image', l: 'Group photo (optional)', shot: 'exec-group', ratio: 1.6 },
       { k: 'members', t: 'list', l: 'Executives', item: 'office', fields: person(withGroup, withChapter), compact: true }
-    ];
+    ].filter(Boolean);
   };
 
   /* Long forms are split into tabs. Any field not listed falls into a last "More" tab. */

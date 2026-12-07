@@ -48,7 +48,7 @@
       items.map((it, i) => '<li>' + (i < items.length - 1 && it.path ? '<a href="' + ctx.url(it.path) + '">' + esc(it.name) + '</a>' : '<span aria-current="page">' + esc(it.name) + '</span>') + '</li>').join('') + '</ol></nav>';
   }
   function pageHero(ctx, o) {
-    return '<section class="hero hero--page' + (o.blue ? ' hero--blue' : '') + '"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div>' +
+    return '<section class="hero hero--page' + (o.blue ? ' hero--blue' : '') + (o.cls ? ' ' + o.cls : '') + '"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div>' +
       crumbs(ctx, o.crumbs) + (o.eyebrow ? '<div class="eyebrow">' + G.brand.flame(o.blue ? '#FFD35D' : '#F60700') + esc(o.eyebrow) + '</div>' : '') +
       '<h1>' + o.title + '</h1>' + (o.lead ? '<p class="lead">' + o.lead + '</p>' : '') + (o.actions || '') + '</div>' + (o.aside || '') + '</div><div class="hero__flames" style="background-image:var(--flames-white)"></div></section>';
   }

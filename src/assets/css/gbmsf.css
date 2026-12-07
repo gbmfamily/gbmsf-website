@@ -248,7 +248,8 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .session-group h3 { display: flex; align-items: center; gap: .6rem; }
 
 /* ---------- People ---------- */
-.people { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.people { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6rem 1.2rem; }
+.people > * { flex: 0 1 220px; min-width: 0; }
 .person { text-align: left; }
 .person__photo { aspect-ratio: 4 / 5; border-radius: var(--radius-lg); overflow: hidden; background: var(--gb-mist); position: relative; }
 .person__photo img, .person__photo .ph { width: 100%; height: 100%; object-fit: cover; }
@@ -584,3 +585,29 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .role--patron { border-top-color: var(--gb-yellow); }
 .role--patron .role__tag { color: #B07A00; }
 .org__node--patron { background: #fff; color: var(--gb-navy); border: 2px solid var(--gb-yellow); }
+
+/* Centring: short rows and lone cards sit in the middle on desktop */
+.section-head--center { flex-direction: column; align-items: center; text-align: center; }
+.section-head--center .eyebrow { justify-content: center; }
+.section-head--center .lead { margin-inline: auto; }
+.grid-3:has(> :only-child), .grid-3:has(> :nth-child(2):last-child) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 380px)); justify-content: center; }
+@media (min-width: 900px) { .grid-c { display: flex; flex-wrap: wrap; justify-content: center; } .grid-c > * { flex: 0 1 calc((100% - 2 * var(--sp-5)) / 3); } }
+.advisers { text-align: center; }
+.advisers .eyebrow { justify-content: center; }
+.advisers .muted { margin-inline: auto; }
+.group-title { justify-content: center; text-align: center; }
+.group-title::before { content: ''; flex: 1; height: 2px; background: var(--gb-line); }
+
+/* Leadership hero: the National President beside a word from the team */
+@media (min-width: 960px) { .hero--split .hero__inner { grid-template-columns: 1.1fr .9fr; } }
+.leader-visual { max-width: 420px; }
+.leader-tag { position: absolute; left: 50%; bottom: -1.2rem; transform: translateX(-50%); z-index: 3; background: #fff; color: var(--gb-navy); border-radius: 18px; padding: .7rem 1.3rem; text-align: center; box-shadow: var(--shadow-lg); white-space: nowrap; border-bottom: 4px solid var(--gb-red); }
+.leader-tag b { display: block; font-family: var(--font-display); font-weight: 900; font-size: 1.2rem; line-height: 1.2; }
+.leader-tag span { display: block; font-size: .85rem; font-weight: 700; color: var(--gb-red); }
+.team-word { margin: 1.4rem 0 0; padding: 0 0 0 1.2rem; border-left: 4px solid var(--gb-yellow); max-width: 46ch; }
+.team-word p { color: #fff; font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.6; margin: 0 0 .6rem; }
+.team-word cite { font-style: normal; font-weight: 700; color: var(--gb-yellow); font-size: .92rem; }
+@media (max-width: 959px) { .leader-visual { margin: 1rem auto 1.5rem; max-width: 320px; } }
+.sessions-title { margin-top: 4rem; font-size: 1.5rem; text-align: center; }
+.sessions-title + .session-links { justify-content: center; }
+@media (max-width: 560px) { .people { gap: 1.4rem .8rem; } .people > * { flex-basis: calc(50% - .4rem); } .people .person__name { font-size: 1rem; } }
