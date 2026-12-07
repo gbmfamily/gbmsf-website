@@ -107,6 +107,7 @@ details.panel[open] > summary::before { content: '▾'; }
 .field--bool > span { display: grid; gap: .2rem; }
 .group { border: 0; padding: 1rem; border-radius: 16px; background: #F6F6FC; margin: 0; }
 .group legend { font-family: var(--font-display); font-weight: 800; color: var(--gb-navy); padding: 0 .3rem; float: left; width: 100%; margin-bottom: .6rem; }
+.group > legend ~ * { clear: both; }
 .list { display: grid; gap: .5rem; }
 .list__item { border: 1px solid #E1E1EF; border-radius: 14px; background: #fff; }
 .list__item > summary { cursor: pointer; padding: .6rem .8rem; display: flex; align-items: center; gap: .7rem; list-style: none; }

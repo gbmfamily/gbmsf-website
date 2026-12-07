@@ -1,5 +1,5 @@
 {
-  "version": "1.12.0",
+  "version": "1.12.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -120,6 +120,12 @@
       "title": "Ready for many chapters",
       "installedAt": "2026-12-07T16:25:24.513Z",
       "files": 7
+    },
+    {
+      "version": "1.12.1",
+      "title": "Console form layout fix",
+      "installedAt": "2026-12-07T17:30:10.877Z",
+      "files": 1
     }
   ]
 }
