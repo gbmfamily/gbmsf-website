@@ -214,7 +214,7 @@
     const p = o.p, isC = o.kind === 'coordinator', F = G.brand.flame();
     const name = isC ? (p && p.name ? coordName(p) : 'Name coming soon') : (p && p.name ? p.name : 'Name coming soon');
     const text = isC ? ((p && p.bio) || o.m.coordinatorIntro || 'A pastor of Grace Bible Mission who provides spiritual oversight for GBMSF.') :
-      'A student elected for the ' + esc((p && p.session) || 'current') + ' academic session. The National President leads the National Executive Council and the day-to-day running of GBMSF across every chapter.';
+      'A student serving the Lord and the fellowship for the ' + esc((p && p.session) || 'current') + ' academic session. The National President leads the National Executive Council and the day-to-day running of GBMSF across every chapter.';
     return '<article class="role role--' + o.kind + '"><div class="person__photo">' + leaderPhoto(ctx, p, isC ? 'coordinator' : 'president', isC ? 'navy' : 'fire') + '</div><div class="role__body">' +
       '<span class="role__tag">' + F + (isC ? 'Spiritual oversight' : 'Day-to-day leadership') + '</span>' +
       '<p class="role__office">' + (isC ? 'National Coordinator' + (p && p.from ? ' · since ' + esc(p.from) : '') : 'National President' + (p && p.session ? ' · ' + esc(p.session) : '')) + '</p>' +

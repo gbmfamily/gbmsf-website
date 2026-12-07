@@ -1,5 +1,5 @@
 {
-  "version": "1.12.2",
+  "version": "1.12.3",
   "installed": [
     {
       "version": "1.0.0",
@@ -132,6 +132,12 @@
       "title": "Full university name on cards",
       "installedAt": "2026-12-07T17:47:25.033Z",
       "files": 2
+    },
+    {
+      "version": "1.12.3",
+      "title": "President card wording",
+      "installedAt": "2026-12-07T17:55:46.366Z",
+      "files": 1
     }
   ]
 }
