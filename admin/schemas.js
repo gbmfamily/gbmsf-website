@@ -110,6 +110,9 @@
     ],
     execSession: session(false, false),
     nationalSession: session(true, true),
+    grandPatron: [
+      { k: 'title', t: 'text', l: 'Title', ph: 'Pastor', half: true }, { k: 'name', t: 'text', l: 'Name', half: true },
+      { k: 'photo', t: 'image', l: 'Photo (optional)', shot: 'patron', ratio: 0.8 }],
     coordinator: [
       { k: 'title', t: 'text', l: 'Title', ph: 'Pastor', half: true }, { k: 'name', t: 'text', l: 'Name', ph: 'Dr. Kehinde Oketola', half: true },
       { k: 'current', t: 'bool', l: 'Current National Coordinator', h: 'Tick this for a new coordinator: the previous one moves to "Previous National Coordinators" automatically.' },

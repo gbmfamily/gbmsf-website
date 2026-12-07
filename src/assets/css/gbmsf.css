@@ -577,3 +577,16 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .advisers > h3 { font-size: clamp(1.4rem, 2.4vw, 1.8rem); margin: .3rem 0 .6rem; }
 .people--advisers { margin-top: 1.6rem; }
 .person--adviser .person__role { color: var(--gb-navy); }
+
+/* National Grand Patron band (Leadership page) */
+.patron-band { display: flex; align-items: center; gap: 1.1rem; margin: 0 auto 2.2rem; padding: .9rem 1.6rem .9rem .9rem; border-radius: 999px; background: #fff; border: 2px solid var(--gb-yellow); box-shadow: 0 10px 30px rgba(27, 20, 100, .08); width: fit-content; max-width: 100%; color: var(--gb-navy); }
+.patron-band__photo { flex: 0 0 auto; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: var(--gb-navy); display: grid; place-items: center; }
+.patron-band__photo img, .patron-band__photo .ph { width: 100%; height: 100%; object-fit: cover; }
+.patron-band__photo .oversight__ini { color: #fff; font-family: var(--font-display); font-weight: 900; font-size: 1.4rem; }
+.patron-band__text { display: grid; gap: .1rem; }
+.patron-band__text small { display: inline-flex; align-items: center; gap: .35em; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gb-red); }
+.patron-band__text small svg { height: 1.1em; width: auto; }
+.patron-band__text b { font-family: var(--font-display); font-weight: 900; font-size: 1.25rem; line-height: 1.2; }
+.patron-band__text span { font-size: .88rem; font-weight: 600; opacity: .75; }
+.org__node--patron { background: #fff; color: var(--gb-navy); border: 2px solid var(--gb-yellow); }
+@media (max-width: 640px) { .patron-band { border-radius: 24px; padding: .9rem 1rem; } .patron-band__photo { width: 60px; height: 60px; } }

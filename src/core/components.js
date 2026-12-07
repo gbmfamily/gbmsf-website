@@ -222,6 +222,13 @@
       (coord ? '<a class="oversight" href="' + ctx.url('/leadership/') + '"><span class="oversight__photo">' + (coord.photo ? img(ctx, coord.photo, coord.name, 'coordinator') : '<span class="oversight__ini">' + esc(U.initials(coord.name) || '★') + '</span>') + '</span><span><small>Under the spiritual oversight of</small><b>' + esc(coordName(coord)) + '</b><small>National Coordinator</small></span></a>' : '') +
       '<a class="link-arrow" href="' + ctx.url('/leadership/') + '">Meet our leaders</a></div></div></div></section>';
   }
+  /* National Grand Patron: the General Overseer of Grace Bible Mission. Shown only once a name is entered. */
+  function grandPatron(ctx, g) {
+    if (!g || !g.name) return '';
+    const name = (g.title ? g.title + ' ' : '') + g.name;
+    return '<div class="patron-band"><span class="patron-band__photo">' + (g.photo ? img(ctx, g.photo, name, 'patron') : '<span class="oversight__ini">' + esc(U.initials(g.name) || '★') + '</span>') + '</span>' +
+      '<span class="patron-band__text"><small>' + G.brand.flame() + 'National Grand Patron</small><b>' + esc(name) + '</b><span>General Overseer, Grace Bible Mission</span></span></div>';
+  }
   function roleCard(ctx, o) {
     const p = o.p, isC = o.kind === 'coordinator', F = G.brand.flame();
     const name = isC ? (p && p.name ? coordName(p) : 'Name coming soon') : (p && p.name ? p.name : 'Name coming soon');
@@ -234,5 +241,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { advisers, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

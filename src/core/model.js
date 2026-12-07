@@ -10,6 +10,7 @@
     'chapter-hero': { size: '1600 × 1580 px (square-ish, shield crop)', want: 'This chapter in action: a lively Sunday service or fellowship moment on this campus. Several people, real energy, faces visible.' },
     'chapter-venue': { size: '1200 × 900 px (landscape)', want: 'The meeting venue from the outside, with the entrance clearly visible, so a first-timer can recognise it. Daylight, include any signboard.' },
     'coordinator': { size: '1200 × 1500 px (portrait 4:5)', want: 'Portrait of the National Coordinator, chest up, looking at the camera, warm smile, plain or softly blurred background. Formal or smart-casual.' },
+    'patron': { size: '1200 × 1500 px (portrait 4:5)', want: 'Portrait of the General Overseer, chest up, looking at the camera, plain or softly blurred background.' },
     'president': { size: '1200 × 1500 px (portrait 4:5)', want: 'Portrait of the National President, chest up, looking at the camera, confident smile. A GBMSF shirt or smart outfit, plain or softly blurred background (same style as the coordinator photo).' },
     'past-coordinator': { size: '1000 × 1000 px (square)', want: 'Portrait of the former National Coordinator, chest up, facing the camera. An older photo from their years of service is fine.' },
     'executive': { size: '1000 × 1250 px (portrait 4:5)', want: 'Head-and-shoulders portrait of this executive, facing the camera and smiling. Use the same plain background (white, navy or blue wall) for the whole team so the grid looks uniform.' },
@@ -184,7 +185,7 @@
     }).sort((a, b) => { const ia = CAT_ORDER.indexOf(a.category), ib = CAT_ORDER.indexOf(b.category); return a.category === b.category ? String(a.order || 999).localeCompare(String(b.order || 999), undefined, { numeric: true }) || a.title.localeCompare(b.title) : (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.category.localeCompare(b.category); });
     const resourceCategories = U.uniqueBy(resources.map((r) => r.category), (x) => x);
 
-    return { settings, about, chapters, chapterBySlug, universities, unis, resources, resourceCategories, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { settings, about, chapters, chapterBySlug, universities, unis, resources, resourceCategories, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
   G.model = { prepare, campusInfo, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };

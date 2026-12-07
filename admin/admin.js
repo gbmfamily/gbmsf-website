@@ -817,11 +817,13 @@
 
   function peopleView() {
     var sub = state.sub || 'national';
-    var items = [['national', 'National executives'], ['coordinators', 'National Coordinators']].concat(chapters().map(function (c) { return [c._slug, c.shortName + (c.campus ? ' ' + c.campus : '')]; }));
+    var items = [['national', 'National executives'], ['coordinators', 'Grand Patron & Coordinators']].concat(chapters().map(function (c) { return [c._slug, c.shortName + (c.campus ? ' ' + c.campus : '')]; }));
     var L = state.data.leadership; L.national = L.national || []; L.coordinators = L.coordinators || [];
     var body;
     if (sub === 'coordinators') {
       body = [h('p', { class: 'muted' }, 'To add a new National Coordinator: add them, tick "Current", and enter the year the previous coordinator finished. The previous coordinator moves to "Previous National Coordinators" automatically.'),
+        h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'National Grand Patron'), h('p', { class: 'muted' }, 'The General Overseer of Grace Bible Mission. Shown at the top of the Leadership page and the structure chart on the About page once a name is entered.'),
+          form(S.grandPatron, (L.grandPatron = L.grandPatron || { title: '', name: '', photo: '' }))),
         h('section', { class: 'panel' }, field({ k: 'coordinatorIntro', t: 'textarea', l: 'About the office of National Coordinator' }, L)),
         L.coordinators.map(function (p, i) {
           return h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, (p.title ? p.title + ' ' : '') + (p.name || 'New coordinator'), p.current ? h('span', { class: 'pill pill--r' }, 'Current') : h('span', { class: 'pill' }, 'Previous')),

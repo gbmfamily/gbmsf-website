@@ -1,5 +1,5 @@
 {
-  "version": "1.13.1",
+  "version": "1.14.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -150,6 +150,12 @@
       "title": "Advisers note wording",
       "installedAt": "2026-12-07T18:18:32.254Z",
       "files": 1
+    },
+    {
+      "version": "1.14.0",
+      "title": "National Grand Patron",
+      "installedAt": "2026-12-07T18:26:51.573Z",
+      "files": 7
     }
   ]
 }
