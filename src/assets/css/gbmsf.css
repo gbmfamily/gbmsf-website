@@ -571,3 +571,9 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .chapter-search svg { position: absolute; left: 1.1rem; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: var(--gb-navy); opacity: .6; pointer-events: none; }
 .chapter-search input { width: 100%; padding: 1rem 1.2rem 1rem 3rem; border-radius: var(--radius-pill); border: 2px solid var(--gb-line); font: inherit; font-weight: 600; color: var(--gb-navy); background: #fff; }
 .chapter-search input:focus { outline: none; border-color: var(--gb-blue); box-shadow: 0 0 0 4px rgba(0, 100, 255, .15); }
+
+/* Chapter patrons and staff advisers */
+.advisers { margin-top: 3.5rem; padding-top: 2.5rem; border-top: 2px dashed var(--gb-line); }
+.advisers > h3 { font-size: clamp(1.4rem, 2.4vw, 1.8rem); margin: .3rem 0 .6rem; }
+.people--advisers { margin-top: 1.6rem; }
+.person--adviser .person__role { color: var(--gb-navy); }

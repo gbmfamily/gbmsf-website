@@ -89,6 +89,11 @@
         { k: 'photo', t: 'image', l: 'Photo of the venue entrance', shot: 'chapter-venue', ratio: 1.33 }] },
       { k: 'meetings', t: 'list', l: 'Weekly meetings', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Meeting' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Time', half: true }] },
       { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }] },
+      { k: 'advisers', t: 'list', l: 'Patrons & staff advisers', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session: update them only when they change.', fields: [
+        { k: 'name', t: 'text', l: 'Name with title', ph: 'e.g. Dr. Funmi Adeyemi or Pastor John Ojo', half: true },
+        { k: 'role', t: 'select', l: 'Role', half: true, options: [['patron', 'Patron'], ['grand', 'Grand Patron (GBM pastor in the town)'], ['staff', 'Staff Adviser']] },
+        { k: 'detail', t: 'text', l: 'Where they serve (optional)', ph: 'e.g. Department of Nursing Science, or Pastor, GBM Osogbo' },
+        { k: 'photo', t: 'image', l: 'Photo (optional)', shot: 'executive', ratio: 0.8 }] },
       { k: 'faqs', t: 'list', l: 'Extra questions & answers (optional)', item: 'q', fields: [{ k: 'q', t: 'text', l: 'Question' }, { k: 'a', t: 'textarea', l: 'Answer' }] }
     ],
     service: [

@@ -69,6 +69,18 @@
     return (line1 ? '<p class="person__extra">' + line1 + '</p>' : '') +
       (where ? '<p class="person__extra person__uni">' + esc(where) + '</p>' : '');
   }
+  /* Chapter patrons and staff advisers: they serve across sessions, so they sit beside the team, not in it. */
+  const ADV = { grand: 'Grand Patron', patron: 'Patron', staff: 'Staff Adviser' };
+  function advisers(ctx, c) {
+    const list = (c.advisers || []).filter((a) => a && a.name);
+    if (!list.length) return '';
+    const order = { grand: 0, patron: 1, staff: 2 };
+    const card = (a) => '<article class="person person--adviser"><div class="person__photo">' + (a.photo ? img(ctx, a.photo, a.name, 'executive') : ph(ctx, 'executive', { initials: U.initials(a.name.replace(/^(dr|prof|pastor|mr|mrs|miss|engr|rev|deacon|deaconess)\.?\s+/i, '')) || '★', compact: true, variant: 'yellow', alt: a.name })) + '</div>' +
+      '<h3 class="person__name">' + esc(a.name) + '</h3><p class="person__role">' + esc(ADV[a.role] || 'Patron') + '</p>' + (a.detail ? '<p class="person__extra">' + esc(a.detail) + '</p>' : '') + '</article>';
+    return '<div class="advisers"><div class="eyebrow">' + G.brand.flame() + 'Patrons &amp; staff advisers</div><h3>Standing with us</h3>' +
+      '<p class="muted" style="max-width:68ch">Our patrons are committed members of Grace Bible Mission who counsel the fellowship and support it in prayer and in practical ways; the pastor of Grace Bible Mission in the town is our Grand Patron. Our staff advisers are Christian members of staff of the university who guide the chapter on campus.</p>' +
+      '<div class="people people--advisers">' + list.slice().sort((x, y) => (order[x.role] ?? 1) - (order[y.role] ?? 1)).map(card).join('') + '</div></div>';
+  }
   function peopleGrouped(ctx, session, o) {
     const people = session.people || [];
     if (!people.length) return '<div class="empty">The ' + esc(session.session) + ' team will be published here soon.</div>';
@@ -222,5 +234,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { advisers, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

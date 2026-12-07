@@ -1,5 +1,5 @@
 {
-  "version": "1.12.3",
+  "version": "1.13.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -138,6 +138,12 @@
       "title": "President card wording",
       "installedAt": "2026-12-07T17:55:46.366Z",
       "files": 1
+    },
+    {
+      "version": "1.13.0",
+      "title": "Patrons and staff advisers",
+      "installedAt": "2026-12-07T18:16:47.449Z",
+      "files": 5
     }
   ]
 }
