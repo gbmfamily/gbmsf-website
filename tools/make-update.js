@@ -48,7 +48,7 @@ if (full) {
     const [st, p] = line.split('\t');
     if (skip(p)) return;
     if (st === 'D') { del.push(p); return; }
-    let base; try { base = git('rev-parse', since + ':' + p).trim(); } catch (e) { base = undefined; }
+    let base; try { base = execFileSync('git', ['rev-parse', since + ':' + p], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (e) { base = undefined; }
     files[p] = entry(p, base);
   });
 }

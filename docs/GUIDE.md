@@ -59,6 +59,7 @@ You need: the `gbmfamily` GitHub sign-in, the install file `gbmsf-website-instal
    - remove any "parking" or default A/CNAME records the registrar added.
    Then in the repository **Settings → Pages → Custom domain** enter `gbmsf.org`, save, and tick **Enforce HTTPS** once it becomes available (DNS can take from a few minutes to 24 hours).
    *Recommended:* in the account/organisation **Settings → Pages**, add and verify `gbmsf.org` so nobody else can claim it on GitHub.
+   **Email:** to set up @gbmsf.org mailboxes (and, recommended, move the DNS to Cloudflare first), follow `docs/EMAIL.md`.
 6. **From now on** use `Open GBMSF Console`, or `https://gbmsf.org/admin/` from any device.
 7. **Search engines:** add the site to Google Search Console and Bing Webmaster Tools, and submit `https://gbmsf.org/sitemap.xml`.
 
