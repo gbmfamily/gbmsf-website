@@ -1,5 +1,5 @@
 {
-  "version": "1.19.0",
+  "version": "1.20.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -209,6 +209,12 @@
       "version": "1.19.0",
       "title": "Add to calendar",
       "installedAt": "2026-12-07T21:54:02.896Z",
+      "files": 3
+    },
+    {
+      "version": "1.20.0",
+      "title": "Calendars people can follow",
+      "installedAt": "2026-12-07T22:36:06.589Z",
       "files": 3
     }
   ]

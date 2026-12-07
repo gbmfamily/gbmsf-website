@@ -200,7 +200,7 @@
       '<div class="hero__visual"><div class="shield-frame">' + X.img(ctx, c.heroPhoto, c.title + ' fellowship', 'chapter-hero', { eager: true, variant: c.type === 'campus' ? 'navy' : '' }) + '</div><span class="sticker sticker--a' + (c.type === 'campus' ? ' sticker--yellow' : '') + '">' + esc(c.shortName) + '</span></div></div><div class="hero__flames" style="background-image:var(--flames-white)"></div></section>' +
 
       '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div class="eyebrow">' + B.flame() + 'Welcome</div><h2>' + (c.type === 'campus' ? 'Your church home at ' + esc(c.shortName) : 'Your GBMSF family at ' + esc(c.shortName)) + '</h2><p class="lead">' + esc(c.intro) + '</p>' + (c.about ? '<div class="prose">' + ctx.md(c.about) + '</div>' : '') +
-      (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => '<div class="weekly__row"><span>' + esc(x.title) + '</span><span>' + esc((x.day ? x.day + 's' : 'Day TBC') + (x.time ? ' · ' + U.fmtTime(x.time) : ' · time TBC')) + '</span></div>').join('') + '</div>' + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Add these to your calendar') : '') : '') + '</div>' +
+      (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => '<div class="weekly__row"><span>' + esc(x.title) + '</span><span>' + esc((x.day ? x.day + 's' : 'Day TBC') + (x.time ? ' · ' + U.fmtTime(x.time) : ' · time TBC')) + '</span></div>').join('') + '</div>' : '') + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Follow ' + esc(c.shortName) + ' on your calendar') : '') + '</div>' +
       '<div><div class="eyebrow">' + B.flame() + (c.type === 'campus' ? 'This Sunday' : 'What\'s next') + '</div>' + scheduleBlock + '</div></div></div></section>' +
 
       '<section class="section section--mist" id="visit"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Plan your visit</div><h2>Where to find us</h2></div></div><div class="split" style="align-items:start"><div>' + X.mapEmbed(ctx, c) +
@@ -340,18 +340,19 @@
   function eventsPage(ctx) {
     const m = ctx.m;
     const body = X.pageHero(ctx, { crumbs: [{ name: 'Events', path: '/events/' }], eyebrow: 'Events', title: 'What\'s <span class="hl">coming up</span>', lead: 'National programmes, conventions, retreats and chapter events. Register early!' }) +
-      '<section class="section is-past-hidden"><div class="container"><h2>Upcoming</h2>' + (m.upcomingEvents.length ? '<div class="grid grid-3" data-events>' + m.upcomingEvents.map((e) => X.eventCard(ctx, e)).join('') + '</div>' : '<div class="empty">No upcoming events right now. Check back soon!</div>') +
+      '<section class="section is-past-hidden"><div class="container"><div class="events-head"><h2>Upcoming</h2>' + calLink(ctx, '/events/calendar.ics', 'feed', '', 'Follow national events on your calendar') + '</div>' + (m.upcomingEvents.length ? '<div class="grid grid-3" data-events>' + m.upcomingEvents.map((e) => X.eventCard(ctx, e)).join('') + '</div>' : '<div class="empty">No upcoming events right now. Check back soon!</div>') +
       (m.pastEvents.length ? '<h2 style="margin-top:4rem">Past events</h2><div class="grid grid-3">' + m.pastEvents.map((e) => X.eventCard(ctx, Object.assign({}, e, { isPast: false }))).join('') + '</div>' : '') + '</div></section>';
     return { path: '/events/', title: 'Events: conventions, retreats & programmes', description: 'Upcoming GBMSF national and chapter events: the Annual Students\' Convention, retreats, outreaches and more, with registration links.', body, nav: 'events', crumbs: [{ name: 'Events', path: '/events/' }] };
   }
   function eventPage(ctx, e) {
     const crumbs = [{ name: 'Events', path: '/events/' }, { name: e.title, path: e.path }];
     const when = e.tba ? 'Date to be announced' : U.fmtDate(e.date, 'long') + (e.endDate && e.endDate !== e.date ? ' to ' + U.fmtDate(e.endDate, 'long') : '');
+    const join = e.onlineLink && /^https?:\/\//.test(e.onlineLink) && !e.isPast ? '<a class="btn btn--ghost" href="' + esc(e.onlineLink) + '" target="_blank" rel="noopener">' + I.link + 'Join online</a>' : '';
     const reg = e.registrationUrl && !e.isPast ? '<a class="btn btn--lg" href="' + esc(e.registrationUrl) + '" target="_blank" rel="noopener" data-reg data-deadline="' + esc(e.registrationDeadline || '') + '">' + I.ticket + 'Register now</a>' : '';
     const body = X.pageHero(ctx, { crumbs, eyebrow: (e.chapterObj ? e.chapterObj.title : 'National event') + (e.isPast ? ' · Past event' : ''), title: esc(e.title), lead: esc(e.summary), actions: '<div class="pagehead-actions">' + reg + '</div>' }) +
       '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div style="border-radius:28px;overflow:hidden;aspect-ratio:16/10;margin-bottom:2rem">' + X.img(ctx, e.poster, e.title + ' flyer', 'event', { variant: 'fire' }) + '</div><div class="prose">' + ctx.md(e.body) + '</div></div>' +
       '<aside class="stack"><div class="event-facts"><div>' + I.calendar + '<span>' + esc(when) + '</span></div>' + (e.time ? '<div>' + I.clock + '<span>' + esc(U.fmtTime(e.time)) + '</span></div>' : '') + '<div>' + I.pin + '<span>' + esc([e.venue, e.address].filter(Boolean).join(', ') || 'Venue to be announced') + '</span></div>' + (e.fee ? '<div>' + I.ticket + '<span>' + esc(e.fee) + '</span></div>' : '') + (e.registrationDeadline ? '<div>' + I.clock + '<span>Register by ' + esc(U.fmtDate(e.registrationDeadline, 'long')) + '</span></div>' : '') + (e.contact ? '<div>' + I.phone + '<span>' + esc(e.contact) + '</span></div>' : '') + '</div>' + reg +
-      (e.isPast || !eventCal(ctx, e) ? '' : calLink(ctx, e.path + 'event.ics', 'event', eventCal(ctx, e).gcal, 'Add to calendar')) + '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(e.title + ' ' + ctx.abs(e.path)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(e.path)) + '">Copy link</button></div></aside></div></div></section>';
+      '<div class="event-actions">' + join + (e.isPast || !eventCal(ctx, e) ? '' : calLink(ctx, e.path + 'event.ics', 'event', eventCal(ctx, e).gcal, 'Add to calendar')) + '</div>' + '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(e.title + ' ' + ctx.abs(e.path)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(e.path)) + '">Copy link</button></div></aside></div></div></section>';
     const ld = e.date ? [{ '@context': 'https://schema.org', '@type': 'Event', name: e.title, description: e.summary, startDate: U.isoLagos(e.date, e.time), endDate: e.endDate ? U.isoLagos(e.endDate, '') : undefined, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: e.venue || 'To be announced', address: e.address || e.venue || 'Nigeria' }, image: e.poster ? ctx.abs('/' + e.poster) : ctx.abs('/assets/og/default.png'), organizer: { '@id': e.chapterObj ? ctx.abs(e.chapterObj.path) + '#chapter' : ORG_ID(ctx) }, offers: e.registrationUrl ? { '@type': 'Offer', url: e.registrationUrl, availability: 'https://schema.org/InStock', price: /free/i.test(e.fee || 'free') ? '0' : undefined, priceCurrency: 'NGN', validThrough: e.registrationDeadline || undefined } : undefined, url: ctx.abs(e.path) }] : [];
     return { path: e.path, title: e.title, description: e.summary + (e.date ? ' ' + when + '.' : ''), body, nav: 'events', crumbs, jsonld: ld, image: e.poster || '', ogKey: 'event-' + e.slug };
   }
@@ -649,19 +650,43 @@
     return { span, file, firstOn, DAY, RR };
   })();
   const host = (ctx) => { try { return new URL(ctx.m.settings.siteUrl).hostname; } catch (e) { return 'gbmsf.org'; } };
-  function eventCal(ctx, e) {
+  const mapsQ = (q) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+  const isNational = (e) => !e.chapter || e.chapter === 'national';
+  /* One calendar entry for an event: venue as the location, map + online link in the notes. */
+  function eventEntry(ctx, e) {
     if (!e.date) return null;
     const when = CAL.span(e.date, e.endDate, e.time, 3);
-    const location = [e.venue, e.address].filter((x) => x && !/to be announced/i.test(x)).join(', ');
-    const ev = { uid: 'event-' + e.slug + '@' + host(ctx), when, title: e.title, location, description: [e.summary, ctx.abs(e.path)].filter(Boolean).join('\n\n'), url: ctx.abs(e.path) };
-    const gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + when.g + '&details=' + encodeURIComponent(ev.description) + (location ? '&location=' + encodeURIComponent(location) : '');
+    const place = [e.venue, e.address].filter((x) => x && !/to be announced/i.test(x)).join(', ');
+    const online = e.onlineLink && /^https?:\/\//.test(e.onlineLink) ? e.onlineLink : '';
+    const physical = place && !/^online$/i.test(String(e.venue || '').trim());
+    const location = physical ? place : (online || place);
+    const who = e.chapterObj ? e.chapterObj.title : 'GBMSF National';
+    const description = [e.summary, online ? 'Join online: ' + online : '', physical ? 'Map: ' + mapsQ(place) : '', 'Details: ' + ctx.abs(e.path), '(' + who + ')'].filter(Boolean).join('\n\n');
+    return { uid: 'event-' + e.slug + '@' + host(ctx), when, title: e.title, location, description, url: online || ctx.abs(e.path) };
+  }
+  function eventCal(ctx, e) {
+    const ev = eventEntry(ctx, e); if (!ev) return null;
+    const gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + ev.when.g + '&details=' + encodeURIComponent(ev.description) + (ev.location ? '&location=' + encodeURIComponent(ev.location) : '');
     return { path: e.path + 'event.ics', ics: CAL.file(e.title, [ev]), gcal };
   }
+  /* National calendar: national events only. Anyone can follow it. */
+  function nationalCal(ctx) {
+    const evs = ctx.m.events.filter(isNational).map((e) => eventEntry(ctx, e)).filter(Boolean);
+    return { path: '/events/calendar.ics', ics: CAL.file('GBMSF National', evs), count: evs.length };
+  }
+  /* Chapter calendar: weekly meetings + this chapter's events + national events, so one follow covers everything. */
   function chapterCal(ctx, c) {
-    const list = (c.meetings || []).filter((x) => x.title && x.day in CAL.DAY);
-    if (!list.length) return null;
-    const location = [c.venue && c.venue.name && !/to be confirmed/i.test(c.venue.name) ? c.venue.name : '', c.venue && c.venue.address].filter(Boolean).join(', ');
-    const evs = list.map((x, i) => ({ uid: 'meeting-' + c.slug + '-' + i + '@' + host(ctx), when: CAL.span(CAL.firstOn(ctx.m.today, x.day), '', x.time, 2), rrule: 'FREQ=WEEKLY;BYDAY=' + CAL.RR[CAL.DAY[x.day]], title: 'GBMSF ' + c.shortName + ': ' + x.title, location, description: 'Weekly meeting of ' + c.title + '. Check the website for breaks and changes: ' + ctx.abs(c.path), url: ctx.abs(c.path) }));
+    const v = c.venue || {};
+    const place = [v.name && !/to be confirmed/i.test(v.name) ? v.name : '', v.address].filter(Boolean).join(', ');
+    const map = v.mapLink || (typeof v.lat === 'number' && typeof v.lng === 'number' && !v.approximate ? mapsQ(v.lat + ',' + v.lng) : (place ? mapsQ(place) : ''));
+    const meetings = (c.meetings || []).filter((x) => x.title && x.day in CAL.DAY).map((x, i) => {
+      const online = x.link && /^https?:\/\//.test(x.link) ? x.link : '';
+      return { uid: 'meeting-' + c.slug + '-' + i + '@' + host(ctx), when: CAL.span(CAL.firstOn(ctx.m.today, x.day), '', x.time, 2), rrule: 'FREQ=WEEKLY;BYDAY=' + CAL.RR[CAL.DAY[x.day]], title: 'GBMSF ' + c.shortName + ': ' + x.title, location: place || online,
+        description: [online ? 'Join online: ' + online : '', map ? 'Map: ' + map : '', 'Breaks and changes: ' + ctx.abs(c.path)].filter(Boolean).join('\n\n'), url: online || ctx.abs(c.path) };
+    });
+    const events = ctx.m.events.filter((e) => e.chapter === c.slug || isNational(e)).map((e) => eventEntry(ctx, e)).filter(Boolean);
+    const evs = meetings.concat(events);
+    if (!evs.length) return null;
     return { path: c.path + 'calendar.ics', ics: CAL.file('GBMSF ' + c.shortName, evs) };
   }
   const calLink = (ctx, href, kind, gcal, label) => '<a class="cal-link" href="' + ctx.url(href) + '" download data-cal="' + kind + '"' + (gcal ? ' data-gcal="' + esc(gcal) + '"' : '') + '>' + I.calendar + '<span>' + label + '</span></a>';
@@ -681,6 +706,7 @@
     if (!opts.pagesOnly) {
       m.events.forEach((e) => { const k = eventCal(ctx, e); if (k) files[k.path.replace(/^\//, '')] = k.ics; });
       m.chapters.forEach((c) => { const k = chapterCal(ctx, c); if (k) files[k.path.replace(/^\//, '')] = k.ics; });
+      files['events/calendar.ics'] = nationalCal(ctx).ics;
       files['robots.txt'] = robots(ctx);
       files['llms.txt'] = llms(ctx);
       files['sitemap.xml'] = sitemap(ctx, pages);
