@@ -4,8 +4,8 @@
     {
       "name": "Dr. Kehinde Oketola",
       "title": "Pastor",
-      "photo": "",
-      "from": "",
+      "photo": "media/2026/dr-kehinde-oketola-17jrq.jpg",
+      "from": "2019",
       "to": "",
       "bio": "",
       "message": "",
@@ -15,8 +15,8 @@
       "name": "Dr. Olufemi Olunlade",
       "title": "Pastor",
       "photo": "",
-      "from": "",
-      "to": "",
+      "from": "2004",
+      "to": "2017",
       "bio": "",
       "message": "",
       "current": false
@@ -26,128 +26,127 @@
     {
       "session": "2025/2026",
       "current": true,
-      "theme": "",
+      "theme": "Shinning Light",
       "groupPhoto": "",
       "note": "The 2025/2026 National Cabinet is the first National Cabinet in GBMSF history.",
       "members": [
         {
           "group": "Cabinet",
           "office": "President",
-          "name": "",
-          "photo": "",
-          "chapter": ""
+          "name": "Israel Oladejo",
+          "photo": "media/2026/israel-oladejo-eepux.jpg",
+          "chapter": "oau"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Administration & Records (General Secretary)",
-          "name": "",
+          "name": "Samuel Adunni",
           "photo": "",
-          "chapter": ""
+          "chapter": "uniosun"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Spiritual Growth & Missions",
-          "name": "",
+          "name": "Abisola Adegboyega",
           "photo": "",
-          "chapter": ""
+          "chapter": "uniosun"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Welfare & Community",
-          "name": "",
-          "photo": "",
+          "name": "Oreoluwa Otitoola",
+          "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
           "chapter": ""
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Chapters & Growth",
-          "name": "",
+          "name": "Victor Fala",
           "photo": "",
-          "chapter": ""
+          "chapter": "futa"
         },
         {
           "group": "Administration & Records",
           "office": "Assistant General Secretary",
-          "name": "",
+          "name": "Sekemi Arowosafe",
           "photo": "",
           "chapter": ""
         },
         {
           "group": "Administration & Records",
           "office": "Financial Secretary",
-          "name": "",
+          "name": "Deborah Fatoke",
           "photo": "",
-          "chapter": ""
+          "chapter": "futa"
         },
         {
           "group": "Administration & Records",
           "office": "Organizing Secretary",
-          "name": "",
+          "name": "Femi Ademola",
           "photo": "",
           "chapter": ""
         },
         {
           "group": "Administration & Records",
           "office": "Publicity Secretary",
-          "name": "",
+          "name": "Toluwanimi Ojo",
           "photo": "",
-          "chapter": ""
+          "chapter": "uniilesha"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Bible Study Secretary",
-          "name": "",
-          "photo": "",
+          "name": "Enoch Agboola",
+          "photo": "media/2026/enoch-agboola-74czr.jpg",
           "chapter": ""
         },
         {
           "group": "Spiritual Growth & Missions",
-          "office": "Prayer Secretary",
-          "name": "",
-          "photo": "",
-          "chapter": ""
-        },
-        {
-          "group": "Spiritual Growth & Missions",
-          "office": "Evangelism & Outreach Secretary",
-          "name": "",
+          "office": "Prayer, Evangelism & Outreach Secretary",
+          "name": "Oyindamola Omotosho",
           "photo": "",
           "chapter": ""
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Music Secretary",
-          "name": "",
+          "name": "Emmanuel Oduniyi",
           "photo": "",
           "chapter": ""
         },
         {
           "group": "Welfare & Community",
           "office": "Brothers' Coordinator",
-          "name": "",
+          "name": "Samuel Adunni",
           "photo": "",
-          "chapter": ""
+          "chapter": "uniosun"
         },
         {
           "group": "Welfare & Community",
           "office": "Sisters' Coordinator",
-          "name": "",
-          "photo": "",
-          "chapter": ""
+          "name": "Oreoluwa Otitoola",
+          "photo": "media/2026/oreoluwa-otitoola-t5zyo.jpg",
+          "chapter": "uniosun"
         },
         {
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
-          "name": "",
+          "name": "Precious Adegoke",
+          "photo": "",
+          "chapter": "oau"
+        },
+        {
+          "group": "Welfare & Community",
+          "office": "Students/Teens Ex-Officio I",
+          "name": "Alice Fasoro",
           "photo": "",
           "chapter": ""
         },
         {
           "group": "Welfare & Community",
-          "office": "Students/Teens Ex-Officio",
-          "name": "",
-          "photo": "",
-          "chapter": ""
+          "office": "Students/Teens Ex-Officio II",
+          "name": "Mololuwa Ogunkola",
+          "chapter": "lautech"
         }
       ]
     }
