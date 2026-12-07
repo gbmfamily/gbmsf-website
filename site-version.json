@@ -1,5 +1,5 @@
 {
-  "version": "1.5.2",
+  "version": "1.6.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -54,6 +54,12 @@
       "title": "Social icon fix",
       "installedAt": "2026-12-07T11:24:06.703Z",
       "files": 1
+    },
+    {
+      "version": "1.6.0",
+      "title": "Multi-campus universities",
+      "installedAt": "2026-12-07T11:45:48.774Z",
+      "files": 6
     }
   ]
 }

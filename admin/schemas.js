@@ -60,6 +60,8 @@
     chapter: [
       { k: 'shortName', t: 'text', l: 'Short name', ph: 'OAU', req: true },
       { k: 'name', t: 'text', l: 'Full institution name', ph: 'Obafemi Awolowo University', req: true },
+      { k: 'university', t: 'text', l: 'University (optional)', ph: 'Osun State University', half: true, h: 'Only for a university with more than one campus. Fellowships on other campuses of the same university use the same Short name.' },
+      { k: 'campus', t: 'text', l: 'Campus (optional)', ph: 'Osogbo', half: true, h: 'e.g. Osogbo. Once two campuses share a Short name, each gets its own address like /uniosun/osogbo/.' },
       { k: 'type', t: 'select', l: 'Type', options: [['campus', 'Campus fellowship (a full church home)'], ['cell', 'Cell fellowship (members also attend a church)']] },
       { k: 'label', t: 'lockup', l: 'Logo label', h: 'Shown under GBMSF in the chapter logo, e.g. "OAU CELL" or "LAUTECH CHAPTER".' },
       { k: 'city', t: 'text', l: 'City / town' },

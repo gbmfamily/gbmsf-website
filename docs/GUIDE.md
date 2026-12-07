@@ -24,6 +24,7 @@ The first time on each computer, the console asks for a GitHub access key (see s
 | Write news or a testimony | **Blog** → **+ New post**. Choose the chapter under *Posted by* so it shows on that campus page. |
 | Add a new campus or cell | **Chapters** → **+ Add chapter**. Its page, logo lockup and map are made automatically. |
 | Make a letter on official letterhead | **Letterheads** → pick National or a chapter → **Download Word (.docx)**. It uses the address, phone and email from the console, so update those first. **Print blank / save PDF** gives a blank sheet for bulk printing. |
+| Add a fellowship on another campus of a university (e.g. UNIOSUN Ikire) | **Chapters** → **+ Add chapter** → type the same short name (UNIOSUN) → type the new campus (Ikire). If the first campus has no campus name yet, the console asks for it (Osogbo). From then on **/uniosun/** lists the campuses and each has its own page, like **/uniosun/osogbo/**. Old links keep working. Remember to update each campus's **Logo label**, e.g. UNIOSUN OSOGBO CHAPTER. |
 | Fix the map pin | **Chapters** → chapter → *Google Maps link*: drop a pin in Google Maps, tap Share, paste the link. |
 
 Then press **Preview website** to check (computer and phone views), and **Publish changes**. The live site updates about 2 minutes later.

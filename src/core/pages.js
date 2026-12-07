@@ -145,7 +145,7 @@
         '<p style="margin-top:1rem"><a class="link-arrow" href="' + ctx.url(c.path + 'services/') + '">Full schedule &amp; past services</a></p></div>' + X.breakBanner(ctx, c, c.onBreak)
       : '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '><article class="next-service" style="background:var(--grad-blue)"><span class="badge" style="background:rgba(255,255,255,.2);color:#fff">Every week</span><h3>Come to a ' + esc(meetings[0] ? meetings[0].title.toLowerCase() : 'cell meeting') + '</h3><div class="next-service__meta">' + (meetings[0] && meetings[0].day ? '<span>' + I.calendar + esc(meetings[0].day) + 's</span>' : '<span>' + I.calendar + 'Day to be confirmed</span>') + (meetings[0] && meetings[0].time ? '<span>' + I.clock + U.fmtTime(meetings[0].time) + '</span>' : '') + '</div><p style="margin:.8rem 0 0;opacity:.95">First time? Message us and someone will meet you and bring you in.</p></article></div>' + X.breakBanner(ctx, c, c.onBreak);
     const body =
-      '<section class="hero hero--chapter' + (c.type === 'campus' ? ' hero--blue' : '') + '"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div>' + X.crumbs(ctx, [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }]) +
+      '<section class="hero hero--chapter' + (c.type === 'campus' ? ' hero--blue' : '') + '"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div>' + X.crumbs(ctx, c.crumbs.slice()) +
       '<div class="eyebrow">' + B.flame(c.type === 'campus' ? '#FFD35D' : '#F60700') + esc(c.typeLabel) + ' · ' + esc(c.city) + '</div><h1>' + esc(c.title) + '</h1><p class="lead">' + esc(c.tagline || '') + '</p>' +
       '<div class="hero-meta"><span>' + I.pin + esc(c.name) + '</span>' + (meetings[0] && meetings[0].day ? '<span>' + I.clock + esc(meetings[0].day) + 's' + (meetings[0].time ? ' · ' + U.fmtTime(meetings[0].time) : '') + '</span>' : '') + '</div>' +
       '<div class="btn-row" style="margin-top:1.6rem"><a class="btn btn--' + (c.type === 'campus' ? 'yellow' : '') + ' btn--lg" href="#visit">Plan your visit</a>' + (c.contact.whatsapp ? '<a class="btn btn--ghost btn--lg" href="' + U.waHref(c.contact.whatsapp, 'Hello GBMSF ' + c.shortName + '! I found you on the website.') + '" target="_blank" rel="noopener">' + I.whatsapp + 'WhatsApp us</a>' : '') + '</div></div>' +
@@ -174,17 +174,17 @@
     const ld = [chapterLd(ctx, c), faqLd(faqs)].concat(c.onBreak ? [] : c.upcoming.slice(0, 3).map((s) => serviceEventLd(ctx, c, s)));
     return { path: c.path, title: c.title + ': ' + (c.type === 'campus' ? 'Christian fellowship & church' : 'Christian cell fellowship') + ' at ' + c.shortName + ', ' + c.city,
       description: c.title + ' is the Grace Bible Mission Students\' Fellowship ' + c.typeLabel.toLowerCase() + ' at ' + c.name + ', ' + c.city + '. ' + (c.type === 'campus' ? 'Sunday service, Bible study, prayer and a church family on campus.' : 'Weekly fellowship, the Word and prayer.') + ' Find our venue, service times and leaders.',
-      body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }], jsonld: ld, ogKey: 'chapter-' + c.slug, image: c.heroPhoto || '' };
+      body, nav: 'chapters', crumbs: c.crumbs.slice(), jsonld: ld, ogKey: 'chapter-' + c.slug, image: c.heroPhoto || '' };
   }
 
   function chapterServices(ctx, c) {
     const bySession = {};
     c.past.forEach((s) => { const k = s.session || academicSession(s.date); (bySession[k] = bySession[k] || []).push(s); });
-    const body = X.pageHero(ctx, { blue: true, crumbs: [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Services', path: c.path + 'services/' }], eyebrow: c.title, title: 'Service schedule', lead: 'Upcoming services at ' + esc(c.title) + ', and an archive of past services by academic session.' }) +
+    const body = X.pageHero(ctx, { blue: true, crumbs: [...c.crumbs, { name: 'Services', path: c.path + 'services/' }], eyebrow: c.title, title: 'Service schedule', lead: 'Upcoming services at ' + esc(c.title) + ', and an archive of past services by academic session.' }) +
       '<section class="section"><div class="container container--narrow">' + X.breakBanner(ctx, c, c.onBreak) +
       '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '><h2>Upcoming</h2>' + (c.upcoming.length ? '<ul class="schedule" data-upcoming>' + c.upcoming.map((s) => X.serviceItem(ctx, s)).join('') + '</ul>' : '<div class="empty">New services will be posted soon.</div>') + '</div>' +
       '<h2 style="margin-top:3rem">Past services</h2>' + (Object.keys(bySession).length ? Object.keys(bySession).sort().reverse().map((k) => '<div class="session-group"><h3>' + esc(k) + ' Academic Session</h3><ul class="schedule">' + bySession[k].map((s) => X.serviceItem(ctx, s, true)).join('') + '</ul></div>').join('') : '<div class="empty">Past services will appear here automatically after each Sunday.</div>') + '</div></section>';
-    return { path: c.path + 'services/', title: c.title + ' service schedule', description: 'Sunday service topics, ministers and dates at ' + c.title + ', ' + c.name + ', plus past services by academic session.', body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Services', path: c.path + 'services/' }], ogKey: 'chapter-' + c.slug };
+    return { path: c.path + 'services/', title: c.title + ' service schedule', description: 'Sunday service topics, ministers and dates at ' + c.title + ', ' + c.name + ', plus past services by academic session.', body, nav: 'chapters', crumbs: [...c.crumbs, { name: 'Services', path: c.path + 'services/' }], ogKey: 'chapter-' + c.slug };
   }
   function academicSession(date) { // Nigerian academic sessions roughly run from September/October
     const d = U.parseDate(date); if (!d) return 'Undated';
@@ -197,7 +197,7 @@
   }
   function chapterExecs(ctx, c) {
     const out = [];
-    const crumbsBase = [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Executives', path: c.path + 'executives/' }];
+    const crumbsBase = [...c.crumbs, { name: 'Executives', path: c.path + 'executives/' }];
     c.sessions.forEach((s) => {
       const isCur = s === c.currentSession;
       const body = X.pageHero(ctx, { crumbs: crumbsBase.concat(isCur ? [] : [{ name: s.session, path: c.path + 'executives/' + s.slug + '/' }]), eyebrow: c.title + ' · ' + s.session + ' Academic Session', title: (isCur ? 'Our executives' : s.session + ' executives'), lead: (s.theme ? 'Theme: ' + esc(s.theme) + '. ' : '') + (isCur ? 'The ' + (c.type === 'cell' ? 'Cell Leadership Team' : 'Chapter Executive Council') + ' serving GBMSF ' + esc(c.shortName) + ' this academic session.' : 'The team that served GBMSF ' + esc(c.shortName) + ' in the ' + esc(s.session) + ' academic session.') }) +
@@ -278,7 +278,7 @@
     const m = ctx.m;
     const posts = chapter ? m.posts.filter((p) => p.chapter === chapter.slug) : m.posts;
     const path = chapter ? chapter.path + 'blog/' : '/blog/';
-    const crumbs = chapter ? [{ name: 'Chapters', path: '/chapters/' }, { name: chapter.shortName, path: chapter.path }, { name: 'Blog', path }] : [{ name: 'Blog', path }];
+    const crumbs = chapter ? [...chapter.crumbs, { name: 'Blog', path }] : [{ name: 'Blog', path }];
     const filters = chapter ? '' : '<div class="chips" style="margin-bottom:2rem" data-filter><button class="chip" aria-pressed="true" data-f="all">All</button><button class="chip" aria-pressed="false" data-f="national">National</button>' + m.chapters.filter((c) => m.posts.some((p) => p.chapter === c.slug)).map((c) => '<button class="chip" aria-pressed="false" data-f="' + c.slug + '">' + esc(c.shortName) + '</button>').join('') + '</div>';
     const body = X.pageHero(ctx, { crumbs, eyebrow: chapter ? chapter.title : 'Blog', title: chapter ? 'GBMSF ' + esc(chapter.shortName) + ' blog' : 'Stories, teachings &amp; <span class="hl">news</span>', lead: chapter ? 'News, testimonies and teachings from ' + esc(chapter.title) + ', ' + esc(chapter.city) + '.' : 'Teachings, testimonies, campus news and everything happening across GBMSF.' }) +
       '<section class="section"><div class="container">' + filters + (posts.length ? '<div class="grid grid-3" data-posts>' + posts.map((p) => X.postCard(ctx, p)).join('') + '</div>' : '<div class="empty">No posts yet. Check back soon!</div>') + '</div></section>';
@@ -286,7 +286,7 @@
   }
   function postPage(ctx, p) {
     const m = ctx.m, c = p.chapterObj;
-    const crumbs = c ? [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }, { name: 'Blog', path: c.path + 'blog/' }, { name: p.title, path: p.path }] : [{ name: 'Blog', path: '/blog/' }, { name: p.title, path: p.path }];
+    const crumbs = c ? [...c.crumbs, { name: 'Blog', path: c.path + 'blog/' }, { name: p.title, path: p.path }] : [{ name: 'Blog', path: '/blog/' }, { name: p.title, path: p.path }];
     const related = m.posts.filter((x) => x !== p && (x.chapter === p.chapter || !c)).slice(0, 3);
     const body = X.pageHero(ctx, { crumbs, eyebrow: (c ? c.title : 'GBMSF National') + ' · ' + U.fmtDate(p.date), title: esc(p.title), lead: esc(p.summary || '') }) +
       '<section class="section" style="padding-top:0"><div class="container container--narrow"><div class="post-hero-media">' + X.img(ctx, p.cover, p.title, 'post', { eager: true, variant: c ? 'navy' : '' }) + '</div>' +
@@ -429,11 +429,40 @@
     return cards;
   }
 
+
+  /* A university with fellowships on more than one campus: a short page that points to each campus. */
+  function universityPage(ctx, u) {
+    const crumbs = [{ name: 'Chapters', path: '/chapters/' }, { name: u.shortName, path: u.path }];
+    const kinds = u.chapters.map((c) => (c.campus || c.shortName) + ' (' + (c.type === 'cell' ? 'cell' : 'campus') + ' fellowship)');
+    const body = X.pageHero(ctx, { crumbs, eyebrow: 'GBMSF ' + esc(u.shortName), title: esc(u.name) + ' <span class="hl">campuses</span>', lead: 'GBMSF meets on ' + u.chapters.length + ' campuses of ' + esc(u.name) + '. Pick your campus to see where and when we meet.' }) +
+      '<section class="section"><div class="container"><div class="grid grid-3 snap-m">' + u.chapters.map((c) => X.chapterCard(ctx, c)).join('') + '</div>' +
+      '<div class="cta-band" style="margin-top:3rem"><div><h2>On another ' + esc(u.shortName) + ' campus?</h2><p>We would love to hear from you, and to help you start a GBMSF family where you are.</p></div><div class="btn-row"><a class="btn btn--white btn--lg" href="' + ctx.url('/contact/') + '">Talk to us</a></div></div></div></section>';
+    return { path: u.path, title: 'GBMSF ' + u.shortName + ': ' + u.name + ' campuses', description: 'Grace Bible Mission Students\' Fellowship at ' + u.name + ': ' + kinds.join(', ') + '.', body, nav: 'chapters', crumbs,
+      jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'GBMSF ' + u.shortName + ' campuses', itemListElement: u.chapters.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: ctx.abs(c.path), name: c.title })) }] };
+  }
+  /* When a campus moves from /uniosun/ to /uniosun/osogbo/, its old links still work. */
+  function redirectHtml(ctx, to) {
+    const href = ctx.abs(to);
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="' + U.esc(href) + '"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=' + U.esc(href) + '"><script>location.replace(' + JSON.stringify(href) + ' + location.hash)<\/script></head><body><p>This page has moved to <a href="' + U.esc(href) + '">' + U.esc(href) + '</a>.</p></body></html>';
+  }
+  function campusRedirects(ctx, pages) {
+    const have = new Set(pages.map((p) => p.path)), out = {};
+    ctx.m.chapters.filter((c) => c.multiCampus && c.path !== '/' + c.slug + '/').forEach((c) => {
+      const old = '/' + c.slug + '/';
+      pages.filter((p) => p.path.indexOf(c.path) === 0).forEach((p) => {
+        const from = old + p.path.slice(c.path.length);
+        if (!have.has(from)) out[from.replace(/^\//, '') + 'index.html'] = redirectHtml(ctx, p.path);
+      });
+    });
+    return out;
+  }
+
   function allPages(ctx) {
     const m = ctx.m;
     let pages = [home(ctx), about(ctx), beliefs(ctx), chaptersPage(ctx), leadership(ctx), eventsPage(ctx), blogIndex(ctx), contactPage(ctx), brandPage(ctx), notFound(ctx)];
     pages = pages.concat(nationalSessions(ctx), coordinatorsPages(ctx));
     m.chapters.forEach((c) => { pages.push(chapterPage(ctx, c), chapterServices(ctx, c), blogIndex(ctx, c)); pages = pages.concat(chapterExecs(ctx, c)); });
+    (m.universities || []).forEach((u) => pages.push(universityPage(ctx, u)));
     m.events.forEach((e) => pages.push(eventPage(ctx, e)));
     m.posts.forEach((p) => pages.push(postPage(ctx, p)));
     return pages;
@@ -450,6 +479,7 @@
     const pages = allPages(ctx);
     const files = {};
     pages.forEach((p) => { files[p.file || (p.path.replace(/^\//, '') + 'index.html')] = X.layout(ctx, p); });
+    Object.assign(files, campusRedirects(ctx, pages));
     if (!opts.pagesOnly) {
       files['robots.txt'] = robots(ctx);
       files['llms.txt'] = llms(ctx);

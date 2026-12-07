@@ -20,6 +20,30 @@
 
   const types = { campus: { label: 'Campus Fellowship', short: 'Campus' }, cell: { label: 'Cell Fellowship', short: 'Cell' } };
 
+
+  /* Universities with more than one campus. Fellowships that share a short name (e.g. UNIOSUN) are
+     campuses of one university: once there are two or more, /uniosun/ becomes a university page and
+     each campus lives at /uniosun/<campus>/. A university with one fellowship keeps /<slug>/. */
+  function campusInfo(list) {
+    const out = {}, groups = {};
+    (list || []).filter((c) => c && c.slug).forEach((c) => {
+      const short = String(c.shortName || c.slug).trim(), g = U.slugify(short) || c.slug;
+      (groups[g] = groups[g] || []).push(c);
+    });
+    Object.keys(groups).forEach((g) => {
+      const members = groups[g], multi = members.length > 1;
+      members.forEach((c) => {
+        const short = String(c.shortName || c.slug).trim(), campus = String(c.campus || '').trim();
+        const campusSlug = U.slugify(campus || (multi ? c.slug.replace(new RegExp('^' + g + '-?'), '') || 'main' : ''));
+        out[c.slug] = { uniShort: short, campus, multi, groupSlug: g, campusSlug,
+          shortName: campus ? short + ' ' + campus : short,
+          path: multi ? '/' + g + '/' + campusSlug + '/' : '/' + c.slug + '/' };
+      });
+    });
+    return out;
+  }
+  function universityName(c) { return String(c.university || '').trim() || String(c.name || c.shortName || '').split(',')[0].trim(); }
+
   function chapterTitle(c) { return 'GBMSF ' + c.shortName + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter'); }
 
   function sortSessions(list) { return (list || []).slice().sort((a, b) => U.sessionKey(b.session) - U.sessionKey(a.session)); }
@@ -46,11 +70,14 @@
     try { basePath = new URL(settings.siteUrl).pathname.replace(/\/+$/, ''); } catch (e) { basePath = ''; }
     const about = raw.about || {};
 
+    const campuses = campusInfo(raw.chapters);
     const chapters = (raw.chapters || []).filter((c) => c && c.slug).map((c0) => {
       const c = JSON.parse(JSON.stringify(c0));
+      const ci = campuses[c.slug];
+      Object.assign(c, { uniShort: ci.uniShort, campus: ci.campus, multiCampus: ci.multi, groupSlug: ci.groupSlug, shortName: ci.shortName, university: universityName(c) });
       c.title = chapterTitle(c);
       c.typeLabel = (types[c.type] || types.campus).label;
-      c.path = '/' + c.slug + '/';
+      c.path = ci.path;
       const services = (c.services || []).filter((s) => s && s.date).sort((a, b) => a.date.localeCompare(b.date));
       c.upcoming = services.filter((s) => s.date >= today);
       c.past = services.filter((s) => s.date < today).reverse();
@@ -66,6 +93,15 @@
       return c;
     }).sort((a, b) => (a.type === b.type ? a.shortName.localeCompare(b.shortName) : a.type === 'campus' ? -1 : 1));
     const chapterBySlug = {}; chapters.forEach((c) => { chapterBySlug[c.slug] = c; });
+    const universities = [];
+    chapters.filter((c) => c.multiCampus).forEach((c) => {
+      let u = universities.find((x) => x.slug === c.groupSlug);
+      if (!u) universities.push(u = { slug: c.groupSlug, shortName: c.uniShort, name: c.university, path: '/' + c.groupSlug + '/', chapters: [] });
+      u.chapters.push(c); c.universityObj = u;
+    });
+    chapters.forEach((c) => {
+      c.crumbs = c.universityObj ? [{ name: 'Chapters', path: '/chapters/' }, { name: c.uniShort, path: c.universityObj.path }, { name: c.campus || c.shortName, path: c.path }] : [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }];
+    });
 
     const L = raw.leadership || {};
     const coordinators = (L.coordinators || []).filter((p) => p && (p.name || p.current)).map((p) => Object.assign({}, p)).sort((a, b) => (a.current === true) !== (b.current === true) ? (a.current === true ? -1 : 1) : String(b.from || '').localeCompare(String(a.from || '')));
@@ -104,13 +140,13 @@
       d.slug = d.slug || p.slug || U.slugify(d.title);
       d.chapter = d.chapter || 'national';
       d.chapterObj = d.chapter !== 'national' ? chapterBySlug[d.chapter] : null;
-      d.path = d.chapterObj ? '/' + d.chapter + '/blog/' + d.slug + '/' : '/blog/' + d.slug + '/';
+      d.path = d.chapterObj ? d.chapterObj.path + 'blog/' + d.slug + '/' : '/blog/' + d.slug + '/';
       d.tags = Array.isArray(d.tags) ? d.tags : (d.tags ? String(d.tags).split(',').map((x) => x.trim()) : []);
       return d;
     }).filter((p) => p.title && !p.draft && (!p.date || p.date <= today || opts.preview)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-    return { settings, about, chapters, chapterBySlug, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { settings, about, chapters, chapterBySlug, universities, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
-  G.model = { prepare, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
+  G.model = { prepare, campusInfo, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

@@ -38,13 +38,14 @@
       lines: [s.headquarters, line2(s.phone, s.email), host].filter(Boolean),
       signer: 'General Secretary, ' + (s.shortName || 'GBMSF'), missing: [!s.email && 'email', !s.phone && 'phone'].filter(Boolean)
     }];
+    var G = window.GBMSF || {}, paths = G.model && G.model.campusInfo ? G.model.campusInfo(Object.keys(data.chapters || {}).map(function (k) { return Object.assign({ slug: k }, data.chapters[k]); })) : {};
     Object.keys(data.chapters || {}).sort().forEach(function (k) {
       var c = data.chapters[k] || {}, ct = c.contact || {}, label = (c.label || (c.shortName + (c.type === 'cell' ? ' CELL' : ' CHAPTER'))).toUpperCase();
       var title = label.replace(/\b([A-Z])([A-Z]+)\b/g, function (m, a, b) { return /^(CHAPTER|CELL|FELLOWSHIP)$/.test(m) ? a + b.toLowerCase() : m; });
       var place = [c.city, c.state].filter(Boolean).join(', ');
       units.push({
-        key: k, title: c.shortName || k, logo: label, unit: title, full: full, ref: 'GBMSF/' + String(c.shortName || k).toUpperCase() + '/',
-        lines: [c.name, place, line2(ct.phone, ct.email), host + '/' + k].filter(Boolean),
+        key: k, title: (c.shortName || k) + (c.campus ? ' ' + c.campus : ''), logo: label, unit: title, full: full, ref: 'GBMSF/' + String(c.shortName || k).toUpperCase() + (c.campus ? '-' + String(c.campus).toUpperCase().replace(/\s+/g, '-') : '') + '/',
+        lines: [c.name, place, line2(ct.phone, ct.email), host + (paths[k] ? paths[k].path.replace(/\/$/, '') : '/' + k)].filter(Boolean),
         signer: 'Secretary, ' + (s.shortName || 'GBMSF') + ' ' + title, missing: [!ct.email && 'email', !ct.phone && 'phone'].filter(Boolean)
       });
     });
