@@ -544,7 +544,7 @@
 
   function shell(main) {
     var n = changes().length;
-    var nav = [['home', 'Home', 'flame'], ['services', 'Sunday services', 'calendar'], ['people', 'Leaders & executives', 'users'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book'], ['chapters', 'Chapters', 'pin'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['updates', 'Updates', 'external']];
+    var nav = [['home', 'Home', 'flame'], ['services', 'Sunday services', 'calendar'], ['people', 'Leaders & executives', 'users'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book'], ['chapters', 'Chapters', 'pin'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['letters', 'Letterheads', 'mail'], ['updates', 'Updates', 'external']];
     $app.innerHTML = '';
     $app.appendChild(h('div', { class: 'shell' },
       h('aside', { class: 'side' },
@@ -708,6 +708,34 @@
       h('section', { class: 'panel' }, sub === 'settings' ? form(S.settings, state.data.settings) : form(S.about, state.data.about))];
   }
 
+  /* ---------- letterheads ---------- */
+  function lettersView() {
+    var LH = window.GBMSF_LETTERHEAD;
+    var units = LH.unitsFrom(state.data);
+    var pend = changes().length;
+    var out = [head('Letterheads', 'Official letterheads for the national team and every chapter, made from the contact details on the website. Download the Word file, type your letter, and print or send it as PDF.')];
+    if (pend) out.push(h('div', { class: 'alert' }, 'Letterheads use the details as they are in the console now, including your ' + pend + ' unpublished change' + (pend > 1 ? 's' : '') + '.'));
+    var grid = h('div', { class: 'lh-grid' });
+    units.forEach(function (u) {
+      var pic = h('div', { class: 'lh-card__pic' }, h('span', { class: 'muted small' }, 'Drawing…'));
+      var busy = false;
+      var art = LH.draw(u).then(function (a) { pic.innerHTML = ''; var pv = LH.preview(u, a); pv.className = 'lh-card__img'; pic.appendChild(pv); return a; }).catch(function (e) { pic.textContent = 'Could not draw: ' + e.message; throw e; });
+      var name = 'GBMSF Letterhead - ' + (u.key === 'national' ? 'National' : u.title);
+      grid.appendChild(h('article', { class: 'panel lh-card' }, pic,
+        h('div', null, h('h2', { class: 'h3', style: { margin: '0 0 .3rem' } }, u.key === 'national' ? 'National' : 'GBMSF ' + u.title),
+          u.missing.length ? h('p', { class: 'small', style: { color: '#b42318', margin: '0 0 .6rem' } }, 'No ' + u.missing.join(' or ') + ' yet. Add it under ' + (u.key === 'national' ? 'Site & beliefs' : 'Chapters → ' + u.title + ' → Contact') + ' and it appears here.') : h('p', { class: 'muted small', style: { margin: '0 0 .6rem' } }, 'Ready'),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn-p', onclick: function () { if (busy) return; busy = true; art.then(function (a) { var b = LH.docx(u, a); var el = h('a', { href: URL.createObjectURL(b), download: name + '.docx' }); document.body.appendChild(el); el.click(); el.remove(); toast('Downloaded "' + name + '.docx". Open it in Word, Google Docs or WPS.'); }).catch(function (e) { toast('Could not make the file: ' + e.message, 'err'); }).then(function () { busy = false; }); } }, 'Download Word (.docx)'),
+            h('button', { class: 'btn-g', onclick: function () { art.then(function (a) { if (!LH.printBlank(u, a)) toast('Allow pop-ups for this page to print.', 'err'); }); } }, 'Print blank / save PDF')))));
+    });
+    out.push(grid);
+    out.push(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Tips'), h('ul', { class: 'prose' },
+      h('li', null, 'The logo, contact details, watermark and footer are locked in the page header and footer, so they repeat on every page and can’t be moved by accident.'),
+      h('li', null, 'Write letters in the body. Change the reference number and date at the top.'),
+      h('li', null, 'To send by email, use File → Save as / Download → PDF in Word or Google Docs.'),
+      h('li', null, 'When a phone number or email changes, update it in the console, publish, and download the letterhead again.'))));
+    return out;
+  }
   function photosView() {
     var rows = [];
     var add = function (where, val, shot, goto) { rows.push({ where: where, val: val, shot: shot, goto: goto }); };
@@ -748,7 +776,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, chapters: chaptersView, site: siteView, photos: photosView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, chapters: chaptersView, site: siteView, photos: photosView, letters: lettersView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }
