@@ -1,5 +1,5 @@
 {
-  "version": "1.15.1",
+  "version": "1.15.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -180,6 +180,12 @@
       "title": "Leadership page order",
       "installedAt": "2026-12-07T18:50:19.997Z",
       "files": 3
+    },
+    {
+      "version": "1.15.2",
+      "title": "Coordinator first in oversight",
+      "installedAt": "2026-12-07T18:52:25.132Z",
+      "files": 1
     }
   ]
 }
