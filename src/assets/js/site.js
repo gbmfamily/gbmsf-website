@@ -171,3 +171,124 @@
     else if (kind === 'feed' && apple) { a.href = abs.replace(/^https?:/, 'webcal:'); a.removeAttribute('download'); }
   });
 })();
+
+/* ---------- Scripture pop-ups: references in the text open the KJV verses in a small floating box.
+   Verses come live from bible-api.com (KJV) and are kept in this browser for a week; nothing is stored on the site. ---------- */
+(function () {
+  var d = document;
+  var BOOKS = [
+    ['Genesis', 'Gen'], ['Exodus', 'Ex|Exod'], ['Leviticus', 'Lev'], ['Numbers', 'Num'], ['Deuteronomy', 'Deut|Dt'], ['Joshua', 'Josh'], ['Judges', 'Judg'], ['Ruth', ''],
+    ['1 Samuel', '1 Sam'], ['2 Samuel', '2 Sam'], ['1 Kings', '1 Kgs'], ['2 Kings', '2 Kgs'], ['1 Chronicles', '1 Chr|1 Chron'], ['2 Chronicles', '2 Chr|2 Chron'], ['Ezra', ''], ['Nehemiah', 'Neh'], ['Esther', 'Esth'], ['Job', ''],
+    ['Psalms', 'Psalm|Ps|Psa'], ['Proverbs', 'Prov|Pr'], ['Ecclesiastes', 'Eccl|Eccles'], ['Song of Solomon', 'Song of Songs|Song'], ['Isaiah', 'Isa'], ['Jeremiah', 'Jer'], ['Lamentations', 'Lam'], ['Ezekiel', 'Ezek'], ['Daniel', 'Dan'],
+    ['Hosea', 'Hos'], ['Joel', ''], ['Amos', ''], ['Obadiah', 'Obad'], ['Jonah', ''], ['Micah', 'Mic'], ['Nahum', 'Nah'], ['Habakkuk', 'Hab'], ['Zephaniah', 'Zeph'], ['Haggai', 'Hag'], ['Zechariah', 'Zech'], ['Malachi', 'Mal'],
+    ['Matthew', 'Matt|Mt'], ['Mark', 'Mk'], ['Luke', 'Lk'], ['John', 'Jn'], ['Acts', ''], ['Romans', 'Rom'], ['1 Corinthians', '1 Cor'], ['2 Corinthians', '2 Cor'], ['Galatians', 'Gal'], ['Ephesians', 'Eph'], ['Philippians', 'Phil'], ['Colossians', 'Col'],
+    ['1 Thessalonians', '1 Thess|1 Thes'], ['2 Thessalonians', '2 Thess|2 Thes'], ['1 Timothy', '1 Tim'], ['2 Timothy', '2 Tim'], ['Titus', 'Tit'], ['Philemon', 'Philem|Phlm'], ['Hebrews', 'Heb'], ['James', 'Jas'],
+    ['1 Peter', '1 Pet'], ['2 Peter', '2 Pet'], ['1 John', '1 Jn'], ['2 John', '2 Jn'], ['3 John', '3 Jn'], ['Jude', ''], ['Revelation', 'Rev|Revelations']
+  ];
+  var lookup = {}, names = [];
+  BOOKS.forEach(function (b) {
+    [b[0]].concat(b[1] ? b[1].split('|') : []).forEach(function (n) {
+      [n, n.replace(/^1 /, 'I ').replace(/^2 /, 'II ').replace(/^3 /, 'III '), n.replace(/^(\d) /, '$1')].forEach(function (v) { if (!lookup[v.toLowerCase()]) { lookup[v.toLowerCase()] = b[0]; names.push(v); } });
+    });
+  });
+  names.sort(function (a, b) { return b.length - a.length; });
+  var bookRe = names.map(function (n) { return n.replace(/ /g, '\\s'); }).join('|');
+  var PART = '\\d{1,3}:\\d{1,3}(?:\\s?[-–]\\s?\\d{1,3}(?::\\d{1,3})?)?(?:,\\s?\\d{1,3}(?:[-–]\\d{1,3})?)*';
+  var RE = new RegExp('\\b(' + bookRe + ')\\.?\\s(' + PART + '(?:;\\s?' + PART + ')*)', 'g');
+  var SCOPE = 'main';
+  var SKIP = 'a, button, code, pre, script, style, textarea, input, select, svg, .ref, .ref-pop, nav, .site-header, .crumbs, .card--link, summary';
+
+  function linkify(root) {
+    var walker = d.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { if (!/\d:\d/.test(n.nodeValue)) return NodeFilter.FILTER_REJECT; var p = n.parentElement; return p && !p.closest(SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+    var nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      var text = node.nodeValue, last = 0, frag = d.createDocumentFragment(), m, hit = false; RE.lastIndex = 0;
+      while ((m = RE.exec(text))) {
+        var book = lookup[m[1].replace(/\s+/g, ' ').toLowerCase()]; if (!book) continue;
+        hit = true;
+        frag.appendChild(d.createTextNode(text.slice(last, m.index)));
+        /* "Romans 3:23; 6:23" -> one button per part, same book */
+        var parts = m[2].split(/;\s?/), offset = m.index;
+        parts.forEach(function (p, i) {
+          var shown = i === 0 ? m[0].slice(0, m[0].length - m[2].length) + p : p;
+          if (i > 0) frag.appendChild(d.createTextNode('; '));
+          var b = d.createElement('button'); b.type = 'button'; b.className = 'ref'; b.textContent = shown;
+          b.setAttribute('data-ref', book + ' ' + p.replace(/\s/g, '').replace(/–/g, '-')); b.setAttribute('aria-haspopup', 'dialog');
+          frag.appendChild(b);
+        });
+        last = m.index + m[0].length;
+      }
+      if (!hit) return;
+      frag.appendChild(d.createTextNode(text.slice(last)));
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+  d.querySelectorAll(SCOPE).forEach(function (el) { if (!el.closest(SKIP)) linkify(el); });
+  if (!d.querySelector('.ref')) return;
+
+  /* ---- fetching, with a one-week cache in this browser ---- */
+  var KEY = 'gbmsf-kjv:', WEEK = 7 * 864e5, mem = {};
+  function get(ref) {
+    if (mem[ref]) return mem[ref];
+    try { var c = JSON.parse(localStorage.getItem(KEY + ref) || 'null'); if (c && Date.now() - c.t < WEEK) return (mem[ref] = Promise.resolve(c.v)); } catch (e) { /* private mode */ }
+    mem[ref] = fetch('https://bible-api.com/' + encodeURIComponent(ref) + '?translation=kjv').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+      var v = (j.verses || []).map(function (x) { return { b: x.book_name, c: x.chapter, v: x.verse, t: String(x.text || '').replace(/\s+/g, ' ').trim() }; });
+      if (!v.length) throw new Error('empty');
+      try { localStorage.setItem(KEY + ref, JSON.stringify({ t: Date.now(), v: v })); } catch (e) { /* full */ }
+      return v;
+    });
+    mem[ref].catch(function () { delete mem[ref]; });
+    return mem[ref];
+  }
+  function gateway(ref) { return 'https://www.biblegateway.com/passage/?search=' + encodeURIComponent(ref.replace(/:.*$/, '')) + '&version=KJV'; }
+
+  /* ---- the floating box ---- */
+  var pop = d.createElement('div'); pop.className = 'ref-pop'; pop.setAttribute('role', 'dialog'); pop.hidden = true; d.body.appendChild(pop);
+  var cur = null, hideT = 0, showT = 0, hoverOk = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function render(btn, html) { pop.innerHTML = '<div class="ref-pop__head"><b>' + esc(btn.getAttribute('data-ref')) + '</b><span>KJV</span><button type="button" class="ref-pop__x" aria-label="Close">×</button></div><div class="ref-pop__body">' + html + '</div><a class="ref-pop__more" href="' + gateway(btn.getAttribute('data-ref')) + '" target="_blank" rel="noopener">Read the full chapter</a>'; place(btn); }
+  function place(btn) {
+    pop.hidden = false;
+    var r = btn.getBoundingClientRect(), w = Math.min(380, window.innerWidth - 24), x = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), window.innerWidth - w - 12);
+    pop.style.width = w + 'px'; pop.style.left = (x + window.scrollX) + 'px';
+    var h = pop.offsetHeight, below = window.innerHeight - r.bottom;
+    pop.classList.toggle('ref-pop--up', below < h + 16 && r.top > h + 16);
+    pop.style.top = (below < h + 16 && r.top > h + 16 ? r.top + window.scrollY - h - 10 : r.bottom + window.scrollY + 10) + 'px';
+  }
+  function open(btn) {
+    clearTimeout(hideT);
+    if (cur === btn && !pop.hidden) return;
+    if (cur) cur.setAttribute('aria-expanded', 'false');
+    cur = btn; btn.setAttribute('aria-expanded', 'true');
+    var ref = btn.getAttribute('data-ref');
+    render(btn, '<p class="ref-pop__wait">Loading…</p>');
+    get(ref).then(function (v) {
+      if (cur !== btn) return;
+      var multi = v.length > 1, chap = null;
+      render(btn, v.map(function (x) { var lead = ''; if (chap !== null && x.c !== chap) lead = '<span class="ref-pop__ch">' + x.c + ':</span>'; chap = x.c; return '<p>' + lead + (multi ? '<sup>' + x.v + '</sup>' : '') + esc(x.t) + '</p>'; }).join(''));
+    }).catch(function () {
+      if (cur !== btn) return;
+      render(btn, '<p class="ref-pop__wait">Couldn\u2019t load the verse just now. Tap the link below to read it.</p>');
+    });
+  }
+  function close() { clearTimeout(showT); pop.hidden = true; if (cur) cur.setAttribute('aria-expanded', 'false'); cur = null; }
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.ref');
+    if (b) { e.preventDefault(); if (cur === b && !pop.hidden && !hoverOk) close(); else open(b); return; }
+    if (e.target.closest && e.target.closest('.ref-pop__x')) { close(); return; }
+    if (!pop.hidden && !pop.contains(e.target)) close();
+  });
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { var b = cur; close(); if (b) b.focus(); } });
+  window.addEventListener('resize', function () { if (cur && !pop.hidden) place(cur); });
+  if (hoverOk) {
+    d.addEventListener('mouseover', function (e) {
+      var b = e.target.closest && e.target.closest('.ref');
+      if (b) { clearTimeout(hideT); clearTimeout(showT); showT = setTimeout(function () { open(b); }, 220); }
+      else if (pop.contains(e.target)) clearTimeout(hideT);
+    });
+    d.addEventListener('mouseout', function (e) {
+      var to = e.relatedTarget;
+      if ((e.target.closest && (e.target.closest('.ref') || pop.contains(e.target))) && !(to && (pop.contains(to) || (to.closest && to.closest('.ref') === cur)))) { clearTimeout(showT); hideT = setTimeout(close, 300); }
+    });
+  }
+})();

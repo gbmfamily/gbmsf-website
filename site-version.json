@@ -1,5 +1,5 @@
 {
-  "version": "1.20.0",
+  "version": "1.21.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -216,6 +216,12 @@
       "title": "Calendars people can follow",
       "installedAt": "2026-12-07T22:36:06.589Z",
       "files": 3
+    },
+    {
+      "version": "1.21.0",
+      "title": "Scripture pop-ups",
+      "installedAt": "2026-12-07T22:39:17.845Z",
+      "files": 2
     }
   ]
 }
