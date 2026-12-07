@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -12,6 +12,12 @@
       "title": "National President and National Coordinator roles",
       "installedAt": "2026-12-07T09:41:41.818Z",
       "files": 5
+    },
+    {
+      "version": "1.2.0",
+      "title": "Reuse leader photos",
+      "installedAt": "2026-12-07T10:02:50.917Z",
+      "files": 3
     }
   ]
 }

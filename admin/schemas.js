@@ -7,7 +7,7 @@
   var person = function (withGroup, withChapter) {
     var f = [];
     if (withGroup) f.push({ k: 'group', t: 'text', l: 'Group', h: 'e.g. Cabinet, Administration & Records. People with the same group are shown together.' });
-    f.push({ k: 'office', t: 'text', l: 'Office', req: true }, { k: 'name', t: 'text', l: 'Full name', h: 'Leave empty if the office is vacant: it will simply not show.' }, { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 });
+    f.push({ k: 'office', t: 'text', l: 'Office', req: true, h: 'Holding two offices on this team? Use one entry and type both, e.g. General Secretary & Welfare Officer.' }, { k: 'name', t: 'text', l: 'Full name', h: 'Leave empty if the office is vacant: it will simply not show. Write each person\'s name the same way on every team so their photo can be reused.' }, { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 });
     if (withChapter) f.push({ k: 'chapter', t: 'chapter', l: 'Home chapter (optional)' }, { k: 'message', t: 'textarea', l: 'Welcome message (National President only)', h: 'Shown on the home page as the welcome from the National President. Leave empty for the others.' });
     else f.push({ k: 'course', t: 'text', l: 'Course / level (optional)', h: 'e.g. Mechanical Engineering, 400L' });
     return f;

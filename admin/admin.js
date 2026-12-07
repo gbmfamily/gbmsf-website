@@ -168,11 +168,48 @@
     if (state.demo) return new URL('../' + v, location.href).href;
     return 'https://raw.githubusercontent.com/' + CFG.owner + '/' + CFG.repo + '/' + CFG.branch + '/' + repoP;
   }
+  /* Photos of people already on the site, so one upload can be reused across teams and offices */
+  function normName(n) { return String(n || '').toLowerCase().replace(/^(pastor|pst\.?|dr\.?|rev\.?|mr\.?|mrs\.?|miss|bro\.?|sis\.?)\s+/g, '').replace(/[^a-z]+/g, ' ').trim(); }
+  function peoplePhotos() {
+    var out = [], d = state.data || {};
+    var add = function (p, where) { if (p && p.photo && p.name) out.push({ name: p.name, photo: p.photo, where: where }); };
+    ((d.leadership || {}).national || []).forEach(function (s) { (s.members || []).forEach(function (m) { add(m, (m.office || '') + ', National · ' + (s.session || '')); }); });
+    ((d.leadership || {}).coordinators || []).forEach(function (c) { add(c, 'National Coordinator'); });
+    Object.keys(d.chapters || {}).forEach(function (k) { var c = d.chapters[k]; (c.executives || []).forEach(function (s) { (s.members || []).forEach(function (m) { add(m, (m.office || '') + ', ' + (c.shortName || k) + ' · ' + (s.session || '')); }); }); });
+    return out;
+  }
+  function choosePeoplePhoto(name) {
+    return new Promise(function (res) {
+      var want = normName(name), all = peoplePhotos(), seen = {};
+      var list = all.filter(function (x) { if (seen[x.photo]) { seen[x.photo].where += '; ' + x.where; return false; } seen[x.photo] = x; return true; });
+      list.sort(function (a, b) { return (normName(b.name) === want) - (normName(a.name) === want); });
+      var close = function (v) { ov.remove(); res(v || null); };
+      var q = h('input', { type: 'search', placeholder: 'Search by name', class: 'pick__q' });
+      var grid = h('div', { class: 'pick__grid' });
+      function draw() {
+        var t = normName(q.value); grid.innerHTML = '';
+        var shown = list.filter(function (x) { return !t || normName(x.name).indexOf(t) >= 0; });
+        if (!shown.length) grid.appendChild(h('p', { class: 'muted' }, all.length ? 'No photo found for that name.' : 'No photos of people uploaded yet.'));
+        shown.forEach(function (x) {
+          grid.appendChild(h('button', { type: 'button', class: 'pick__item' + (want && normName(x.name) === want ? ' pick__item--match' : ''), onclick: function () { close(x.photo); } },
+            h('img', { src: mediaUrl(x.photo), alt: '' }), h('b', null, x.name), h('small', null, x.where)));
+        });
+      }
+      q.oninput = draw;
+      var ov = h('div', { class: 'pick', onclick: function (e) { if (e.target === ov) close(); } },
+        h('div', { class: 'pick__box' },
+          h('div', { class: 'row' }, h('h2', { class: 'h3', style: { margin: 0, flex: 1 } }, 'Use a photo already on the site'), h('button', { type: 'button', class: 'btn-g', onclick: function () { close(); } }, 'Cancel')),
+          h('p', { class: 'muted small' }, want ? 'Photos of "' + name + '" are shown first. Pick the one from the same academic session.' : 'Pick a photo to reuse.'),
+          q, grid));
+      document.body.appendChild(ov); draw();
+    });
+  }
   function pickPhoto(hint, ratio) {
     return new Promise(function (res) {
-      var inp = h('input', { type: 'file', accept: 'image/*' });
+      var inp = h('input', { type: 'file', accept: 'image/*', style: 'position:fixed;left:-9999px' });
+      document.body.appendChild(inp);
       inp.onchange = function () {
-        var f = inp.files[0]; if (!f) return res(null);
+        var f = inp.files[0]; inp.remove(); if (!f) return res(null);
         var img = new Image(), rd = new FileReader();
         rd.onload = function () { img.src = rd.result; };
         img.onload = function () {
@@ -264,6 +301,7 @@
       box.appendChild(h('div', { class: 'imgf__thumb', style: { aspectRatio: String(f.ratio || 1.5) } }, thumb));
       box.appendChild(h('div', { class: 'imgf__actions' },
         h('button', { type: 'button', class: 'btn-s', onclick: function () { pickPhoto(obj.name || obj.title || f.k, f.ratio).then(function (rel) { if (rel) { set(rel); draw(); updateBadge(); } }); } }, v ? 'Change photo' : 'Upload photo'),
+        /coordinator|executive|president/.test(f.shot || '') ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { choosePeoplePhoto(obj.name).then(function (rel) { if (rel) { set(rel); draw(); updateBadge(); } }); } }, 'Use a photo already on the site') : null,
         v ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { set(''); draw(); } }, 'Remove') : null,
         shot.size ? h('small', { class: 'muted' }, 'Best size: ' + shot.size) : null));
     }
