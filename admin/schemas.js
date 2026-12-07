@@ -15,7 +15,8 @@
   var session = function (withGroup, withChapter) {
     return [
       { k: 'session', t: 'text', l: 'Academic session', ph: '2025/2026', req: true },
-      { k: 'current', t: 'bool', l: 'This is the current team', h: 'Only one session should be current.' },
+      { k: 'startsOn', t: 'date', l: 'Takes office on (optional)', h: 'For a newly appointed team: they stay hidden on the website until this date, then replace the current team automatically. Leave empty for a team already in office.' },
+      { k: 'current', t: 'bool', l: 'This is the current team', h: 'Tick to show this team as current right away. A team with a future "Takes office on" date stays hidden until then.' },
       { k: 'theme', t: 'text', l: 'Theme for the session (optional)' },
       { k: 'note', t: 'text', l: 'Short note (optional)' },
       { k: 'groupPhoto', t: 'image', l: 'Group photo (optional)', shot: 'exec-group', ratio: 1.6 },

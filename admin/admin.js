@@ -359,9 +359,8 @@
     var last = sorted[0];
     var y = last ? U.sessionKey(last.session) + 1 : new Date().getFullYear();
     var name = prompt('New academic session', y + '/' + (y + 1)); if (!name) return;
-    list.forEach(function (s) { s.current = false; });
-    list.unshift({ session: name, current: true, theme: '', groupPhoto: '', members: (last ? last.members : []).map(function (m) { return { group: m.group, office: m.office, name: '', photo: '', chapter: '', course: '' }; }).map(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === undefined) delete m[k]; }); return m; }) });
-    markDirty(); render(); toast('Started ' + name + '. The offices are copied from the last session: fill in the names. ' + (last ? last.session + ' stays in the archive.' : ''));
+    list.unshift({ session: name, current: false, startsOn: '', theme: '', groupPhoto: '', members: (last ? last.members : []).map(function (m) { return { group: m.group, office: m.office, name: '', photo: '', chapter: '', course: '' }; }).map(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === undefined) delete m[k]; }); return m; }) });
+    markDirty(); render(); toast('Added ' + name + ' as the incoming team. It stays hidden on the website: set "Takes office on" so it goes live by itself on that date, or tick "This is the current team" to show it now. The offices are copied from the last session.');
   }
 
   /* ---------- preview ---------- */
@@ -639,7 +638,7 @@
       body = [h('div', { class: 'row row--between' }, h('p', { class: 'muted' }, 'Each academic session keeps its own page, so past teams stay on record. Empty names are treated as vacant offices and hidden.'),
         h('button', { class: 'btn-p', onclick: function () { newSession(sessions); } }, '+ Start new academic session')),
         sessions.map(function (s, i) {
-          return h('details', { class: 'panel', open: i === 0 || null }, h('summary', { class: 'h3' }, s.session || 'Session', s.current ? h('span', { class: 'pill pill--r' }, 'Current') : null, h('span', { class: 'muted small' }, ' · ' + (s.members || []).filter(function (m) { return m.name; }).length + ' named')),
+          return h('details', { class: 'panel', open: i === 0 || null }, h('summary', { class: 'h3' }, s.session || 'Session', (function () { var t = U.lagosToday(); var cur = G.model.currentSession(sessions, t); if (G.model.isIncoming(s, sessions, t)) return h('span', { class: 'pill pill--y' }, s.startsOn ? 'Incoming · takes office ' + U.fmtDate(s.startsOn) : 'Incoming · hidden until you set a date'); return cur && cur.session === s.session ? h('span', { class: 'pill pill--r' }, 'Current') : null; })(), h('span', { class: 'muted small' }, ' · ' + (s.members || []).filter(function (m) { return m.name; }).length + ' named')),
             form(isNat ? S.nationalSession : S.execSession, s, { onChange: function (k, v) { if (k === 'current' && v) { sessions.forEach(function (o) { if (o !== s) o.current = false; }); markDirty(); render(); } } }),
             h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete the whole ' + s.session + ' session? This removes its archive page.')) { sessions.splice(i, 1); markDirty(); render(); } } }, 'Delete this session'));
         })];

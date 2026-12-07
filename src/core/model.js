@@ -23,9 +23,17 @@
   function chapterTitle(c) { return 'GBMSF ' + c.shortName + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter'); }
 
   function sortSessions(list) { return (list || []).slice().sort((a, b) => U.sessionKey(b.session) - U.sessionKey(a.session)); }
-  function currentSession(list) {
-    const s = sortSessions(list);
-    return s.find((x) => x.current) || s[0] || null;
+  /* An incoming team stays hidden until its "takes office on" date (or until it is ticked as current). */
+  function isIncoming(s, list, today) {
+    if (s.startsOn) return s.startsOn > today;
+    if (s.current) return false;
+    const flagged = (list || []).filter((x) => x.current && !(x.startsOn && x.startsOn > today)).map((x) => U.sessionKey(x.session));
+    return flagged.length ? U.sessionKey(s.session) > Math.max.apply(null, flagged) : false;
+  }
+  function liveSessions(list, today) { return sortSessions(list).filter((s) => !isIncoming(s, list, today)); }
+  function currentSession(list, today) {
+    const s = today ? liveSessions(list, today) : sortSessions(list);
+    return s.find((x) => x.current || (today && x.startsOn && x.startsOn <= today)) || s[0] || null;
   }
   const filled = (members) => (members || []).filter((m) => m && String(m.name || '').trim());
 
@@ -49,8 +57,10 @@
       c.next = c.upcoming[0] || null;
       const br = c.break || {};
       c.onBreak = !!(br.active && (!br.from || br.from <= today) && (!br.resumeDate || br.resumeDate > today));
-      c.sessions = sortSessions(c.executives).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
-      c.currentSession = c.sessions.find((s) => s.current) || c.sessions[0] || null;
+      c.sessions = liveSessions(c.executives, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
+      const cs = currentSession(c.executives, today);
+      c.currentSession = (cs && c.sessions.find((s) => s.session === cs.session)) || null;
+      c.sessions.forEach((s) => { s.current = s === c.currentSession; });
       c.contact = c.contact || {};
       c.venue = c.venue || {};
       return c;
@@ -67,8 +77,10 @@
     });
     const currentCoordinator = coordinators.find((p) => p.current) || null;
     const previousCoordinators = coordinators.filter((p) => !p.current);
-    const national = sortSessions(L.national).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
-    const nationalCurrent = national.find((s) => s.current) || national[0] || null;
+    const national = liveSessions(L.national, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
+    const nc = currentSession(L.national, today);
+    const nationalCurrent = (nc && national.find((s) => s.session === nc.session)) || null;
+    national.forEach((s) => { s.current = s === nationalCurrent; });
     const presMember = nationalCurrent && (nationalCurrent.members || []).find((p) => p && /^\s*(national\s+)?president\s*$/i.test(p.office || ''));
     const nationalPresident = presMember ? Object.assign({ session: nationalCurrent.session }, presMember) : null;
 
@@ -100,5 +112,5 @@
     return { settings, about, chapters, chapterBySlug, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
-  G.model = { prepare, SHOTS, chapterTitle, currentSession, sortSessions };
+  G.model = { prepare, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

@@ -18,7 +18,7 @@ The first time on each computer, the console asks for a GitHub access key (see s
 |---|---|
 | Post this month's Sunday topics and preachers | **Sunday services** → pick the chapter → **+ Add next Sunday** or **+ Add several Sundays** → fill in topic, minister, Bible text |
 | Close for the holidays | **Sunday services** → chapter → **Holiday break**: tick *Turn on break mode*, set *We resume on*. The site shows "We resume on …" and switches back by itself on that date. |
-| Put in the new executives for a new academic session | **Leaders & executives** → choose National or a chapter → **+ Start new academic session**. Offices are copied from last session: type the names, add photos. Last year's team stays on its own archive page. |
+| Put in the new executives for a new academic session | **Leaders & executives** → choose National or a chapter → **+ Start new academic session**. Offices are copied from last session: type the names, add photos. The new team is *incoming* and stays hidden: set **Takes office on** and it replaces the current team by itself on that date (or tick *This is the current team* to show it now). Last year's team stays on its own archive page. |
 | Change the National Coordinator | **Leaders & executives** → **National Coordinators** → **+ Add a National Coordinator**, tick *Current*, and enter the year the previous coordinator finished. They move to "Previous National Coordinators" automatically. |
 | Announce a programme | **Events** → **+ New event** → dates, venue, flyer, registration link (e.g. Google Form) |
 | Write news or a testimony | **Blog** → **+ New post**. Choose the chapter under *Posted by* so it shows on that campus page. |
