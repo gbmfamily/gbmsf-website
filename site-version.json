@@ -1,5 +1,5 @@
 {
-  "version": "1.17.0",
+  "version": "1.18.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -198,6 +198,12 @@
       "title": "New look for the National Coordinators pages",
       "installedAt": "2026-12-07T19:23:11.718Z",
       "files": 2
+    },
+    {
+      "version": "1.18.0",
+      "title": "Lighter flame edge",
+      "installedAt": "2026-12-07T21:18:38.254Z",
+      "files": 1
     }
   ]
 }

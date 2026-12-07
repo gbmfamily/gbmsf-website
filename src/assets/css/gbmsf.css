@@ -650,3 +650,9 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
   .coord-step__photo { width: 60px; height: 60px; }
   .coord-step__go { display: none; }
 }
+
+/* ---------- Lighter flame edge (1.18.0): full flames on the home page only ---------- */
+.hero--page .hero__flames, .hero--chapter .hero__flames { height: 30px; }
+.hero--page .hero__inner { padding-bottom: clamp(3rem, 5vw, 4.2rem); }
+.site-footer__flames { display: none; }
+.site-footer { border-top: 4px solid var(--gb-red); }
