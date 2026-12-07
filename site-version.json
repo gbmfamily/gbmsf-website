@@ -1,5 +1,5 @@
 {
-  "version": "1.6.1",
+  "version": "1.7.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -66,6 +66,12 @@
       "title": "Centred footer",
       "installedAt": "2026-12-07T11:59:35.718Z",
       "files": 1
+    },
+    {
+      "version": "1.7.0",
+      "title": "Resources library",
+      "installedAt": "2026-12-07T12:01:28.116Z",
+      "files": 10
     }
   ]
 }

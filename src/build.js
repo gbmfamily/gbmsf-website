@@ -24,6 +24,7 @@ const raw = {
   leadership: readJson(path.join(C, 'leadership.json'), {}),
   events: readJson(path.join(C, 'events.json'), { events: [] }),
   chapters: fs.readdirSync(path.join(C, 'chapters')).filter((f) => f.endsWith('.json')).map((f) => readJson(path.join(C, 'chapters', f))),
+  resources: fs.existsSync(path.join(C, 'resources')) ? fs.readdirSync(path.join(C, 'resources')).filter((f) => f.endsWith('.json')).map((f) => Object.assign({ slug: f.replace(/\.json$/, '') }, readJson(path.join(C, 'resources', f)))) : [],
   posts: fs.readdirSync(path.join(C, 'posts')).filter((f) => f.endsWith('.md')).map((f) => { const fm = G.util.parseFrontMatter(fs.readFileSync(path.join(C, 'posts', f), 'utf8')); fm.data.slug = fm.data.slug || f.replace(/\.md$/, ''); return fm; })
 };
 
@@ -64,7 +65,7 @@ function findChrome() {
   return c.find((p) => p && fs.existsSync(p));
 }
 const chrome = !NO_IMAGES && findChrome();
-let pngCount = 0;
+let pngCount = 0, pdfCount = 0;
 if (chrome) {
   const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'gbmsf-'));
   const fontCss = fs.readFileSync(path.join(ROOT, 'src/assets/css/tokens.css'), 'utf8').replace(/url\(\.\.\/fonts\//g, 'url(file://' + path.join(ROOT, 'src/assets/fonts').replace(/\\/g, '/') + '/');
@@ -91,12 +92,24 @@ if (chrome) {
   shot(svgPage(B.mark('reverse', { pad: 30 }), 192, 192, '#1B1464'), 'icon-192.png', 192, 192);
   shot(svgPage(B.mark('reverse', { pad: 26 }), 180, 180, '#1B1464'), 'apple-touch-icon.png', 180, 180);
   shot(svgPage(B.mark('color', { pad: 4 }), 32, 32), 'favicon-32.png', 32, 32, true);
-  const og = G.buildSite(raw, { version, ogCss: fontCss + brandCss }).ogCards;
-  Object.entries(og).forEach(([k, html]) => shot(html, 'assets/og/' + k + '.png', 1200, 630));
+  const extra = G.buildSite(raw, { version, ogCss: fontCss + brandCss });
+  Object.entries(extra.ogCards).forEach(([k, html]) => shot(html, 'assets/og/' + k + '.png', 1200, 630));
+  // Branded PDFs of resources written in the console
+  const fileRoot = 'file://' + OUT.replace(/\\/g, '/');
+  Object.entries(extra.prints || {}).forEach(([slug, html]) => {
+    const f = path.join(tmp, 'r-' + slug + '.html');
+    fs.writeFileSync(f, html.replace(/(src|href)="\/(?!\/)/g, '$1="' + fileRoot + '/'));
+    const out = path.join(OUT, 'resources', slug, slug + '.pdf');
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    try {
+      execFileSync(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-pdf-header-footer', '--run-all-compositor-stages-before-draw', '--virtual-time-budget=5000', '--print-to-pdf=' + out, 'file://' + f], { stdio: 'ignore', timeout: 60000 });
+      pdfCount++;
+    } catch (e) { console.warn('  ! could not make the PDF for ' + slug); }
+  });
   fs.rmSync(tmp, { recursive: true, force: true });
 } else if (!NO_IMAGES) {
   console.warn('  (Chrome not found: skipped PNG logos and share images. They are made automatically when the site builds on GitHub.)');
 }
 
 const pages = result.pages.length;
-console.log('✔ Built ' + pages + ' pages' + (pngCount ? ' and ' + pngCount + ' images' : '') + ' into ' + path.relative(ROOT, OUT) + '/  (today in Lagos: ' + result.model.today + ')');
+console.log('✔ Built ' + pages + ' pages' + (pngCount ? ' and ' + pngCount + ' images' : '') + (pdfCount ? ' and ' + pdfCount + ' PDFs' : '') + ' into ' + path.relative(ROOT, OUT) + '/  (today in Lagos: ' + result.model.today + ')');

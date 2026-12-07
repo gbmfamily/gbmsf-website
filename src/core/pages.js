@@ -167,6 +167,7 @@
 
       (events.length ? '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Events</div><h2>Coming up</h2></div><a class="link-arrow" href="' + ctx.url('/events/') + '">All events</a></div><div class="grid grid-3">' + events.map((e) => X.eventCard(ctx, e)).join('') + '</div></div></section>' : '') +
 
+      (ctx.m.resources.some((r) => r.chapter === c.slug) ? '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Resources</div><h2>Study with ' + esc(c.shortName) + '</h2></div><a class="link-arrow" href="' + ctx.url('/resources/') + '">All resources</a></div><div class="grid grid-3 snap-m">' + ctx.m.resources.filter((r) => r.chapter === c.slug).slice(0, 6).map((r) => resourceCard(ctx, r)).join('') + '</div></div></section>' : '') +
       '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Blog</div><h2>From GBMSF ' + esc(c.shortName) + '</h2></div>' + (posts.length ? '<a class="link-arrow" href="' + ctx.url(c.path + 'blog/') + '">All ' + esc(c.shortName) + ' posts</a>' : '') + '</div>' +
       (posts.length ? '<div class="grid grid-3">' + posts.slice(0, 3).map((p) => X.postCard(ctx, p)).join('') + '</div>' : '<div class="empty">Stories from ' + esc(c.shortName) + ' are coming soon.</div>') + '</div></section>' +
 
@@ -363,6 +364,7 @@
       'Content on this site may be quoted and cited with a link, including by AI search and answer tools. It may not be used to train AI models.\n\n' +
       '## Chapters\n\n' + m.chapters.map(ch).join('\n') + '\n\n' +
       '## About\n\n- [About GBMSF](' + ctx.abs('/about/') + '): vision, mission pillars (' + a.pillars.map((p) => p.title).join(', ') + '), structure and membership.\n- [What we believe](' + ctx.abs('/beliefs/') + '): Articles of Faith (' + a.beliefs.map((b) => b.title).join(', ') + ').\n- [Leadership](' + ctx.abs('/leadership/') + '): National Coordinator' + (m.currentCoordinator && m.currentCoordinator.name ? ' (' + (m.currentCoordinator.title ? m.currentCoordinator.title + ' ' : '') + m.currentCoordinator.name + ')' : '') + ' (spiritual oversight), National President' + (m.nationalPresident && m.nationalPresident.name ? ' (' + m.nationalPresident.name + ')' : '') + ' (leads day to day), National Cabinet and executives by academic session.\n- [Contact](' + ctx.abs('/contact/') + ')\n\n' +
+      (m.resources.length ? '## Resources\n\n' + m.resources.map((r) => '- [' + r.title + '](' + ctx.abs(r.path) + '): ' + r.category + (r.summary ? '. ' + r.summary : '') + (r.pdf ? ' PDF: ' + ctx.abs(r.pdf) : '')).join('\n') + '\n\n' : '') +
       '## Events\n\n' + (m.upcomingEvents.length ? m.upcomingEvents.map((e) => '- [' + e.title + '](' + ctx.abs(e.path) + '): ' + (e.date ? U.fmtDate(e.date, 'long') : 'date to be announced') + (e.venue ? ', ' + e.venue : '') + '. ' + e.summary).join('\n') : '- No upcoming events listed.') + '\n\n' +
       '## Blog\n\n' + m.posts.slice(0, 25).map((p) => '- [' + p.title + '](' + ctx.abs(p.path) + '): ' + (p.summary || '')).join('\n') + '\n';
   }
@@ -424,6 +426,7 @@
     const card = (title, kicker, lockup) => '<!doctype html><html><head><meta charset="utf-8"><style>' + (ctx.ogCss || '') + 'body{margin:0;width:1200px;height:630px;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#2C2499 0%,#1B1464 45%,#0F0B3E 100%);font-family:"Outfit Variable",sans-serif;color:#fff;position:relative}.k{color:#FFD35D;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:26px;margin-bottom:18px}.t{font-weight:900;font-size:' + (title.length > 60 ? 58 : 74) + 'px;line-height:1.02;letter-spacing:-.02em;max-width:820px}.wrap{position:absolute;left:72px;top:150px;right:330px}.logo{position:absolute;left:72px;top:56px;height:62px}.logo svg{height:62px;width:auto}.mark{position:absolute;right:60px;bottom:110px;width:260px}.mark svg{width:100%;height:auto}.fl{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--flames-red) repeat-x;background-size:auto 100%}</style></head><body><div class="logo">' + (lockup || B.horizontal('reverse')) + '</div><div class="wrap"><div class="k">' + esc(kicker) + '</div><div class="t">' + esc(title) + '</div></div><div class="mark">' + B.mark('reverse') + '</div><div class="fl"></div></body></html>';
     cards['default'] = card('Bringing many sons to glory.', 'Jesus Army · Hebrews 2:10');
     ctx.m.chapters.forEach((c) => { cards['chapter-' + c.slug] = card(c.title, c.typeLabel + ' · ' + c.city, B.chapterLockup(c.label, 'reverse')); });
+    ctx.m.resources.forEach((r) => { if (!r.cover) cards['resource-' + r.slug] = card(r.title, r.category + ' · Free download'); });
     ctx.m.posts.forEach((p) => { if (!p.cover) cards['post-' + p.slug] = card(p.title, (p.chapterObj ? p.chapterObj.title : 'GBMSF') + ' · Blog'); });
     ctx.m.events.forEach((e) => { if (!e.poster) cards['event-' + e.slug] = card(e.title, (e.date ? U.fmtDate(e.date) : 'Date to be announced') + ' · Event'); });
     return cards;
@@ -457,12 +460,74 @@
     return out;
   }
 
+
+  /* ---------- Resources: manuals, discipleship guides, Bible study outlines ---------- */
+  function resourceCard(ctx, r) {
+    const kind = r.hasText ? 'Read online · PDF' : (r.fileExt === 'pdf' ? 'PDF download' : r.fileExt === 'docx' || r.fileExt === 'doc' ? 'Word download' : 'Download');
+    return '<a class="res-card" href="' + ctx.url(r.path) + '"><div class="res-card__cover"><span class="res-card__cat">' + esc(r.category) + '</span>' + I.doc + '<b>' + esc(r.title) + '</b>' + (r.edition ? '<small>' + esc(r.edition) + '</small>' : '') + '</div>' +
+      '<div class="res-card__body">' + (r.summary ? '<p>' + esc(U.truncate(r.summary, 140)) + '</p>' : '') + '<span class="res-card__meta">' + esc(r.chapterObj ? r.chapterObj.title : 'GBMSF National') + ' · ' + kind + '</span></div></a>';
+  }
+  function resourcesIndex(ctx) {
+    const m = ctx.m, cats = m.resourceCategories;
+    const crumbs = [{ name: 'Resources', path: '/resources/' }];
+    const body = X.pageHero(ctx, { crumbs, eyebrow: 'Resources', title: 'Grow in the <span class="hl">Word</span>', lead: 'Manuals, discipleship guides and Bible study outlines for every GBMSF member. Read them here or download a PDF.' }) +
+      '<section class="section"><div class="container">' +
+      (cats.length > 1 ? '<div class="chips res-chips">' + cats.map((c) => '<a class="chip" href="#' + U.slugify(c) + '">' + esc(c) + '</a>').join('') + '</div>' : '') +
+      (m.resources.length ? cats.map((c) => '<div class="res-group" id="' + U.slugify(c) + '"><h2>' + esc(c) + '</h2><div class="grid grid-3 snap-m">' + m.resources.filter((r) => r.category === c).map((r) => resourceCard(ctx, r)).join('') + '</div></div>').join('') : '<div class="empty">Resources are coming soon.</div>') +
+      '</div></section>';
+    return { path: '/resources/', title: 'Resources: manuals, discipleship & Bible study outlines', description: 'Free GBMSF resources: workers\' training manual, discipleship guides and Bible study outlines from Grace Bible Mission Students\' Fellowship. Read online or download as PDF.', body, nav: 'resources', crumbs,
+      jsonld: m.resources.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'GBMSF resources', itemListElement: m.resources.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: ctx.abs(r.path), name: r.title })) }] : [] };
+  }
+  function resourcePage(ctx, r) {
+    const crumbs = [{ name: 'Resources', path: '/resources/' }, { name: r.title, path: r.path }];
+    const meta = [r.edition, r.updated ? 'Updated ' + U.fmtDate(r.updated, 'full') : '', r.chapterObj ? r.chapterObj.title : ''].filter(Boolean).join(' · ');
+    const dl = r.pdf ? '<a class="btn btn--lg" href="' + ctx.url(r.pdf) + '" download="' + esc(r.downloadName) + '">' + I.download.replace('<svg', '<svg width="20" height="20"') + ' Download ' + (r.fileExt === 'pdf' ? 'PDF' : r.fileExt === 'docx' || r.fileExt === 'doc' ? 'Word file' : 'file') + '</a>' : '';
+    const toc = r.sections.length > 1 ? '<nav class="res-toc" aria-label="Contents"><details open><summary>Contents</summary><ol>' + r.sections.map((x) => '<li><a href="#' + x.id + '">' + esc(x.title) + '</a></li>').join('') + '</ol></details></nav>' : '';
+    const past = r.pastEditions.length ? '<div class="res-past"><h3>Earlier editions</h3><ul>' + r.pastEditions.map((e) => '<li><a href="' + ctx.media(e.file) + '" download>' + esc(e.edition || 'Earlier edition') + (e.date ? ' · ' + U.fmtDate(e.date, 'full') : '') + '</a></li>').join('') + '</ul></div>' : '';
+    const body = X.pageHero(ctx, { crumbs, eyebrow: r.category + (r.chapterObj ? ' · ' + r.chapterObj.shortName : ''), title: esc(r.title), lead: (r.summary ? esc(r.summary) : '') + (meta ? '<span class="res-meta">' + esc(meta) + '</span>' : ''), actions: dl ? '<div class="pagehead-actions">' + dl + '</div>' : '' }) +
+      '<section class="section"><div class="container">' +
+      (r.hasText ? '<div class="res-layout' + (toc ? '' : ' res-layout--single') + '">' + toc + '<article class="prose res-body" id="read">' + ctx.md(r.body) + (dl ? '<div class="res-end">' + dl + '</div>' : '') + past + '</article></div>'
+        : '<div class="container--narrow" style="margin-inline:auto">' + (r.about ? '<div class="prose">' + ctx.md(r.about) + '</div>' : '') + (dl ? '<div class="res-end">' + dl + '</div>' : '<div class="empty">The file will be available soon.</div>') + past + '</div>') +
+      '</div></section>';
+    const ld = [{ '@context': 'https://schema.org', '@type': 'LearningResource', name: r.title, description: r.summary || undefined, url: ctx.abs(r.path), learningResourceType: r.category, inLanguage: 'en-NG', isAccessibleForFree: true, version: r.edition || undefined, dateModified: r.updated || undefined, publisher: { '@id': ORG_ID(ctx) }, author: r.chapterObj ? { '@id': ctx.abs(r.chapterObj.path) + '#chapter' } : { '@id': ORG_ID(ctx) }, encoding: r.pdf ? { '@type': 'MediaObject', contentUrl: ctx.abs(r.pdf), encodingFormat: r.fileExt === 'pdf' ? 'application/pdf' : undefined } : undefined, hasPart: r.sections.length ? r.sections.map((x) => ({ '@type': 'CreativeWork', name: x.title, url: ctx.abs(r.path) + '#' + x.id })) : undefined }];
+    return { path: r.path, title: r.title + (r.edition ? ' (' + r.edition + ')' : ''), description: r.summary || ('GBMSF ' + r.category.toLowerCase() + ': ' + r.title + '. Read online or download.'), body, nav: 'resources', crumbs, jsonld: ld, ogKey: 'resource-' + r.slug, image: r.cover || '' };
+  }
+  /* Standalone, print-ready HTML for the branded PDF. The build turns it into <slug>.pdf with Chrome. */
+  function resourcePrint(ctx, r) {
+    const s = ctx.m.settings, org = r.chapterObj ? r.chapterObj.title : 'Grace Bible Mission Students\' Fellowship';
+    const runTitle = (r.title + (r.edition ? ' · ' + r.edition : '')).replace(/["\\]/g, '');
+    const css = '@page{size:A4;margin:22mm 18mm 20mm;@top-left{content:"GBMSF";font:800 8.5pt "Manrope Variable",sans-serif;color:#1B1464;letter-spacing:.12em}@top-right{content:"' + runTitle + '";font:600 8pt "Manrope Variable",sans-serif;color:#6b6b8a}@bottom-center{content:counter(page);font:700 9pt "Manrope Variable",sans-serif;color:#1B1464}@bottom-right{content:"' + String(s.siteUrl || '').replace(/^https?:\/\//, '') + '";font:600 7.5pt "Manrope Variable",sans-serif;color:#9a9ab0}}' +
+      '@page cover{margin:0;@top-left{content:none}@top-right{content:none}@bottom-center{content:none}@bottom-right{content:none}}' +
+      'html{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font:10.5pt/1.6 "Manrope Variable",sans-serif;color:#1d1d35}' +
+      '.cover{page:cover;height:297mm;width:210mm;box-sizing:border-box;padding:24mm 20mm 0;background:radial-gradient(120% 80% at 90% 0%,#2a2398 0%,#1B1464 55%,#100c45 100%);color:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;break-after:page}' +
+      '.cover__logo svg{height:24mm;width:auto}.cover__cat{margin-top:44mm;font:800 10pt "Manrope Variable",sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#FFD35D}' +
+      '.cover h1{font:900 34pt/1.05 "Outfit Variable",sans-serif;margin:5mm 0 6mm;letter-spacing:-.01em}.cover p{font:400 12.5pt/1.5 "Manrope Variable",sans-serif;color:rgba(255,255,255,.82);max-width:140mm;margin:0}' +
+      '.cover__ed{margin-top:9mm;display:inline-block;padding:2.2mm 5mm;border-radius:99px;background:#F60700;font:800 9.5pt "Manrope Variable",sans-serif;align-self:flex-start}' +
+      '.cover__foot{margin-top:auto;padding-bottom:40mm;font:600 9.5pt "Manrope Variable",sans-serif;color:rgba(255,255,255,.75)}.cover__foot b{color:#fff;display:block;font-size:11pt}' +
+      '.cover__flames{position:absolute;left:0;right:0;bottom:0;height:30mm;background-image:var(--flames-white);background-size:auto 100%;background-repeat:repeat-x;opacity:.95}' +
+      '.cover__mark{position:absolute;right:-30mm;top:70mm;opacity:.07}.cover__mark svg{width:150mm;height:auto}' +
+      '.toc{break-after:page}.toc h2,.doc h2{font:900 20pt/1.15 "Outfit Variable",sans-serif;color:#1B1464;margin:0 0 6mm}.toc ol{padding:0;margin:0;list-style:none;counter-reset:t}.toc li{counter-increment:t;display:flex;gap:4mm;padding:3mm 0;border-bottom:1px solid #e6e6f0;font:700 11.5pt "Manrope Variable",sans-serif;color:#1B1464}.toc li:before{content:counter(t,decimal-leading-zero);color:#F60700;min-width:9mm}' +
+      '.toc__note{margin-top:10mm;font-size:9.5pt;color:#6b6b8a}' +
+      '.doc h2{break-before:page;padding-top:2mm;border-top:3mm solid #F60700;padding-top:6mm}.doc h2:first-child{break-before:auto}.doc h3{font:800 13.5pt/1.25 "Manrope Variable",sans-serif;color:#1B1464;margin:7mm 0 2mm;break-after:avoid}.doc h4{font:800 11pt "Manrope Variable",sans-serif;color:#024AA4;margin:5mm 0 1mm;break-after:avoid}' +
+      '.doc p{margin:0 0 3mm;orphans:3;widows:3}.doc ul,.doc ol{margin:0 0 3mm;padding-left:6mm}.doc li{margin:0 0 1.2mm}.doc li::marker{color:#F60700;font-weight:700}' +
+      '.doc blockquote{margin:4mm 0;padding:3mm 5mm;background:#f1f0fb;border-left:1.5mm solid #1B1464;border-radius:0 3mm 3mm 0;color:#1B1464;font-style:italic;break-inside:avoid}.doc blockquote p:last-child{margin:0}' +
+      '.doc strong{color:#1B1464}.doc img{max-width:100%;border-radius:3mm}.doc hr{border:0;border-top:1px solid #dcdcea;margin:6mm 0}.doc a{color:#024AA4}.doc .embed{display:none}' +
+      '.end{break-before:avoid;margin-top:12mm;padding:6mm;border-radius:4mm;background:#1B1464;color:#fff;text-align:center;font:600 9.5pt "Manrope Variable",sans-serif}.end b{display:block;font-size:12pt;color:#FFD35D;margin-bottom:1mm}';
+    const toc = r.sections.length > 1 ? '<section class="toc"><h2>Contents</h2><ol>' + r.sections.map((x) => '<li>' + esc(x.title) + '</li>').join('') + '</ol><p class="toc__note">' + esc(r.edition || '') + (r.updated ? (r.edition ? ' · ' : '') + 'Last updated ' + U.fmtDate(r.updated, 'full') : '') + '. The latest version is always at ' + esc(ctx.abs(r.path).replace(/^https?:\/\//, '')) + '</p></section>' : '';
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(r.title) + '</title><style>' + (ctx.ogCss || '') + css + '</style></head><body>' +
+      '<section class="cover"><div class="cover__mark">' + B.mark('reverse') + '</div><div class="cover__logo">' + (r.chapterObj ? B.chapterLockup(r.chapterObj.label, 'reverse') : B.horizontal('reverse')) + '</div>' +
+      '<div class="cover__cat">' + esc(r.category) + '</div><h1>' + esc(r.title) + '</h1>' + (r.summary ? '<p>' + esc(r.summary) + '</p>' : '') + (r.edition ? '<span class="cover__ed">' + esc(r.edition) + '</span>' : '') +
+      '<div class="cover__foot"><b>' + esc(org) + '</b>' + esc(s.motto ? s.motto + ' · ' : '') + esc(String(s.siteUrl || '').replace(/^https?:\/\//, '')) + '</div><div class="cover__flames"></div></section>' +
+      toc + '<main class="doc">' + ctx.md(r.body) + '<div class="end"><b>' + esc(s.motto || 'Jesus Army!') + '</b>' + esc(org) + ' · ' + esc(ctx.abs(r.path).replace(/^https?:\/\//, '')) + '</div></main></body></html>';
+  }
+
   function allPages(ctx) {
     const m = ctx.m;
     let pages = [home(ctx), about(ctx), beliefs(ctx), chaptersPage(ctx), leadership(ctx), eventsPage(ctx), blogIndex(ctx), contactPage(ctx), brandPage(ctx), notFound(ctx)];
     pages = pages.concat(nationalSessions(ctx), coordinatorsPages(ctx));
     m.chapters.forEach((c) => { pages.push(chapterPage(ctx, c), chapterServices(ctx, c), blogIndex(ctx, c)); pages = pages.concat(chapterExecs(ctx, c)); });
     (m.universities || []).forEach((u) => pages.push(universityPage(ctx, u)));
+    if (m.resources.length) { pages.push(resourcesIndex(ctx)); m.resources.forEach((r) => pages.push(resourcePage(ctx, r))); }
     m.events.forEach((e) => pages.push(eventPage(ctx, e)));
     m.posts.forEach((p) => pages.push(postPage(ctx, p)));
     return pages;
@@ -491,7 +556,8 @@
       try { const host = new URL(m.settings.siteUrl).hostname; if (!/github\.io$/.test(host) && !m.basePath) files['CNAME'] = host + '\n'; } catch (e) { /* ignore */ }
       files['.nojekyll'] = '';
     }
-    return { files, pages, model: m, ctx, ogCards: opts.pagesOnly ? {} : ogCards(ctx, pages) };
+    const prints = {}; if (opts.ogCss) m.resources.filter((r) => r.hasText).forEach((r) => { prints[r.slug] = resourcePrint(ctx, r); });
+    return { files, pages, model: m, ctx, ogCards: opts.pagesOnly ? {} : ogCards(ctx, pages), prints };
   }
 
   G.pages = { buildSite, brandCss, robots, llms };

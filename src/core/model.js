@@ -145,7 +145,27 @@
       return d;
     }).filter((p) => p.title && !p.draft && (!p.date || p.date <= today || opts.preview)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
-    return { settings, about, chapters, chapterBySlug, universities, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    /* Resources: manuals, discipleship guides, Bible study outlines. Text written in the console becomes a
+       web page and a branded PDF (made when the site builds); an uploaded file is offered as a download. */
+    const CAT_ORDER = ['Workers\' training', 'Discipleship', 'Bible study outlines', 'Prayer', 'Evangelism & missions'];
+    const resources = (raw.resources || []).filter((r) => r && r.title && (!r.draft || opts.preview)).map((r0) => {
+      const r = JSON.parse(JSON.stringify(r0));
+      r.slug = r.slug || U.slugify(r.title);
+      r.category = String(r.category || '').trim() || 'Resources';
+      r.chapter = r.chapter || 'national';
+      r.chapterObj = r.chapter !== 'national' ? chapterBySlug[r.chapter] || null : null;
+      r.path = '/resources/' + r.slug + '/';
+      r.hasText = !!String(r.body || '').trim();
+      r.pdf = r.hasText ? r.path + r.slug + '.pdf' : (r.file ? '/' + String(r.file).replace(/^\/+/, '') : '');
+      r.fileExt = r.hasText ? 'pdf' : String(r.file || '').split('.').pop().toLowerCase();
+      r.downloadName = ('GBMSF ' + r.title + (r.edition ? ' ' + r.edition : '')).replace(/[^A-Za-z0-9 &'-]+/g, '').trim().replace(/\s+/g, '-') + '.' + (r.fileExt || 'pdf');
+      r.sections = r.hasText ? String(r.body).split(/\r?\n/).map((l) => l.match(/^#\s+(.+)$/)).filter(Boolean).map((x) => ({ title: x[1].replace(/[*_`]/g, '').trim(), id: U.slugify(x[1]) })) : [];
+      r.pastEditions = (r.pastEditions || []).filter((e) => e && e.file);
+      return r;
+    }).sort((a, b) => { const ia = CAT_ORDER.indexOf(a.category), ib = CAT_ORDER.indexOf(b.category); return a.category === b.category ? String(a.order || 999).localeCompare(String(b.order || 999), undefined, { numeric: true }) || a.title.localeCompare(b.title) : (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.category.localeCompare(b.category); });
+    const resourceCategories = U.uniqueBy(resources.map((r) => r.category), (x) => x);
+
+    return { settings, about, chapters, chapterBySlug, universities, resources, resourceCategories, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
   G.model = { prepare, campusInfo, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };

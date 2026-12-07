@@ -72,7 +72,7 @@
     });
   }
   function parseAll(files) {
-    var d = { settings: {}, about: {}, leadership: { coordinators: [], national: [] }, events: { events: [] }, chapters: {}, posts: {} };
+    var d = { settings: {}, about: {}, leadership: { coordinators: [], national: [] }, events: { events: [] }, chapters: {}, posts: {}, resources: {} };
     Object.keys(files).forEach(function (p) {
       var t = files[p], m;
       try {
@@ -81,6 +81,7 @@
         else if (p === 'content/leadership.json') d.leadership = JSON.parse(t);
         else if (p === 'content/events.json') d.events = JSON.parse(t);
         else if ((m = p.match(/^content\/chapters\/(.+)\.json$/))) d.chapters[m[1]] = JSON.parse(t);
+        else if ((m = p.match(/^content\/resources\/(.+)\.json$/))) d.resources[m[1]] = JSON.parse(t);
         else if ((m = p.match(/^content\/posts\/(.+)\.md$/))) { var fm = U.parseFrontMatter(t); d.posts[m[1]] = Object.assign({}, fm.data, { body: fm.body.trim() }); }
       } catch (e) { toast('Could not read ' + p + ': ' + e.message, 'err'); }
     });
@@ -94,6 +95,7 @@
     out['content/leadership.json'] = j(d.leadership);
     out['content/events.json'] = j(d.events);
     Object.keys(d.chapters).forEach(function (s) { out['content/chapters/' + s + '.json'] = j(d.chapters[s]); });
+    Object.keys(d.resources || {}).forEach(function (s) { out['content/resources/' + s + '.json'] = j(d.resources[s]); });
     Object.keys(d.posts).forEach(function (s) {
       var p = d.posts[s], fm = {}; ['title', 'date', 'chapter', 'author', 'summary', 'cover', 'tags', 'draft'].forEach(function (k) { if (p[k] !== undefined && p[k] !== '' && !(k === 'draft' && !p[k]) && !(k === 'tags' && (!p[k] || !p[k].length))) fm[k] = p[k]; });
       out['content/posts/' + s + '.md'] = U.stringifyFrontMatter(fm, p.body);
@@ -104,9 +106,18 @@
     var now = serialize(state.data), list = [];
     if (!state.baseline) state.baseline = serialize(parseAll(state.original));
     Object.keys(now).forEach(function (p) { if (canon(p, now[p]) !== canon(p, state.baseline[p])) list.push({ path: p, kind: state.original[p] == null ? 'new' : 'edit', text: now[p] }); });
-    Object.keys(state.original).forEach(function (p) { if (now[p] == null && /^content\/(chapters|posts)\//.test(p)) list.push({ path: p, kind: 'delete' }); });
+    Object.keys(state.original).forEach(function (p) { if (now[p] == null && /^content\/(chapters|posts|resources)\//.test(p)) list.push({ path: p, kind: 'delete' }); });
     Object.keys(state.pending).forEach(function (p) { list.push({ path: p, kind: 'photo', b64: state.pending[p].b64 }); });
     return list;
+  }
+  /* A resource whose text changed gets today's date as "Last updated" (shown on the page and in the PDF). */
+  function stampResources() {
+    if (!state.baseline) state.baseline = serialize(parseAll(state.original));
+    Object.keys(state.data.resources || {}).forEach(function (k) {
+      var r = state.data.resources[k], was = state.baseline['content/resources/' + k + '.json'], old = {};
+      try { old = was ? JSON.parse(was) : {}; } catch (e) { old = {}; }
+      if ((r.body || '') !== (old.body || '') || (r.file || '') !== (old.file || '')) r.updated = today();
+    });
   }
   function prune(v) {
     if (Array.isArray(v)) { var a = v.map(prune).filter(function (x) { return x !== undefined; }); return a.length ? a : undefined; }
@@ -115,6 +126,7 @@
   }
   function canon(p, text) { if (text == null) return null; if (/\.json$/.test(p)) { try { return JSON.stringify(prune(JSON.parse(text)) || {}); } catch (e) { return text; } } return text; }
   function publish(message) {
+    stampResources();
     var list = changes(); if (!list.length) { toast('Nothing to publish.'); return Promise.resolve(); }
     if (state.demo) { toast('This is the demo: connect to GitHub to publish.', 'warn'); return Promise.resolve(); }
     setBusy('Publishing ' + list.length + ' change' + (list.length > 1 ? 's' : '') + '…');
@@ -252,6 +264,7 @@
       case 'tags': inp = h('input', { type: 'text', placeholder: f.ph || '', onchange: function (e) { set(e.target.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean)); } }); inp.value = (v || []).join(', '); break;
       case 'strings': return stringsField(f, obj, lab, help);
       case 'image': return imageField(f, obj, set, lab, help);
+      case 'file': return fileField(f, obj, set, lab, help);
       case 'group': {
         obj[f.k] = obj[f.k] || {};
         return h('fieldset', { class: 'group' }, h('legend', null, f.l), help, h('div', { class: 'grid2' }, f.fields.map(function (g) { return field(g, obj[f.k], ctx); })));
@@ -308,6 +321,143 @@
     draw();
     return h('div', { class: 'field' }, lab, help, box);
   }
+  function fileField(f, obj, set, lab, help) {
+    var box = h('div', { class: 'filef' });
+    function draw() {
+      box.innerHTML = '';
+      var v = obj[f.k];
+      box.appendChild(h('div', { class: 'filef__name' }, icon('book'), v ? h('a', { href: mediaUrl(v), target: '_blank', rel: 'noopener' }, String(v).split('/').pop()) : h('span', { class: 'muted' }, 'No file yet')));
+      box.appendChild(h('div', { class: 'imgf__actions' },
+        h('button', { type: 'button', class: 'btn-s', onclick: function () { pickFile(obj.title || obj.edition || f.k).then(function (rel) { if (rel) { set(rel); draw(); updateBadge(); } }); } }, v ? 'Change file' : 'Upload file'),
+        v ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { set(''); draw(); } }, 'Remove') : null));
+    }
+    draw();
+    return h('div', { class: 'field' }, lab, help, box);
+  }
+  function b64OfBuffer(buf) { var b = new Uint8Array(buf), s = '', i; for (i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+  function pickFile(hint) {
+    return new Promise(function (res) {
+      var inp = h('input', { type: 'file', accept: '.pdf,.doc,.docx,application/pdf', style: 'position:fixed;left:-9999px' });
+      document.body.appendChild(inp);
+      inp.onchange = function () {
+        var file = inp.files[0]; inp.remove(); if (!file) return res(null);
+        if (file.size > 25 * 1024 * 1024) { toast('That file is over 25 MB. Please make it smaller first.', 'err'); return res(null); }
+        var ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
+        file.arrayBuffer().then(function (buf) {
+          var rel = 'media/files/' + (U.slugify(hint) || 'file') + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+          var b64 = b64OfBuffer(buf);
+          state.pending['content/' + rel] = { b64: b64, dataUrl: 'data:' + (file.type || 'application/octet-stream') + ';base64,' + b64 };
+          res(rel);
+        });
+      };
+      inp.click();
+    });
+  }
+  /* ---------- Word (.docx) import: turns headings, bold, italics, lists and quotes into the console's text format ---------- */
+  function unzipEntry(buf, name) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), i, eocd = -1;
+    for (i = u8.length - 22; i >= 0 && i > u8.length - 70000; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) return Promise.reject(new Error('This is not a Word (.docx) file.'));
+    var n = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true), dec = new TextDecoder();
+    for (i = 0; i < n; i++) {
+      var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      var nm = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+      if (nm === name) {
+        var start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = u8.subarray(start, start + csize);
+        if (method === 0) return Promise.resolve(dec.decode(data));
+        if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('This browser cannot open Word files. Please use an up-to-date Chrome, Edge or Safari.'));
+        return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      }
+      p += 46 + nl + xl + cl;
+    }
+    return Promise.resolve(null);
+  }
+  function docxToMarkdown(buf) {
+    return Promise.all([unzipEntry(buf, 'word/document.xml'), unzipEntry(buf, 'word/styles.xml')]).then(function (r) {
+      if (!r[0]) throw new Error('Could not find the text inside this Word file.');
+      var X = new DOMParser(), doc = X.parseFromString(r[0], 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      var names = {};
+      if (r[1]) { var st = X.parseFromString(r[1], 'application/xml').getElementsByTagNameNS(W, 'style'); for (var i = 0; i < st.length; i++) { var nmEl = st[i].getElementsByTagNameNS(W, 'name')[0]; names[st[i].getAttributeNS(W, 'styleId')] = (nmEl ? nmEl.getAttributeNS(W, 'val') : '').toLowerCase(); } }
+      var on = function (rp, tag) { var e = rp && rp.getElementsByTagNameNS(W, tag)[0]; if (!e) return false; var v = e.getAttributeNS(W, 'val'); return !(v === '0' || v === 'false' || v === 'none'); };
+      var out = [], body = doc.getElementsByTagNameNS(W, 'body')[0], ps = body ? body.getElementsByTagNameNS(W, 'p') : [];
+      for (var k = 0; k < ps.length; k++) {
+        var pEl = ps[k], ppr = pEl.getElementsByTagNameNS(W, 'pPr')[0], sid = '';
+        if (ppr) { var ps1 = ppr.getElementsByTagNameNS(W, 'pStyle')[0]; if (ps1) sid = ps1.getAttributeNS(W, 'val'); }
+        var sname = names[sid] || sid.toLowerCase(), text = '', runs = pEl.getElementsByTagNameNS(W, 'r');
+        for (var j = 0; j < runs.length; j++) {
+          var rn = runs[j], rpr = rn.getElementsByTagNameNS(W, 'rPr')[0], t = '';
+          for (var c = rn.firstChild; c; c = c.nextSibling) { if (c.localName === 't') t += c.textContent; else if (c.localName === 'tab') t += ' '; else if (c.localName === 'br') t += ' '; }
+          if (!t) continue;
+          var lead = t.match(/^\s*/)[0], trail = t.match(/\s*$/)[0], core = t.trim();
+          if (core && on(rpr, 'b') && !/heading|title/.test(sname)) core = '**' + core + '**';
+          if (core && on(rpr, 'i')) core = '*' + core + '*';
+          text += lead + core + (core ? trail : '');
+        }
+        text = text.replace(/\*\*\*\*/g, '').replace(/\*\*\s*\*\*/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!text) continue;
+        var plain = text.replace(/[*]/g, '');
+        if (/^(title|heading 1|heading1)$/.test(sname)) out.push('# ' + plain);
+        else if (/^(heading 2|heading2|subtitle)$/.test(sname)) out.push('## ' + plain);
+        else if (/^heading ?[3-9]$/.test(sname)) out.push('### ' + plain);
+        else if (/quote/.test(sname)) out.push('> ' + text);
+        else if ((ppr && ppr.getElementsByTagNameNS(W, 'numPr')[0]) || /list/.test(sname)) out.push('- ' + text.replace(/^([-•●▪◦·]|\d+[.)])\s*/, ''));
+        else out.push(text);
+      }
+      return out.join('\n\n').replace(/^(- .*)\n\n(?=- )/gm, '$1\n');
+    });
+  }
+  function importWord(r) {
+    return new Promise(function (res) {
+      var inp = h('input', { type: 'file', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', style: 'position:fixed;left:-9999px' });
+      document.body.appendChild(inp);
+      inp.onchange = function () {
+        var file = inp.files[0]; inp.remove(); if (!file) return res(false);
+        if (/\.doc$/i.test(file.name)) { toast('Please save it as .docx first (Word: File → Save As → Word Document).', 'warn'); return res(false); }
+        file.arrayBuffer().then(docxToMarkdown).then(function (md) {
+          if (String(r.body || '').trim() && !confirm('Replace the current text with the text from ' + file.name + '?')) return res(false);
+          r.body = md; markDirty(); toast('Imported ' + file.name + '. Check the headings, then publish. Pictures are not imported: add them with the Photo button.'); res(true);
+        }).catch(function (e) { toast(e.message || 'Could not read that file.', 'err'); res(false); });
+      };
+      inp.click();
+    });
+  }
+  function newEdition(slug) {
+    var r = state.data.resources[slug];
+    var name = prompt('Name of the new edition (e.g. 2nd edition, 2027).\n\nThe current one is kept under "Earlier editions" so people can still download it.', ''); if (!name) return;
+    var keep = function (file) { r.pastEditions = r.pastEditions || []; r.pastEditions.unshift({ edition: r.edition || 'Earlier edition', date: r.updated || '', file: file }); r.edition = name; r.updated = today(); markDirty(); render(); toast('New edition started. Make your changes, then publish.'); };
+    if (!String(r.body || '').trim()) { if (r.file) { var old = r.file; r.file = ''; keep(old); toast('Now upload the file for ' + name + '.', 'warn'); } else { r.edition = name; markDirty(); render(); } return; }
+    var url = String(state.data.settings.siteUrl || '').replace(/\/+$/, '') + '/resources/' + slug + '/' + slug + '.pdf';
+    fetch(url, { cache: 'no-store' }).then(function (x) { if (!x.ok) throw new Error(); return x.arrayBuffer(); }).then(function (buf) {
+      var rel = 'media/files/' + slug + '-' + (U.slugify(r.edition || 'earlier-edition')) + '-' + Math.random().toString(36).slice(2, 6) + '.pdf';
+      var b64 = b64OfBuffer(buf); state.pending['content/' + rel] = { b64: b64, dataUrl: 'data:application/pdf;base64,' + b64 };
+      keep(rel);
+    }).catch(function () {
+      if (confirm('Could not fetch the current PDF from the website (maybe it has never been published). Start the new edition without keeping a copy of the old one?')) { r.edition = name; r.updated = today(); markDirty(); render(); }
+    });
+  }
+  function newResource() {
+    var title = prompt('Title of the new resource (e.g. Workers\' Training Manual)'); if (!title) return;
+    var slug = U.slugify(title); var n = 2; while (state.data.resources[slug]) slug = U.slugify(title) + '-' + n++;
+    state.data.resources[slug] = { title: title, category: '', chapter: 'national', summary: '', edition: '', updated: today(), body: '', file: '', draft: true };
+    markDirty(); go('resources', slug);
+  }
+  function resourcesView() {
+    var rs = state.data.resources || (state.data.resources = {});
+    if (state.sub && rs[state.sub]) {
+      var r = rs[state.sub], slug = state.sub;
+      var cats = h('datalist', { id: 'res-cats' }, ['Workers\' training', 'Discipleship', 'Bible study outlines', 'Prayer', 'Evangelism & missions'].concat(Object.keys(rs).map(function (k) { return rs[k].category; })).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (c) { return h('option', { value: c }); }));
+      var formEl = form(S.resource, r);
+      var catInput = formEl.querySelector && formEl.querySelectorAll('input[type=text]')[1]; if (catInput) catInput.setAttribute('list', 'res-cats');
+      return [head(r.title || 'Resource', 'Web address: /resources/' + slug + '/' + (String(r.body || '').trim() ? ' · The PDF is made automatically each time you publish.' : ''), [h('button', { class: 'btn-g', onclick: function () { go('resources'); } }, '← All resources'), h('button', { class: 'btn-g', onclick: function () { importWord(r).then(function (ok) { if (ok) render(); }); } }, 'Import from Word'), h('button', { class: 'btn-g', onclick: function () { newEdition(slug); } }, 'Start a new edition'), h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]),
+        r.draft ? h('div', { class: 'note' }, 'This is a draft, so it is not on the website yet. Untick "Draft" below when it is ready.') : null,
+        cats, h('section', { class: 'panel' }, formEl),
+        h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete "' + r.title + '" from the website?')) { delete rs[slug]; markDirty(); go('resources'); } } }, 'Delete resource')];
+    }
+    var keys = Object.keys(rs).sort(function (a, b) { return String(rs[a].category || '').localeCompare(String(rs[b].category || '')) || String(rs[a].title).localeCompare(String(rs[b].title)); });
+    return [head('Resources', 'Manuals, discipleship guides and Bible study outlines. Write or import the text once: the website shows it as a page and makes a branded PDF to download.', [h('button', { class: 'btn-p', onclick: newResource }, '+ New resource')]),
+      keys.length ? h('div', { class: 'rows' }, keys.map(function (k) { var r = rs[k]; return h('button', { class: 'rowitem', onclick: function () { go('resources', k); } }, h('b', null, r.title), h('span', { class: 'muted' }, (r.category || 'No category') + (r.edition ? ' · ' + r.edition : '') + ' · ' + (r.chapter && r.chapter !== 'national' ? (state.data.chapters[r.chapter] || {}).shortName || r.chapter : 'National')), r.draft ? h('span', { class: 'pill' }, 'Draft') : null); }))
+        : h('div', { class: 'panel muted' }, 'No resources yet. Click "+ New resource" to add your first manual or study outline.')];
+  }
   function markdownField(f, obj, set, lab, help) {
     var ta = h('textarea', { class: 'md' + (f.tall ? ' md--tall' : ''), rows: f.tall ? 18 : 6, oninput: function (e) { set(e.target.value); prev.innerHTML = U.markdown(e.target.value, { media: mediaUrl }); } });
     ta.value = obj[f.k] || '';
@@ -315,6 +465,7 @@
     var wrapSel = function (a, b) { var s = ta.selectionStart, e = ta.selectionEnd, t = ta.value; ta.value = t.slice(0, s) + a + t.slice(s, e) + b + t.slice(e); ta.focus(); ta.selectionStart = s + a.length; ta.selectionEnd = e + a.length; set(ta.value); prev.innerHTML = U.markdown(ta.value, { media: mediaUrl }); };
     var line = function (p) { var s = ta.selectionStart, t = ta.value, ls = t.lastIndexOf('\n', s - 1) + 1; ta.value = t.slice(0, ls) + p + t.slice(ls); set(ta.value); prev.innerHTML = U.markdown(ta.value, { media: mediaUrl }); };
     var bar = h('div', { class: 'md-bar' },
+      f.sections ? h('button', { type: 'button', onclick: function () { line('# '); }, title: 'New section (starts a new page in the PDF)' }, '§ Section') : null,
       h('button', { type: 'button', onclick: function () { line('## '); }, title: 'Heading' }, 'H'),
       h('button', { type: 'button', onclick: function () { wrapSel('**', '**'); }, title: 'Bold' }, h('b', null, 'B')),
       h('button', { type: 'button', onclick: function () { wrapSel('*', '*'); }, title: 'Italic' }, h('i', null, 'I')),
@@ -366,7 +517,7 @@
   /* ---------- preview ---------- */
   function rawContent() {
     var d = state.data;
-    return { settings: d.settings, about: d.about, leadership: d.leadership, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
+    return { settings: d.settings, about: d.about, leadership: d.leadership, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), resources: Object.keys(d.resources || {}).map(function (s) { return Object.assign({ slug: s }, d.resources[s]); }), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
   }
   function chapterPath(slug) {
     var list = Object.keys(state.data.chapters || {}).map(function (k) { return Object.assign({ slug: k }, state.data.chapters[k]); });
@@ -549,7 +700,7 @@
 
   function shell(main) {
     var n = changes().length;
-    var nav = [['home', 'Home', 'flame'], ['services', 'Sunday services', 'calendar'], ['people', 'Leaders & executives', 'users'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book'], ['chapters', 'Chapters', 'pin'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['letters', 'Letterheads', 'mail'], ['updates', 'Updates', 'external']];
+    var nav = [['home', 'Home', 'flame'], ['services', 'Sunday services', 'calendar'], ['people', 'Leaders & executives', 'users'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book'], ['resources', 'Resources', 'book'], ['chapters', 'Chapters', 'pin'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['letters', 'Letterheads', 'mail'], ['updates', 'Updates', 'external']];
     $app.innerHTML = '';
     $app.appendChild(h('div', { class: 'shell' },
       h('aside', { class: 'side' },
@@ -568,6 +719,7 @@
     if (v === 'events') { var e = s != null && state.data.events.events[s]; return e ? '/events/' + (e.slug || U.slugify(e.title)) + '/' : '/events/'; }
     if (v === 'blog' && s) { var p = state.data.posts[s]; return p && p.chapter && p.chapter !== 'national' ? chapterPath(p.chapter) + 'blog/' + s + '/' : '/blog/' + s + '/'; }
     if (v === 'blog') return '/blog/';
+    if (v === 'resources') { var r = s && state.data.resources[s]; return r ? '/resources/' + s + '/' : '/resources/'; }
     if (v === 'site') return '/about/';
     return '/';
   }
@@ -790,7 +942,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, chapters: chaptersView, site: siteView, photos: photosView, letters: lettersView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, photos: photosView, letters: lettersView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }

@@ -117,6 +117,19 @@
       { k: 'registrationUrl', t: 'url', l: 'Registration link', h: 'e.g. a Google Form link' }, { k: 'registrationDeadline', t: 'date', l: 'Registration closes', half: true },
       { k: 'contact', t: 'text', l: 'Enquiries (phone / WhatsApp)', half: true }
     ],
+    resource: [
+      { k: 'title', t: 'text', l: 'Title', ph: 'Workers\' Training Manual', req: true },
+      { k: 'category', t: 'text', l: 'Category', ph: 'Workers\' training', half: true, list: 'res-cats', h: 'Resources with the same category are shown together, e.g. Workers\' training, Discipleship, Bible study outlines.' },
+      { k: 'chapter', t: 'chapter', l: 'From', national: true, half: true },
+      { k: 'summary', t: 'textarea', l: 'Short description (1–2 sentences, used on the card, the PDF cover and by Google)' },
+      { k: 'edition', t: 'text', l: 'Edition (optional)', ph: '1st edition, 2026', half: true },
+      { k: 'updated', t: 'date', l: 'Last updated', half: true, h: 'Set automatically when you publish a change to the text.' },
+      { k: 'body', t: 'markdown', l: 'The text', tall: true, sections: true, h: 'Use "Section" for each main part (each one starts a new page in the PDF and appears in the contents). Use "H" for smaller headings inside a section. Have it in Word already? Use "Import from Word" above. Leave empty if you only want to offer an uploaded file.' },
+      { k: 'file', t: 'file', l: 'Or upload a ready-made file (PDF or Word)', h: 'Only used when "The text" is empty. Good for documents you do not want to retype.' },
+      { k: 'order', t: 'number', l: 'Order in its category (optional)', half: true, h: 'Lower numbers come first.' },
+      { k: 'draft', t: 'bool', l: 'Draft (don\'t show on the website yet)' },
+      { k: 'pastEditions', t: 'list', l: 'Earlier editions', item: 'edition', h: 'Filled in for you by "Start a new edition". Each stays downloadable.', fields: [{ k: 'edition', t: 'text', l: 'Edition', half: true }, { k: 'date', t: 'date', l: 'Date', half: true }, { k: 'file', t: 'file', l: 'File' }] }
+    ],
     post: [
       { k: 'title', t: 'text', l: 'Title', req: true },
       { k: 'chapter', t: 'chapter', l: 'Posted by', national: true },
