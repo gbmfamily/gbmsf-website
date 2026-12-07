@@ -359,7 +359,7 @@
     var last = sorted[0];
     var y = last ? U.sessionKey(last.session) + 1 : new Date().getFullYear();
     var name = prompt('New academic session', y + '/' + (y + 1)); if (!name) return;
-    list.unshift({ session: name, current: false, startsOn: '', theme: '', groupPhoto: '', members: (last ? last.members : []).map(function (m) { return { group: m.group, office: m.office, name: '', photo: '', chapter: '', course: '' }; }).map(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === undefined) delete m[k]; }); return m; }) });
+    list.unshift({ session: name, current: false, startsOn: '', theme: '', groupPhoto: '', members: (last ? last.members : []).map(function (m) { return { group: m.group, office: m.office, name: '', photo: '', chapter: '', course: '', level: '' }; }).map(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === undefined) delete m[k]; }); return m; }) });
     markDirty(); render(); toast('Added ' + name + ' as the incoming team. It stays hidden on the website: set "Takes office on" so it goes live by itself on that date, or tick "This is the current team" to show it now. The offices are copied from the last session.');
   }
 

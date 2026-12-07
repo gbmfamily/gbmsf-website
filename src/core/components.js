@@ -58,7 +58,7 @@
     return '<article class="person"><div class="person__photo">' + photo + '</div><h3 class="person__name">' + esc(p.name) + '</h3>' +
       (p.office ? '<p class="person__role">' + esc(p.office) + '</p>' : '') +
       (p.chapter && o.chapters && o.chapters[p.chapter] ? '<p class="person__extra">' + esc(o.chapters[p.chapter].shortName) + '</p>' : (p.chapter ? '<p class="person__extra">' + esc(p.chapter) + '</p>' : '')) +
-      (p.course ? '<p class="person__extra">' + esc(p.course) + '</p>' : '') + '</article>';
+      (p.course || p.level ? '<p class="person__extra">' + esc([p.course, p.level].filter(Boolean).join(' · ')) + '</p>' : '') + '</article>';
   }
   function peopleGrouped(ctx, session, o) {
     const people = session.people || [];
