@@ -1,5 +1,5 @@
 {
-  "version": "1.18.0",
+  "version": "1.19.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -204,6 +204,12 @@
       "title": "Lighter flame edge",
       "installedAt": "2026-12-07T21:18:38.254Z",
       "files": 1
+    },
+    {
+      "version": "1.19.0",
+      "title": "Add to calendar",
+      "installedAt": "2026-12-07T21:54:02.896Z",
+      "files": 3
     }
   ]
 }

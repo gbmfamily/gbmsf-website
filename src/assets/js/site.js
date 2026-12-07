@@ -159,3 +159,15 @@
   window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   onScroll();
 })();
+
+/* ---------- Add to calendar: Google Calendar on Android, subscribe on iPhone/Mac, .ics file elsewhere ---------- */
+(function () {
+  var ua = navigator.userAgent || '';
+  var android = /Android/i.test(ua), apple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+  document.querySelectorAll('a[data-cal]').forEach(function (a) {
+    var abs = a.href, kind = a.getAttribute('data-cal');
+    if (kind === 'event' && android && a.getAttribute('data-gcal')) { a.href = a.getAttribute('data-gcal'); a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; }
+    else if (kind === 'feed' && android) { a.href = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(abs.replace(/^https?:/, 'webcal:')); a.removeAttribute('download'); a.target = '_blank'; a.rel = 'noopener'; }
+    else if (kind === 'feed' && apple) { a.href = abs.replace(/^https?:/, 'webcal:'); a.removeAttribute('download'); }
+  });
+})();

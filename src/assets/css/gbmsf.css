@@ -656,3 +656,9 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .hero--page .hero__inner { padding-bottom: clamp(3rem, 5vw, 4.2rem); }
 .site-footer__flames { display: none; }
 .site-footer { border-top: 4px solid var(--gb-red); }
+
+/* ---------- Add to calendar (1.19.0): one quiet link ---------- */
+.cal-link { display: inline-flex; align-items: center; gap: .5em; margin-top: 1rem; font-family: var(--font-display); font-weight: 800; font-size: .95rem; color: var(--gb-blue, #0064FF); text-decoration: none; }
+.cal-link svg { width: 18px; height: 18px; color: var(--gb-red); }
+.cal-link:hover span, .cal-link:focus-visible span { text-decoration: underline; text-underline-offset: 3px; }
+.stack > .cal-link { margin-top: 0; justify-self: start; }

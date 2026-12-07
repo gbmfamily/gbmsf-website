@@ -200,7 +200,7 @@
       '<div class="hero__visual"><div class="shield-frame">' + X.img(ctx, c.heroPhoto, c.title + ' fellowship', 'chapter-hero', { eager: true, variant: c.type === 'campus' ? 'navy' : '' }) + '</div><span class="sticker sticker--a' + (c.type === 'campus' ? ' sticker--yellow' : '') + '">' + esc(c.shortName) + '</span></div></div><div class="hero__flames" style="background-image:var(--flames-white)"></div></section>' +
 
       '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div class="eyebrow">' + B.flame() + 'Welcome</div><h2>' + (c.type === 'campus' ? 'Your church home at ' + esc(c.shortName) : 'Your GBMSF family at ' + esc(c.shortName)) + '</h2><p class="lead">' + esc(c.intro) + '</p>' + (c.about ? '<div class="prose">' + ctx.md(c.about) + '</div>' : '') +
-      (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => '<div class="weekly__row"><span>' + esc(x.title) + '</span><span>' + esc((x.day ? x.day + 's' : 'Day TBC') + (x.time ? ' · ' + U.fmtTime(x.time) : ' · time TBC')) + '</span></div>').join('') + '</div>' : '') + '</div>' +
+      (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => '<div class="weekly__row"><span>' + esc(x.title) + '</span><span>' + esc((x.day ? x.day + 's' : 'Day TBC') + (x.time ? ' · ' + U.fmtTime(x.time) : ' · time TBC')) + '</span></div>').join('') + '</div>' + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Add these to your calendar') : '') : '') + '</div>' +
       '<div><div class="eyebrow">' + B.flame() + (c.type === 'campus' ? 'This Sunday' : 'What\'s next') + '</div>' + scheduleBlock + '</div></div></div></section>' +
 
       '<section class="section section--mist" id="visit"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Plan your visit</div><h2>Where to find us</h2></div></div><div class="split" style="align-items:start"><div>' + X.mapEmbed(ctx, c) +
@@ -351,7 +351,7 @@
     const body = X.pageHero(ctx, { crumbs, eyebrow: (e.chapterObj ? e.chapterObj.title : 'National event') + (e.isPast ? ' · Past event' : ''), title: esc(e.title), lead: esc(e.summary), actions: '<div class="pagehead-actions">' + reg + '</div>' }) +
       '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div style="border-radius:28px;overflow:hidden;aspect-ratio:16/10;margin-bottom:2rem">' + X.img(ctx, e.poster, e.title + ' flyer', 'event', { variant: 'fire' }) + '</div><div class="prose">' + ctx.md(e.body) + '</div></div>' +
       '<aside class="stack"><div class="event-facts"><div>' + I.calendar + '<span>' + esc(when) + '</span></div>' + (e.time ? '<div>' + I.clock + '<span>' + esc(U.fmtTime(e.time)) + '</span></div>' : '') + '<div>' + I.pin + '<span>' + esc([e.venue, e.address].filter(Boolean).join(', ') || 'Venue to be announced') + '</span></div>' + (e.fee ? '<div>' + I.ticket + '<span>' + esc(e.fee) + '</span></div>' : '') + (e.registrationDeadline ? '<div>' + I.clock + '<span>Register by ' + esc(U.fmtDate(e.registrationDeadline, 'long')) + '</span></div>' : '') + (e.contact ? '<div>' + I.phone + '<span>' + esc(e.contact) + '</span></div>' : '') + '</div>' + reg +
-      '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(e.title + ' ' + ctx.abs(e.path)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(e.path)) + '">Copy link</button></div></aside></div></div></section>';
+      (e.isPast || !eventCal(ctx, e) ? '' : calLink(ctx, e.path + 'event.ics', 'event', eventCal(ctx, e).gcal, 'Add to calendar')) + '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(e.title + ' ' + ctx.abs(e.path)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(e.path)) + '">Copy link</button></div></aside></div></div></section>';
     const ld = e.date ? [{ '@context': 'https://schema.org', '@type': 'Event', name: e.title, description: e.summary, startDate: U.isoLagos(e.date, e.time), endDate: e.endDate ? U.isoLagos(e.endDate, '') : undefined, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: e.venue || 'To be announced', address: e.address || e.venue || 'Nigeria' }, image: e.poster ? ctx.abs('/' + e.poster) : ctx.abs('/assets/og/default.png'), organizer: { '@id': e.chapterObj ? ctx.abs(e.chapterObj.path) + '#chapter' : ORG_ID(ctx) }, offers: e.registrationUrl ? { '@type': 'Offer', url: e.registrationUrl, availability: 'https://schema.org/InStock', price: /free/i.test(e.fee || 'free') ? '0' : undefined, priceCurrency: 'NGN', validThrough: e.registrationDeadline || undefined } : undefined, url: ctx.abs(e.path) }] : [];
     return { path: e.path, title: e.title, description: e.summary + (e.date ? ' ' + when + '.' : ''), body, nav: 'events', crumbs, jsonld: ld, image: e.poster || '', ogKey: 'event-' + e.slug };
   }
@@ -615,6 +615,57 @@
     return pages;
   }
 
+
+  /* ---------- Add to calendar: .ics files (events = one event; chapters = weekly meetings feed) ---------- */
+  const CAL = (function () {
+    const icsEsc = (t) => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const fold = (line) => { const out = []; while (line.length > 74) { out.push(line.slice(0, 74)); line = ' ' + line.slice(74); } out.push(line); return out.join('\r\n'); };
+    const pad = (n) => String(n).padStart(2, '0');
+    const okTime = (t) => /^\d{1,2}:\d{2}/.test(t || '');
+    /* Lagos is UTC+1 all year, so a local date + time becomes UTC by taking off one hour. */
+    function utc(date, time, addHours) {
+      const [y, mo, d] = date.split('-').map(Number); const [h, mi] = time.split(':').map(Number);
+      const x = new Date(Date.UTC(y, mo - 1, d, h - 1 + (addHours || 0), mi));
+      return x.getUTCFullYear() + pad(x.getUTCMonth() + 1) + pad(x.getUTCDate()) + 'T' + pad(x.getUTCHours()) + pad(x.getUTCMinutes()) + '00Z';
+    }
+    const ymd = (date) => date.replace(/-/g, '');
+    function nextDay(date) { const [y, mo, d] = date.split('-').map(Number); const x = new Date(Date.UTC(y, mo - 1, d + 1)); return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate()); }
+    /* {start, end} in ICS form, plus the Google Calendar "dates" value */
+    function span(date, endDate, time, hours) {
+      if (okTime(time) && (!endDate || endDate === date)) { const a = utc(date, time), b = utc(date, time, hours || 2); return { start: 'DTSTART:' + a, end: 'DTEND:' + b, g: a + '/' + b }; }
+      const last = nextDay(endDate && endDate > date ? endDate : date);
+      return { start: 'DTSTART;VALUE=DATE:' + ymd(date), end: 'DTEND;VALUE=DATE:' + ymd(last), g: ymd(date) + '/' + ymd(last) };
+    }
+    function file(name, events) {
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GBMSF//Website//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEsc(name), 'X-WR-TIMEZONE:Africa/Lagos', 'REFRESH-INTERVAL;VALUE=DURATION:P1D', 'X-PUBLISHED-TTL:P1D'];
+      events.forEach((e) => { lines.push('BEGIN:VEVENT', 'UID:' + e.uid, 'DTSTAMP:' + stamp, e.when.start, e.when.end); if (e.rrule) lines.push('RRULE:' + e.rrule); lines.push('SUMMARY:' + icsEsc(e.title)); if (e.location) lines.push('LOCATION:' + icsEsc(e.location)); if (e.description) lines.push('DESCRIPTION:' + icsEsc(e.description)); if (e.url) lines.push('URL:' + e.url); lines.push('END:VEVENT'); });
+      lines.push('END:VCALENDAR');
+      return lines.map(fold).join('\r\n') + '\r\n';
+    }
+    const DAY = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
+    const RR = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+    function firstOn(today, day) { const [y, mo, d] = today.split('-').map(Number); const x = new Date(Date.UTC(y, mo - 1, d)); x.setUTCDate(x.getUTCDate() + ((DAY[day] - x.getUTCDay() + 7) % 7)); return x.getUTCFullYear() + '-' + pad(x.getUTCMonth() + 1) + '-' + pad(x.getUTCDate()); }
+    return { span, file, firstOn, DAY, RR };
+  })();
+  const host = (ctx) => { try { return new URL(ctx.m.settings.siteUrl).hostname; } catch (e) { return 'gbmsf.org'; } };
+  function eventCal(ctx, e) {
+    if (!e.date) return null;
+    const when = CAL.span(e.date, e.endDate, e.time, 3);
+    const location = [e.venue, e.address].filter((x) => x && !/to be announced/i.test(x)).join(', ');
+    const ev = { uid: 'event-' + e.slug + '@' + host(ctx), when, title: e.title, location, description: [e.summary, ctx.abs(e.path)].filter(Boolean).join('\n\n'), url: ctx.abs(e.path) };
+    const gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + when.g + '&details=' + encodeURIComponent(ev.description) + (location ? '&location=' + encodeURIComponent(location) : '');
+    return { path: e.path + 'event.ics', ics: CAL.file(e.title, [ev]), gcal };
+  }
+  function chapterCal(ctx, c) {
+    const list = (c.meetings || []).filter((x) => x.title && x.day in CAL.DAY);
+    if (!list.length) return null;
+    const location = [c.venue && c.venue.name && !/to be confirmed/i.test(c.venue.name) ? c.venue.name : '', c.venue && c.venue.address].filter(Boolean).join(', ');
+    const evs = list.map((x, i) => ({ uid: 'meeting-' + c.slug + '-' + i + '@' + host(ctx), when: CAL.span(CAL.firstOn(ctx.m.today, x.day), '', x.time, 2), rrule: 'FREQ=WEEKLY;BYDAY=' + CAL.RR[CAL.DAY[x.day]], title: 'GBMSF ' + c.shortName + ': ' + x.title, location, description: 'Weekly meeting of ' + c.title + '. Check the website for breaks and changes: ' + ctx.abs(c.path), url: ctx.abs(c.path) }));
+    return { path: c.path + 'calendar.ics', ics: CAL.file('GBMSF ' + c.shortName, evs) };
+  }
+  const calLink = (ctx, href, kind, gcal, label) => '<a class="cal-link" href="' + ctx.url(href) + '" download data-cal="' + kind + '"' + (gcal ? ' data-gcal="' + esc(gcal) + '"' : '') + '>' + I.calendar + '<span>' + label + '</span></a>';
+
   function buildSite(raw, opts) {
     opts = opts || {};
     const m = G.model.prepare(raw, opts);
@@ -628,6 +679,8 @@
     pages.forEach((p) => { files[p.file || (p.path.replace(/^\//, '') + 'index.html')] = X.layout(ctx, p); });
     Object.assign(files, campusRedirects(ctx, pages));
     if (!opts.pagesOnly) {
+      m.events.forEach((e) => { const k = eventCal(ctx, e); if (k) files[k.path.replace(/^\//, '')] = k.ics; });
+      m.chapters.forEach((c) => { const k = chapterCal(ctx, c); if (k) files[k.path.replace(/^\//, '')] = k.ics; });
       files['robots.txt'] = robots(ctx);
       files['llms.txt'] = llms(ctx);
       files['sitemap.xml'] = sitemap(ctx, pages);
