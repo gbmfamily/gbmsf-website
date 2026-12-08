@@ -1,5 +1,5 @@
 {
-  "version": "1.23.1",
+  "version": "1.23.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -246,6 +246,12 @@
       "title": "Scan & Discover: catchier riddles",
       "installedAt": "2026-12-08T02:25:14.621Z",
       "files": 9
+    },
+    {
+      "version": "1.23.2",
+      "title": "Scan & Discover: new posters and livelier pages",
+      "installedAt": "2026-12-08T02:27:15.291Z",
+      "files": 5
     }
   ]
 }

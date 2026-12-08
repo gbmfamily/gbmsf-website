@@ -1093,10 +1093,7 @@
     }
     if ((m = sub.match(/^c:(.+)$/)) && sd.campuses[m[1]]) {
       var cid = m[1], c = sd.campuses[cid];
-      var warn = h('p', { class: 'small' });
-      var check = function () { var t = G.scan.campusColours(c), r1 = G.scan.contrast(t.bg, t.fg), r2 = G.scan.contrast(t.btn, t.btnFg), r3 = G.scan.contrast(t.btn, t.bg); warn.style.color = r1 < 4.5 || r2 < 4.5 ? '#b42318' : ''; warn.textContent = r1 < 4.5 || r2 < 4.5 ? 'These colours are hard to read outdoors. Pick a darker main colour.' : r3 < 1.5 ? 'The button colour is close to the main colour: buttons may not stand out.' : 'Colours are easy to read in daylight.'; };
-      check();
-      out.push(h('section', { class: 'panel' }, h('p', { class: 'muted small', style: { marginTop: 0 } }, 'Poster tag starts with: ' + cid + '-  ·  Gospel pages: ' + siteHost() + '/go/' + cid + '/…'), form(S.scanCampus, c, { onChange: check }), warn));
+      out.push(h('section', { class: 'panel' }, h('p', { class: 'muted small', style: { marginTop: 0 } }, 'Poster tag starts with: ' + cid + '-  ·  Gospel pages: ' + siteHost() + '/go/' + cid + '/…'), form(S.scanCampus, c, {})));
       out.push(h('div', { class: 'row' }, h('button', { class: 'btn-g', onclick: function () { go('scan', 'campuses'); } }, '← All campuses'), h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete the ' + (c.short || cid) + ' campus theme?')) { delete sd.campuses[cid]; markDirty(); go('scan', 'campuses'); } } }, 'Delete')));
       return out;
     }
@@ -1109,7 +1106,7 @@
     if (sub === 'campuses') {
       out.push(h('p', { class: 'muted' }, 'A campus theme is needed for gospel pages and for universities without a GBMSF fellowship. Chapters already count as campuses for poster tags.'));
       out.push(h('div', { class: 'row', style: { margin: '0 0 1rem' } }, h('button', { class: 'btn-p', onclick: function () { newScanCampus(); } }, '+ New campus')));
-      out.push(h('div', { class: 'rows' }, Object.keys(sd.campuses).sort().map(function (k) { var c = sd.campuses[k], ch = c.chapter && state.data.chapters[c.chapter]; return h('button', { class: 'rowitem', onclick: function () { go('scan', 'c:' + k); } }, h('span', { class: 'sd-dot', style: { background: G.scan.campusColours(c).bg } }), h('b', null, c.short || k), h('span', { class: 'muted' }, (c.name || '') + ' · ' + (ch ? 'GBMSF ' + ch.shortName : 'no fellowship yet'))); })));
+      out.push(h('div', { class: 'rows' }, Object.keys(sd.campuses).sort().map(function (k) { var c = sd.campuses[k], ch = c.chapter && state.data.chapters[c.chapter]; return h('button', { class: 'rowitem', onclick: function () { go('scan', 'c:' + k); } }, h('span', { class: 'sd-dot', style: { background: '#1B1464' } }), h('b', null, c.short || k), h('span', { class: 'muted' }, (c.name || '') + ' · ' + (ch ? 'GBMSF ' + ch.shortName : 'no fellowship yet'))); })));
       return out;
     }
     if (sub === 'path') { out.push(h('section', { class: 'panel' }, form(S.scanSettings, sd.settings))); return out; }
@@ -1153,7 +1150,9 @@
           var path = gospel ? '/go/' + camp + '/' + k + '/' : '/ask/' + k + '/';
           var ch = (theme && theme.chapter && state.data.chapters[theme.chapter]) || (!theme && camp && state.data.chapters[camp]);
           out.push({ id: k, place: pl, tag: tag, line: q.line, cta: 'Scan here', theme: scanTheme(q, theme && /^#[0-9a-f]{6}$/i.test(theme.colour || '') ? theme : null), url: siteHost() + path + (tag ? '?s=' + tag : ''), shortUrl: siteHost().replace(/^https?:\/\//, '') + path.replace(/\/$/, ''), size: ps.size,
-            sub: q.sub || '', invite: gospel && ch ? 'You are welcome at GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') + '.' : '', branded: gospel ? { logo: theme && theme.logo ? mediaUrl(theme.logo) : '', title: ch ? 'GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') : (state.data.settings.siteName || 'GBMSF'), sub: 'For students of ' + (theme ? theme.short || theme.name : ch.shortName + (ch.campus ? ' ' + ch.campus : '')) } : null });
+            sub: q.sub || '', ref: ((q.verses || [])[0] || {}).ref || q.ref || '', colour: q.colour || '', variant: gen.indexOf(k),
+            invite: gospel && ch ? 'You are welcome at GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') + '.' : '',
+            branded: gospel ? { logo: theme && theme.logo ? mediaUrl(theme.logo) : '', label: ch ? (ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter')).toUpperCase() : '', eyebrow: 'For students of ' + (theme ? theme.short || theme.name : ch.shortName + (ch.campus ? ' ' + ch.campus : '')) } : null });
         });
       });
       return out;
@@ -1186,7 +1185,7 @@
     return [h('section', { class: 'panel' },
       h('div', { class: 'form grid2' },
         h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'Questions'), qBox),
-        h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Campus'), campSel, h('span', { class: 'field__help' }, 'Picks the fellowship we suggest, and the colours of gospel pages.')),
+        h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Campus'), campSel, h('span', { class: 'field__help' }, 'Picks the fellowship we suggest. Gospel posters always use the GBMSF brand look.')),
         h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Paper size'), sizeSel),
         h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Places (one per line)'), places, h('span', { class: 'field__help' }, 'Each place gets its own poster tag, so the statistics show which spot gets scanned. Leave empty for one poster per question.'))),
       info,

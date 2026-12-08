@@ -3,7 +3,7 @@
 Posters with a question and a QR code. The QR code opens a phone page: the question, a verse, the gospel, then a response.
 
 - General pages: `gbmsf.org/ask/<question>/` (no name or logo until the student goes deeper)
-- Gospel pages: `gbmsf.org/go/<campus>/<page>/` (university name, colours and logo)
+- Gospel pages: `gbmsf.org/go/<campus>/<page>/` (GBMSF brand colours, the chapter logo and the university logo)
 - Not in the website menu. Not on Google.
 
 Everything is in the console: **Outreach → Scan & Discover**.
@@ -46,7 +46,7 @@ Do not delete or rename a question that is on printed posters.
 
 ## Add a campus
 
-**Campuses → + New campus.** Short name, full name, state, colours, logo. Pick the GBMSF fellowship there, or (none).
+**Campuses → + New campus.** Short name, full name, state, logo. Pick the GBMSF fellowship there, or (none).
 
 ## See the numbers
 

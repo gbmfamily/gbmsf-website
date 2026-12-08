@@ -9,12 +9,12 @@
 
   /* Brand palette, paired for daylight contrast (every pair is 4.5:1 or better for body text). */
   const COLOURS = {
-    red: { label: 'Fire red', bg: '#C90500', fg: '#FFFFFF', btn: '#FFFFFF', btnFg: '#A30400' },
-    navy: { label: 'Army navy', bg: '#1B1464', fg: '#FFFFFF', btn: '#FFD35D', btnFg: '#1B1464' },
-    yellow: { label: 'Glory yellow', bg: '#FFD35D', fg: '#1B1464', btn: '#1B1464', btnFg: '#FFFFFF' },
-    blue: { label: 'Electric blue', bg: '#0064FF', fg: '#FFFFFF', btn: '#FFFFFF', btnFg: '#1B1464' },
-    orange: { label: 'Flame orange', bg: '#FF420C', fg: '#120E3A', btn: '#120E3A', btnFg: '#FFFFFF' },
-    deep: { label: 'Deep blue', bg: '#024AA4', fg: '#FFFFFF', btn: '#FFD35D', btnFg: '#1B1464' }
+    red: { label: 'Fire red', bg: '#C90500', fg: '#FFFFFF', btn: '#FFFFFF', btnFg: '#A30400', ac: '#FFD35D', qc: '#C90500', lg: 'white' },
+    navy: { label: 'Army navy', bg: '#1B1464', fg: '#FFFFFF', btn: '#FFD35D', btnFg: '#1B1464', ac: '#FFD35D', qc: '#F60700', lg: 'reverse' },
+    yellow: { label: 'Glory yellow', bg: '#FFD35D', fg: '#1B1464', btn: '#1B1464', btnFg: '#FFFFFF', ac: '#D40600', qc: '#D40600', lg: 'color' },
+    blue: { label: 'Electric blue', bg: '#0064FF', fg: '#FFFFFF', btn: '#FFFFFF', btnFg: '#1B1464', ac: '#FFD35D', qc: '#0064FF', lg: 'reverse' },
+    orange: { label: 'Flame orange', bg: '#FF420C', fg: '#120E3A', btn: '#120E3A', btnFg: '#FFFFFF', ac: '#FFFFFF', qc: '#E03500', lg: 'navy' },
+    deep: { label: 'Deep blue', bg: '#024AA4', fg: '#FFFFFF', btn: '#FFD35D', btnFg: '#1B1464', ac: '#FFD35D', qc: '#024AA4', lg: 'reverse' }
   };
   /* WCAG contrast */
   function lum(hex) {
@@ -31,7 +31,6 @@
     return { bg, fg: ink(bg), btn, btnFg: ink(btn) };
   }
   function themeOf(q, campus) {
-    if (q.kind === 'gospel' && campus && okHex(campus.colour)) return campusColours(campus);
     return COLOURS[q.colour] || COLOURS.navy;
   }
 
@@ -75,21 +74,60 @@
   }
 
   /* ---------- page ---------- */
-  const CSS = (t) => ':root{--tint:' + (t.fg === '#FFFFFF' || t.fg === '#ffffff' ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.3)') + ';--bg:' + t.bg + ';--fg:' + t.fg + ';--btn:' + t.btn + ';--btnfg:' + t.btnFg + ';--ink:#120E3A}' +
-    '*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--fg);font:400 1.125rem/1.55 "Outfit Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}' +
-    'a{color:inherit}main{flex:1;display:flex;flex-direction:column;width:100%;max-width:34rem;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.25rem 1rem}' +
-    '.top{display:flex;align-items:center;gap:.75rem;padding:.25rem 0 1rem;font-weight:700;font-size:.95rem;line-height:1.25}.top img,.top .mk{width:44px;height:44px;flex:none;object-fit:contain;border-radius:10px;background:#fff;padding:4px;display:grid;place-items:center}.top .mk svg{width:100%;height:100%}.sub{font-size:1.25rem;font-weight:600;opacity:.92;margin:-.25rem 0 1rem}.invite{background:var(--tint);border-radius:14px;padding:.9rem 1rem;margin:0 0 1rem;font-size:1rem}.invite a{font-weight:700}.top small{display:block;font-weight:500;opacity:.85}' +
+  const CSS = (t) => {
+    const dark = t.fg.toUpperCase() === '#FFFFFF';
+    return ':root{--bg:' + t.bg + ';--fg:' + t.fg + ';--btn:' + t.btn + ';--btnfg:' + t.btnFg + ';--ac:' + (t.ac || t.btn) + ';--qc:' + (t.qc || t.bg) + ';--ink:#120E3A;' +
+    '--tint:' + (dark ? 'rgba(255,255,255,.13)' : 'rgba(255,255,255,.42)') + ';--line:' + (dark ? 'rgba(255,255,255,.22)' : 'rgba(18,14,58,.14)') + ';--deco:' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(18,14,58,.07)') + '}' +
+    '*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:radial-gradient(130% 70% at 100% 0,' + (dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.5)') + ',transparent 62%),radial-gradient(90% 50% at 0 100%,rgba(0,0,0,' + (dark ? '.18' : '.05') + '),transparent 70%),var(--bg);background-attachment:fixed;color:var(--fg);font:400 1.125rem/1.55 "Outfit Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}' +
+    'a{color:inherit}main,footer{position:relative;z-index:1}main{flex:1;display:flex;flex-direction:column;width:100%;max-width:34rem;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.35rem 1rem}' +
+    /* soft moving shapes behind the page */
+    '.deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;color:var(--deco)}.deco>*{position:absolute}' +
+    '.deco .q{right:-9vw;bottom:2vh;font:900 min(31rem,118vw)/1 "Outfit Variable",sans-serif;color:var(--deco);transform:rotate(12deg);animation:fl 9s ease-in-out infinite}' +
+    '.deco .ring{left:-70px;top:26%;width:190px;height:190px;border-radius:50%;border:16px solid var(--ac);opacity:.22;animation:fl 12s ease-in-out infinite reverse}' +
+    '.deco .dot{right:7%;top:47%;width:16px;height:16px;border-radius:50%;background:var(--ac);opacity:.55;animation:fl 7s ease-in-out infinite}' +
+    '.deco .fb{right:-16vw;bottom:-3vh;width:min(26rem,78vw);transform:rotate(9deg);animation:fl 10s ease-in-out infinite}.deco .fb svg{width:100%;height:auto;display:block}.deco .fb path{fill:var(--deco)}' +
+    '.deco .sp{bottom:-40px;width:16px;opacity:0;animation:rise 9s linear infinite}.deco .sp svg{width:100%;height:auto;display:block}.deco .sp path{fill:var(--ac)}' +
+    '.deco .s1{left:2%;animation-delay:0s}.deco .s2{right:3%;width:11px;animation-delay:3s}.deco .s3{left:4%;width:12px;animation-delay:6s}' +
+    '@keyframes fl{0%,100%{translate:0 0}50%{translate:0 -14px}}@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.45}100%{transform:translateY(-105vh);opacity:0}}' +
+    /* header (gospel pages): brand lockup */
+    '.top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.25rem 0 .9rem}.top .lk svg{height:42px;width:auto;max-width:72vw;display:block}.top .lk.h svg{height:50px}.top img{width:42px;height:42px;flex:none;object-fit:contain;border-radius:50%;background:#fff;padding:5px}' +
+    '.eb{display:flex;align-items:center;gap:.45rem;font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin:0 0 .9rem;opacity:.95}.eb svg{height:15px;width:auto;flex:none}.eb path{fill:var(--ac)}' +
     '.sc{flex:1;display:flex;flex-direction:column;justify-content:center;padding:1rem 0 1.5rem}.js .sc{display:none}.js .sc.on{display:flex}.nojs-sep{border:0;border-top:2px solid currentColor;opacity:.25;margin:2rem 0}.js .nojs-sep{display:none}' +
-    'h1,h2{font-weight:800;letter-spacing:-.02em;margin:0 0 1rem;line-height:1.08}h1{font-size:clamp(2.25rem,10vw,3.4rem)}h2{font-size:clamp(1.9rem,8vw,2.6rem)}.kick{font-size:.85rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.85;margin:0 0 .6rem}' +
-    'p{margin:0 0 1rem}.lead{font-size:1.2rem}blockquote{margin:0 0 1.25rem;padding:1rem 1.1rem;border-left:5px solid var(--btn);background:var(--tint);border-radius:0 14px 14px 0;font-size:1.2rem;line-height:1.5}blockquote cite{display:block;margin-top:.5rem;font-style:normal;font-weight:700;font-size:1rem}' +
-    '.bar{display:grid;gap:.75rem;margin-top:1.25rem}.b{display:flex;align-items:center;justify-content:center;min-height:56px;padding:.85rem 1.25rem;border-radius:16px;border:0;background:var(--btn);color:var(--btnfg);font:inherit;font-weight:700;font-size:1.15rem;text-align:center;text-decoration:none;cursor:pointer;width:100%;line-height:1.25}' +
-    '.b2{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 2px currentColor}.b:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--fg);outline-offset:3px}' +
-    '.hide{display:none!important}.rv{transition:opacity .5s ease,transform .5s ease}.rv.pre{opacity:0;transform:translateY(12px)}' +
-    '.card{background:#fff;color:var(--ink);border-radius:20px;padding:1.25rem;margin:0 0 1rem}.card h3{margin:0 0 .5rem;font-size:1.25rem;line-height:1.2}.card p{font-size:1.05rem}.card .b{background:var(--ink);color:#fff}.card .b2{background:transparent;color:var(--ink)}' +
-    '.who{font-size:1rem;background:var(--tint);border-radius:14px;padding:.8rem 1rem;margin:0 0 1.25rem}.choices{display:grid;gap:.75rem}[data-join]{margin-top:1.5rem}' +
+    'h1,h2{font-weight:900;letter-spacing:-.03em;margin:0 0 1rem;line-height:1}h1{font-size:clamp(3rem,15.5vw,4.75rem)}h2{font-size:clamp(2rem,9vw,2.8rem);line-height:1.04}h1 .ln{display:block}.ac{color:var(--ac)}' +
+    '.kick{font-size:.8rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.9;margin:0 0 .7rem}' +
+    '.prog{display:flex;gap:6px;margin:0 0 1.1rem}.prog i{flex:1;height:7px;border-radius:9px;background:var(--line)}.prog i.on{background:var(--ac)}' +
+    '.sub{font-size:1.3rem;font-weight:500;line-height:1.35;opacity:.95;margin:0 0 1.25rem}' +
+    'p{margin:0 0 1rem}.lead{font-size:1.2rem;line-height:1.5}' +
+    /* soft white cards */
+    'blockquote{position:relative;margin:0 0 1.35rem;padding:2.3rem 1.25rem 1.15rem;background:rgba(255,255,255,.97);color:var(--ink);border-radius:26px;font-size:1.2rem;line-height:1.5;box-shadow:0 14px 36px rgba(10,8,40,.18)}' +
+    'blockquote:before{content:"\\201C";position:absolute;top:.05em;left:1.05rem;font:900 4.2rem/1 "Outfit Variable",sans-serif;color:var(--qc)}blockquote cite{display:block;margin-top:.65rem;font-style:normal;font-weight:700;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;opacity:.65}' +
+    '.invite{display:flex;gap:.65rem;align-items:flex-start;background:var(--tint);border:1px solid var(--line);border-radius:22px;padding:1rem 1.1rem;margin:0 0 1rem;font-size:1rem;line-height:1.45}.invite svg{height:20px;width:auto;flex:none;margin-top:1px}.invite path{fill:var(--ac)}.invite a{font-weight:700}' +
+    '.bar{display:grid;gap:.8rem;margin-top:1.35rem}' +
+    '.b{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:58px;padding:.85rem 1.4rem;border-radius:999px;border:0;background:var(--btn);color:var(--btnfg);font:inherit;font-weight:800;font-size:1.15rem;text-align:center;text-decoration:none;cursor:pointer;width:100%;line-height:1.25;box-shadow:0 5px 0 rgba(0,0,0,.18),0 12px 26px rgba(0,0,0,.14);transition:transform .15s ease,box-shadow .15s ease}' +
+    '.b:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}.b:after{content:"\\2192";font-weight:900;transition:transform .2s}.b:hover:after{transform:translateX(3px)}.b[data-choice]:after,[data-back]:after,.b2:after{content:none}' +
+    '[data-reveal]{animation:pulse 2.4s ease-out infinite}[data-reveal]:after{content:"\\2726"}@keyframes pulse{0%{box-shadow:0 5px 0 rgba(0,0,0,.18),0 0 0 0 var(--btn)}70%{box-shadow:0 5px 0 rgba(0,0,0,.18),0 0 0 16px transparent}100%{box-shadow:0 5px 0 rgba(0,0,0,.18),0 0 0 0 transparent}}' +
+    '.b2{background:var(--tint);color:var(--fg);box-shadow:inset 0 0 0 2px var(--line)}.b2:active{box-shadow:inset 0 0 0 2px var(--line)}' +
+    '.b:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--fg);outline-offset:3px}' +
+    '.hide{display:none!important}.rv{transition:opacity .6s ease,transform .6s cubic-bezier(.2,.8,.2,1)}.rv.pre{opacity:0;transform:translateY(18px)}' +
+    '.card{background:rgba(255,255,255,.97);color:var(--ink);border-radius:26px;padding:1.35rem 1.25rem;margin:0 0 1rem;box-shadow:0 14px 36px rgba(10,8,40,.16)}.card h3{margin:0 0 .5rem;font-size:1.35rem;font-weight:800;line-height:1.2}.card p{font-size:1.05rem}.card .b{background:var(--ink);color:#fff}.card .b2{background:#F1F0F8;color:var(--ink);box-shadow:none}' +
+    '.who{font-size:.98rem;background:var(--tint);border:1px solid var(--line);border-radius:999px;padding:.65rem 1.1rem;margin:0 0 1.25rem;display:inline-block}.choices{display:grid;gap:.8rem}.choices .b{justify-content:space-between;text-align:left}.choices .b:after{content:"\\2192";opacity:.7}[data-join]{margin-top:1.5rem}' +
     '.list{margin:.25rem 0 0;padding:0;list-style:none}.list li{padding:.6rem 0;border-top:1px solid #e3e2f0}.list a{font-weight:700}.small{font-size:.9rem;opacity:.85}' +
     'footer{padding:1rem 1.25rem max(1.25rem,env(safe-area-inset-bottom));text-align:center;font-size:.9rem;opacity:.9}footer a{font-weight:700}footer .fw{display:block;margin-bottom:.35rem}' +
-    '@media (prefers-reduced-motion:reduce){.rv{transition:none}.rv.pre{opacity:1;transform:none}}';
+    /* screens slide in, one piece after another */
+    '.js .sc.on>*{animation:up .55s cubic-bezier(.2,.8,.2,1) both}.js .sc.on>:nth-child(2){animation-delay:.07s}.js .sc.on>:nth-child(3){animation-delay:.14s}.js .sc.on>:nth-child(4){animation-delay:.21s}.js .sc.on>:nth-child(n+5){animation-delay:.28s}' +
+    '@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}' +
+    '@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.rv.pre{opacity:1;transform:none}.deco .sp{display:none}}';
+  };
+  /* The big line: one short sentence per line, the last one (or the last word) in the accent colour. */
+  function titleHtml(line) {
+    const ps = String(line).match(/[^.?!:]+[.?!:]+["”’]?|[^.?!:]+$/g) || [String(line)];
+    const parts = ps.map((x) => x.trim()).filter(Boolean);
+    if (parts.length > 1) return parts.map((x, i) => '<span class="ln' + (i === parts.length - 1 ? ' ac' : '') + '">' + esc(x) + '</span>').join(' ');
+    const w = String(line).trim().split(' '), last = w.pop();
+    return (w.length ? esc(w.join(' ')) + ' ' : '') + '<span class="ac">' + esc(last) + '</span>';
+  }
+  const flameBigSvg = () => G.brand.flameBig('#F60700').replace(/ role="img"[^>]*>/, ' aria-hidden="true">').replace(/<title>.*?<\/title>/, '');
+  const flameSvg = () => G.brand.flame('#F60700').replace(/ role="img"[^>]*>/, ' aria-hidden="true">').replace(/<title>.*?<\/title>/, '');
 
   function verse(ref, text) { return text ? '<blockquote>' + esc(text) + '<cite>' + esc(ref) + ' (WEB)</cite></blockquote>' : ''; }
 
@@ -104,14 +142,18 @@
     const topName = ch ? ch.title : (s.siteName || fellowName);
     const others = gospel ? [] : S.general.filter((x) => x.slug !== q.slug).map((x) => x.slug);
     const nextNoJs = others.length ? ctx.url('/ask/' + others[0] + '/') : '';
-    const top = gospel ? '<header class="top"><span class="mk" aria-hidden="true">' + G.brand.mark('color') + '</span>' + (campus.logo ? '<img src="' + esc(ctx.media(campus.logo)) + '" alt="">' : '') + '<span>' + esc(topName) + '<small>For students of ' + esc(campus.short || campus.name) + '</small></span></header>' : '';
+    const lockup = ch ? G.brand.chapterLockup((ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter')).toUpperCase(), t.lg || 'reverse', { title: topName }) : G.brand.horizontal(t.lg || 'reverse');
+    const top = gospel ? '<header class="top"><span class="lk' + (ch ? '' : ' h') + '">' + lockup + '</span>' + (campus.logo ? '<img src="' + esc(ctx.media(campus.logo)) + '" alt="' + esc(campus.short || campus.name) + '">' : '') + '</header>' : '';
+    const deco = '<div class="deco" aria-hidden="true">' + (gospel
+      ? '<span class="fb">' + flameBigSvg() + '</span><span class="sp s1">' + flameSvg() + '</span><span class="sp s2">' + flameSvg() + '</span><span class="sp s3">' + flameSvg() + '</span>'
+      : '<span class="q">?</span><span class="ring"></span><span class="dot"></span>') + '</div>';
     const sec = (id, inner, extra) => '<section class="sc' + (extra || '') + '" id="' + id + '" data-step="' + id + '" aria-labelledby="' + id + '-h">' + inner + '</section><hr class="nojs-sep">';
     const invite = !gospel ? '' : ch
-      ? '<p class="invite">You are welcome at <b>' + esc(ch.title) + '</b>.' + (meetLine(ch) ? ' ' + esc(meetLine(ch)) + '.' : '') + ' <a href="' + ctx.url(ch.path) + '">Join us</a></p>'
-      : '<p class="invite">No GBMSF fellowship at ' + esc(campus.short || campus.name) + ' yet. Join a Bible-believing fellowship on campus. We will help you find one.</p>';
+      ? '<p class="invite">' + flameSvg() + '<span>You are welcome at <b>' + esc(ch.title) + '</b>.' + (meetLine(ch) ? ' ' + esc(meetLine(ch)) + '.' : '') + ' <a href="' + ctx.url(ch.path) + '">Join us</a></span></p>'
+      : '<p class="invite">' + flameSvg() + '<span>No GBMSF fellowship at ' + esc(campus.short || campus.name) + ' yet. Join a Bible-believing fellowship on campus. We will help you find one.</span></p>';
     let body = '';
     // 1-2: question + reveal
-    body += sec('scan', (gospel ? '' : '') + '<h1 id="scan-h">' + esc(q.line) + '</h1>' + (q.sub ? '<p class="sub">' + esc(q.sub) + '</p>' : '') +
+    body += sec('scan', (gospel ? '' : '') + (gospel ? '<p class="eb">' + flameSvg() + 'For students of ' + esc(campus.short || campus.name) + '</p>' : '') + '<h1 id="scan-h">' + titleHtml(q.line) + '</h1>' + (q.sub ? '<p class="sub">' + esc(q.sub) + '</p>' : '') +
       '<div class="bar" data-before><button class="b" type="button" data-reveal>Reveal</button></div>' +
       '<div class="rv" data-after>' + (q.verses[0] ? verse(q.verses[0].ref, q.verses[0].text) : '') + paras(q.reveal, 'lead') + invite +
       '<div class="bar"><a class="b" href="#bridge" data-go="bridge">' + esc(q.bridgeLabel || 'Go deeper') + '</a>' + (others.length ? '<a class="b b2" href="' + esc(nextNoJs) + '" data-more>Another question</a>' : '') + '</div></div>', ' on');
@@ -120,7 +162,7 @@
     // 4: gospel path
     steps.forEach((st, i) => {
       const id = 'g' + (i + 1), next = i + 1 < steps.length ? 'g' + (i + 2) : 'respond';
-      body += sec(id, '<p class="kick">' + (i + 1) + ' of ' + steps.length + '</p><h2 id="' + id + '-h">' + esc(st.title) + '</h2><p class="lead">' + esc(st.text) + '</p>' + verse(st.verseRef, st.verseText) +
+      body += sec(id, '<div class="prog" aria-hidden="true">' + steps.map((_, j) => '<i' + (j <= i ? ' class="on"' : '') + '></i>').join('') + '</div><p class="kick">' + (i + 1) + ' of ' + steps.length + '</p><h2 id="' + id + '-h">' + esc(st.title) + '</h2><p class="lead">' + esc(st.text) + '</p>' + verse(st.verseRef, st.verseText) +
         '<div class="bar"><a class="b" href="#' + next + '" data-go="' + next + '">' + esc(st.button || 'Next') + '</a></div>');
     });
     // 5: response (WhatsApp to the evangelism contact, message pre-filled)
@@ -147,7 +189,7 @@
       '<link rel="icon" href="' + ctx.url('/favicon.svg') + '" type="image/svg+xml">' +
       '<link rel="preload" href="' + ctx.asset('fonts/outfit-latin-wght-normal.woff2') + '" as="font" type="font/woff2" crossorigin>' +
       '<style>@font-face{font-family:"Outfit Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(' + ctx.asset('fonts/outfit-latin-wght-normal.woff2') + ') format("woff2-variations")}' + CSS(t) + '</style>' +
-      '<script>document.documentElement.className="js"</script>' + (ctx.previewScript || '') + '</head><body><main>' + top + body + '</main>' + foot +
+      '<script>document.documentElement.className="js"</script>' + (ctx.previewScript || '') + '</head><body>' + deco + '<main>' + top + body + '</main>' + foot +
       '<script>window.SD=' + JSON.stringify(data).replace(/</g, '\\u003c') + ';' + SCRIPT + '</script></body></html>';
     return { key, html, path: '/' + key + '/' };
   }

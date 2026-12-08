@@ -165,7 +165,7 @@
     scanQuestion: [
       { k: 'line', t: 'text', l: 'The question (poster line)', req: true, ph: 'Tired of being tired?', h: 'Short and bold. It is the poster and the first screen.' },
       { k: 'kind', t: 'select', l: 'Kind', half: true, options: [['general', 'General: no name or logo'], ['gospel', 'Gospel page: branded for a campus']] },
-      { k: 'colour', t: 'select', l: 'Colour (general)', half: true, options: [['red', 'Fire red'], ['navy', 'Army navy'], ['yellow', 'Glory yellow'], ['blue', 'Electric blue'], ['orange', 'Flame orange'], ['deep', 'Deep blue']], h: 'Poster and page use the same colour. Gospel pages use the campus colours.' },
+      { k: 'colour', t: 'select', l: 'Colour', half: true, options: [['red', 'Fire red'], ['navy', 'Army navy'], ['yellow', 'Glory yellow'], ['blue', 'Electric blue'], ['orange', 'Flame orange'], ['deep', 'Deep blue']], h: 'Poster and page use the same GBMSF brand colour.' },
       { k: 'sub', t: 'text', l: 'Subtext (optional)', ph: "You don't have to figure everything out alone.", h: 'Under the big line, on the poster and the first screen.' },
       { k: 'verses', t: 'list', l: 'Bible verses', item: 'ref', h: 'World English Bible (free to use). The first shows on Reveal, the others on the next screen.', fields: [{ k: 'ref', t: 'text', l: 'Reference', ph: 'Matthew 11:28' }, { k: 'text', t: 'textarea', l: 'Verse text' }] },
       { k: 'reveal', t: 'textarea', l: 'Reveal text', h: 'Short. A blank line starts a new paragraph.' },
@@ -180,8 +180,6 @@
       { k: 'chapter', t: 'chapter', l: 'GBMSF fellowship there', half: true, h: '(none) if there is no chapter or cell yet.' },
       { k: 'name', t: 'text', l: 'Full name of the university' },
       { k: 'city', t: 'text', l: 'Town', half: true }, { k: 'state', t: 'text', l: 'State', half: true, ph: 'Osun State', h: 'Used to suggest the nearest chapters.' },
-      { k: 'colour', t: 'colour', l: 'Main colour', half: true, h: 'Gospel pages and posters for this campus.' },
-      { k: 'accent', t: 'colour', l: 'Button colour', half: true },
       { k: 'logo', t: 'image', l: 'University logo (optional)', ratio: 1 },
       { k: 'note', t: 'text', l: 'Note (for the team)' }
     ],
