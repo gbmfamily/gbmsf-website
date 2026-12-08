@@ -1,5 +1,5 @@
 {
-  "version": "1.26.0",
+  "version": "1.26.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -288,6 +288,12 @@
       "title": "Services: other venues, end times, weeks off, CSV import",
       "installedAt": "2026-12-08T13:04:30.311Z",
       "files": 8
+    },
+    {
+      "version": "1.26.1",
+      "title": "Blank Sunday services template",
+      "installedAt": "2026-12-08T13:07:17.733Z",
+      "files": 1
     }
   ]
 }

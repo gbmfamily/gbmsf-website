@@ -1034,7 +1034,7 @@
     var headers = rows[0].map(function (x) { return String(x).trim().toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' '); });
     var map = headers.map(function (hd) { var c = SVC_COLS.filter(function (x) { return x[1].test(hd); })[0]; return c ? c[0] : null; });
     if (map.indexOf('date') < 0) return { error: 'There is no "Date" column. Use the template: Date, Start, End, Service, Topic, Preacher, Bible text, Venue, Address, Note.' };
-    var items = rows.slice(1).map(function (r, i) {
+    var items = rows.slice(1).map(function (r, i) { return { r: r, i: i }; }).filter(function (o) { return o.r.some(function (x) { return String(x || '').trim(); }); }).map(function (o) { var r = o.r, i = o.i;
       var s = { _row: i + 2 }, probs = [];
       map.forEach(function (k, j) { if (k) s[k] = String(r[j] == null ? '' : r[j]).trim(); });
       var d = csvDate(s.date); if (!d) probs.push('date "' + (s.date || '') + '" not understood'); s.date = d;
@@ -1044,8 +1044,9 @@
     });
     return { items: items, unknown: headers.filter(function (hd, i) { return hd && !map[i]; }) };
   }
-  function servicesTemplate(c) {
-    var t = 'Date,Start,End,Service,Topic,Preacher,Bible text,Venue,Address,Note\n';
+  function servicesTemplate(c, blank) {
+    var t = '\ufeffDate,Start,End,Service,Topic,Preacher,Bible text,Venue,Address,Note\n';
+    if (blank) { var b = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: 'GBMSF Sunday services template.csv' }); document.body.appendChild(b); b.click(); b.remove(); return; }
     var sun = (c.meetings || []).filter(function (m) { return m.day === 'Sunday'; })[0] || {}; var st = sun.time || '09:00', en = sun.endTime || (('0' + (+st.slice(0, 2) + 2)).slice(-2) + st.slice(2));
     var d = U.lagosToday(); for (var i = 0; i < 4; i++) { d = nextSundayAfter(d); t += d + ',' + st + ',' + en + ',Sunday Worship Service,,,,' + (i === 3 ? 'Main Auditorium,,Joint service' : ',,') + '\n'; }
     var a = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: 'Sunday services - ' + c.shortName + '.csv' }); document.body.appendChild(a); a.click(); a.remove();
@@ -1096,7 +1097,7 @@
     return [head('Sunday services', 'Past services move to the archive by themselves after each Sunday.', [h('button', { class: 'btn-g', onclick: function () { preview(chapterPath(slug)); } }, 'Preview ' + c.shortName + (c.campus ? ' ' + c.campus : '') + ' page')]),
       tabs(list.map(function (x) { return [x._slug, x.shortName + (x.campus ? ' ' + x.campus : '')]; }), slug, function (s) { go('services', s); }),
       h('section', { class: 'panel row row--between svc-csv' }, h('div', null, h('b', null, 'Many services at once? '), h('span', { class: 'muted' }, 'Fill a spreadsheet (Excel or Google Sheets), save it as CSV and import it. Dates like 7/12/2026 are read as 7 December.')),
-        h('div', { class: 'row' }, h('button', { class: 'btn-g', onclick: function () { servicesTemplate(Object.assign({ _slug: slug }, c)); } }, 'Download the template'), h('button', { class: 'btn-p', onclick: function () { pickServicesCsv(slug); } }, 'Import from spreadsheet (CSV)'))),
+        h('div', { class: 'row' }, h('button', { class: 'btn-g', onclick: function () { servicesTemplate(c, true); } }, 'Blank template'), h('button', { class: 'btn-g', onclick: function () { servicesTemplate(c); } }, 'Template with the next 4 Sundays'), h('button', { class: 'btn-p', onclick: function () { pickServicesCsv(slug); } }, 'Import from spreadsheet (CSV)'))),
       importServicesPanel(c, slug),
       h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Holiday break'), form(S.brk, c.break)),
       h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, 'Upcoming (' + upcoming.length + ')'), h('div', { class: 'row' }, h('button', { class: 'btn-s', onclick: function () { add(1); } }, '+ Add next Sunday'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { var n = +prompt('How many Sundays to add?', '8'); if (n > 0 && n < 40) add(n); } }, '+ Add several Sundays'))),
