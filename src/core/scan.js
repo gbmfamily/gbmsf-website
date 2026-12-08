@@ -78,7 +78,7 @@
     const dark = t.fg.toUpperCase() === '#FFFFFF';
     return ':root{--bg:' + t.bg + ';--fg:' + t.fg + ';--btn:' + t.btn + ';--btnfg:' + t.btnFg + ';--ac:' + (t.ac || t.btn) + ';--qc:' + (t.qc || t.bg) + ';--ink:#120E3A;' +
     '--tint:' + (dark ? 'rgba(255,255,255,.13)' : 'rgba(255,255,255,.42)') + ';--line:' + (dark ? 'rgba(255,255,255,.22)' : 'rgba(18,14,58,.14)') + ';--deco:' + (dark ? 'rgba(255,255,255,.1)' : 'rgba(18,14,58,.07)') + '}' +
-    '*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:radial-gradient(130% 70% at 100% 0,' + (dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.5)') + ',transparent 62%),radial-gradient(90% 50% at 0 100%,rgba(0,0,0,' + (dark ? '.18' : '.05') + '),transparent 70%),var(--bg);background-attachment:fixed;color:var(--fg);font:400 1.125rem/1.55 "Outfit Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden}' +
+    '*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;overscroll-behavior-x:none}body{margin:0;background:radial-gradient(130% 70% at 100% 0,' + (dark ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.5)') + ',transparent 62%),radial-gradient(90% 50% at 0 100%,rgba(0,0,0,' + (dark ? '.18' : '.05') + '),transparent 70%),var(--bg);background-attachment:fixed;color:var(--fg);font:400 1.125rem/1.55 "Outfit Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;overscroll-behavior-x:none}' +
     'a{color:inherit}main,footer{position:relative;z-index:1}main{flex:1;display:flex;flex-direction:column;width:100%;max-width:34rem;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.35rem 1rem}' +
     /* soft moving shapes behind the page */
     '.deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;color:var(--deco)}.deco>*{position:absolute}' +
@@ -116,6 +116,8 @@
     /* screens slide in, one piece after another */
     '.js .sc.on>*{animation:up .55s cubic-bezier(.2,.8,.2,1) both}.js .sc.on>:nth-child(2){animation-delay:.07s}.js .sc.on>:nth-child(3){animation-delay:.14s}.js .sc.on>:nth-child(4){animation-delay:.21s}.js .sc.on>:nth-child(n+5){animation-delay:.28s}' +
     '@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}' +
+    '.fw .sc.on>*{animation-name:inr}.bk .sc.on>*{animation-name:inl}@keyframes inr{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}@keyframes inl{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}' +
+    '.sw{display:none;font-weight:600;letter-spacing:.04em;text-transform:none;opacity:.85}@media (hover:none) and (pointer:coarse){.js .sw{display:inline}}' +
     '@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.rv.pre{opacity:1;transform:none}.deco .sp{display:none}}';
   };
   /* The big line: one short sentence per line, the last one (or the last word) in the accent colour. */
@@ -162,7 +164,7 @@
     // 4: gospel path
     steps.forEach((st, i) => {
       const id = 'g' + (i + 1), next = i + 1 < steps.length ? 'g' + (i + 2) : 'respond';
-      body += sec(id, '<div class="prog" aria-hidden="true">' + steps.map((_, j) => '<i' + (j <= i ? ' class="on"' : '') + '></i>').join('') + '</div><p class="kick">' + (i + 1) + ' of ' + steps.length + '</p><h2 id="' + id + '-h">' + esc(st.title) + '</h2><p class="lead">' + esc(st.text) + '</p>' + verse(st.verseRef, st.verseText) +
+      body += sec(id, '<div class="prog" aria-hidden="true">' + steps.map((_, j) => '<i' + (j <= i ? ' class="on"' : '') + '></i>').join('') + '</div><p class="kick">' + (i + 1) + ' of ' + steps.length + (i === 0 ? '<span class="sw"> · swipe or tap</span>' : '') + '</p><h2 id="' + id + '-h">' + esc(st.title) + '</h2><p class="lead">' + esc(st.text) + '</p>' + verse(st.verseRef, st.verseText) +
         '<div class="bar"><a class="b" href="#' + next + '" data-go="' + next + '">' + esc(st.button || 'Next') + '</a></div>');
     });
     // 5: response (WhatsApp to the evangelism contact, message pre-filled)
@@ -244,8 +246,33 @@
       var bq = after.querySelector('blockquote'); if (bq) { bq.setAttribute('tabindex', '-1'); bq.focus({ preventScroll: true }); }
       count('reveal');
     });
-    $$('[data-go]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); show(a.getAttribute('data-go'), true); }); });
-    window.addEventListener('popstate', function () { var id = (location.hash || '#scan').slice(1); show(doc.getElementById(id) ? id : 'scan', false); });
+    var root = doc.documentElement, depth = 0;
+    function dir(d) { root.classList.remove('fw', 'bk'); if (d) root.classList.add(d); }
+    function cur() { var on = $('.sc.on'); return on ? on.id : 'scan'; }
+    function forward(id) { dir('fw'); depth++; show(id, true); }
+    $$('[data-go]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); forward(a.getAttribute('data-go')); }); });
+    window.addEventListener('popstate', function () { var id = (location.hash || '#scan').slice(1); dir('bk'); if (depth > 0) depth--; show(doc.getElementById(id) ? id : 'scan', false); });
+    /* swipe: left = the screen's main button, right = back. Only clear sideways swipes count, so scrolling up and down is untouched. */
+    var order = $$('.sc').map(function (x) { return x.id; });
+    function nextOf(id) { var el = doc.getElementById(id), a = el && el.querySelector('.bar a[data-go]'); return a && a.offsetParent !== null ? a.getAttribute('data-go') : ''; }
+    function backFrom(id) {
+      if (id === 'scan') return;
+      if (depth > 0) { history.back(); return; }
+      var i = order.indexOf(id); if (i > 0) { dir('bk'); show(order[i - 1], true); }
+    }
+    var t0 = null;
+    doc.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1 || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { t0 = null; return; }
+      var t = e.touches[0]; t0 = { x: t.clientX, y: t.clientY, at: Date.now() };
+    }, { passive: true });
+    doc.addEventListener('touchend', function (e) {
+      if (!t0) return; var t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y, ms = Date.now() - t0.at; t0 = null;
+      if (ms > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      if (window.getSelection && String(window.getSelection())) return;
+      var id = cur();
+      if (dx < 0) { var n = nextOf(id); if (n) { forward(n); count('swipe'); } }
+      else backFrom(id);
+    }, { passive: true });
     if (location.hash && location.hash !== '#scan' && doc.getElementById(location.hash.slice(1))) { revealed = true; before.classList.add('hide'); after.classList.remove('hide', 'pre'); show(location.hash.slice(1), false); }
     /* fellowship suggestion */
     function esc(t) { var d = doc.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }

@@ -1,5 +1,5 @@
 {
-  "version": "1.23.2",
+  "version": "1.23.3",
   "installed": [
     {
       "version": "1.0.0",
@@ -252,6 +252,12 @@
       "title": "Scan & Discover: new posters and livelier pages",
       "installedAt": "2026-12-08T02:27:15.291Z",
       "files": 5
+    },
+    {
+      "version": "1.23.3",
+      "title": "Scan & Discover: swipe between screens",
+      "installedAt": "2026-12-08T02:41:42.310Z",
+      "files": 1
     }
   ]
 }
