@@ -277,15 +277,6 @@ details.panel[open] > summary::before { content: '▾'; }
 .res-row .rowitem { flex: 1; min-width: 0; }
 
 /* Weekly meeting: weeks not holding */
-.weeksoff__chips { display: flex; flex-wrap: wrap; gap: .4rem; }
-.weeksoff__chip { font: inherit; display: grid; place-items: center; width: 3.2rem; padding: .3rem 0; border-radius: 12px; border: 1.5px solid #D9D8E8; background: #fff; color: #1B1464; cursor: pointer; line-height: 1.05; }
-.weeksoff__chip small { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
-.weeksoff__chip b { font-size: 1.05rem; }
-.weeksoff__chip.is-off { background: #FFE1DF; border-color: #F60700; color: #B30400; text-decoration: line-through; }
-.weeksoff__list { display: grid; gap: .4rem; margin-top: .6rem; }
-.weeksoff__row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
-.weeksoff__row b { color: #B30400; font-size: .9rem; min-width: 16rem; }
-.weeksoff__row input { flex: 1; min-width: 10rem; font: inherit; padding: .4rem .6rem; border-radius: 10px; border: 1.5px solid #D9D8E8; }
 /* Services CSV import */
 .svc-csv { gap: 1rem; flex-wrap: wrap; align-items: center; }
 .svc-import__table { overflow: auto; max-height: 420px; margin: .6rem 0 1rem; border: 1px solid #E4E4F1; border-radius: 12px; }
@@ -293,3 +284,37 @@ details.panel[open] > summary::before { content: '▾'; }
 .svc-import th { position: sticky; top: 0; background: #F4F3FA; text-align: left; padding: .45rem .6rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: #5E5B85; }
 .svc-import td { padding: .45rem .6rem; border-top: 1px solid #EEEDF5; vertical-align: top; }
 .svc-import tr.is-bad td { background: #FFF1F0; color: #B30400; }
+/* Calendar */
+.pill--b { background: #DCE8FF; color: #0B3FA8; }
+.cal-seg { display: inline-flex; background: #F1F0F8; border-radius: 999px; padding: 3px; }
+.cal-seg button { font: inherit; font-weight: 700; font-size: .88rem; border: 0; background: transparent; color: var(--gb-navy); padding: .4em 1em; border-radius: 999px; cursor: pointer; }
+.cal-seg button.is-on { background: var(--gb-navy); color: #fff; }
+.cal-ranges { display: grid; gap: .5rem; }
+.cal-range { display: flex; gap: .6rem; align-items: end; flex-wrap: wrap; }
+.cal-range .field { flex: 1 1 10rem; margin: 0; }
+.cal-range .icon-btn { margin-bottom: .35rem; }
+.cal-month h3 { margin: 1.4rem 0 .5rem; font-size: 1rem; color: var(--gb-navy); }
+.cal-row { border: 1px solid #E6E5F2; border-radius: 16px; background: #fff; margin-bottom: .45rem; overflow: hidden; }
+.cal-row.is-open { border-color: var(--gb-navy); box-shadow: 0 6px 20px rgba(27,20,100,.08); }
+.cal-row__head { width: 100%; display: flex; gap: .9rem; align-items: center; text-align: left; font: inherit; background: none; border: 0; padding: .6rem .8rem; cursor: pointer; color: inherit; }
+.cal-row__head:hover { background: #FAFAFE; }
+.cal-row__date { display: grid; place-items: center; min-width: 3.1rem; padding: .25rem 0; border-radius: 12px; background: var(--gb-navy); color: #fff; line-height: 1.05; }
+.cal-row__date small { font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
+.cal-row__date b { font-size: 1.25rem; }
+.cal-row__main { flex: 1; display: grid; gap: .1rem; min-width: 0; }
+.cal-row__tags { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; max-width: 45%; }
+.cal-row__tags .pill { font-size: .74rem; margin: 0; }
+.cal-row.is-x .cal-row__main > b { text-decoration: line-through; text-decoration-color: #F60700; opacity: .65; }
+.cal-row.is-x .cal-row__date, .cal-row.is-off .cal-row__date { background: #9C9AB8; }
+.cal-row.is-off { background: #FFFBEA; border-style: dashed; }
+.cal-row.is-off .cal-row__main > b { opacity: .6; }
+.cal-row.is-clash { border-color: #F2B705; }
+.cal-clash { color: #8A5A00; background: #FFF4D6; border-radius: 10px; padding: .35rem .6rem; font-weight: 600; font-size: .86rem; margin: .3rem 0; }
+.cal-clash:empty { display: none; }
+small.cal-clash { padding: .15rem .5rem; justify-self: start; }
+.cal-ed { border-top: 1px solid #EEEDF5; padding: .9rem 1rem 1rem; background: #FBFBFE; }
+.cal-ed .row { margin-top: .6rem; flex-wrap: wrap; }
+.cal-undated { margin: .6rem 0 1rem; }
+.svc-import tr.is-warn td { background: #FFFBEA; }
+@media (max-width: 700px) { .cal-row__head { flex-wrap: wrap; } .cal-row__tags { max-width: none; justify-content: flex-start; width: 100%; } }
+.cal-ranges > .btn-s { justify-self: start; }

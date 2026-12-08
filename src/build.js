@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const OUT = path.resolve(ROOT, args.includes('--out') ? args[args.indexOf('--out') + 1] : '_site');
 const NO_IMAGES = args.includes('--no-images');
 
-['util', 'icons', 'brand-data', 'brand', 'model', 'components', 'qr', 'scan', 'pages'].forEach((f) => require('./core/' + f + '.js'));
+['util', 'icons', 'brand-data', 'brand', 'calendar', 'model', 'components', 'qr', 'scan', 'pages'].forEach((f) => require('./core/' + f + '.js'));
 const G = globalThis.GBMSF;
 
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { if (fs.existsSync(p)) { console.error('✖ Could not read ' + path.relative(ROOT, p) + ': ' + e.message); process.exit(1); } return fallback; } };

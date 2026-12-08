@@ -97,12 +97,11 @@
       c.title = chapterTitle(c);
       c.typeLabel = (types[c.type] || types.campus).label;
       c.path = ci.path;
-      const services = (c.services || []).filter((s) => s && s.date).sort((a, b) => a.date.localeCompare(b.date));
-      c.upcoming = services.filter((s) => s.date >= today);
-      c.past = services.filter((s) => s.date < today).reverse();
-      c.next = c.upcoming[0] || null;
-      const br = c.break || {};
-      c.onBreak = !!(br.active && (!br.from || br.from <= today) && (!br.resumeDate || br.resumeDate > today));
+      G.calendar.migrate(c);
+      c.periods = G.calendar.periods(c);
+      c.breakInfo = G.calendar.status(c, today, c.periods);
+      c.onBreak = c.breakInfo.onBreak;
+      c.horizon = G.calendar.horizon(c, today);
       c.sessions = liveSessions(c.executives, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
       const cs = currentSession(c.executives, today);
       c.currentSession = (cs && c.sessions.find((s) => s.session === cs.session)) || null;
@@ -149,6 +148,15 @@
       e.isPast = !!(e.end && e.end < today);
       e.chapterObj = e.chapter && e.chapter !== 'national' ? chapterBySlug[e.chapter] : null;
       return e;
+    });
+    /* Each chapter's dates: its weekly programmes + its own one-offs + national programmes */
+    chapters.forEach((c) => {
+      const evs = events.filter((e) => e.chapter === c.slug || !e.chapter || e.chapter === 'national');
+      c.upcoming = G.calendar.occurrences(c, { from: today, to: c.horizon, events: evs });
+      const first = (c.dates || []).map((d) => d.date).concat(events.filter((e) => e.chapter === c.slug && e.date).map((e) => e.date)).sort()[0];
+      c.past = first && first < today ? G.calendar.occurrences(c, { from: first, to: U.addDays(today, -1), events: events.filter((e) => e.chapter === c.slug) })
+        .filter((o) => !o.cancelled && (o.kind === 'event' || o.topic || o.preacher || o.bibleText || o.extra)).reverse() : [];
+      c.next = c.upcoming.find((o) => !o.cancelled) || null;
     });
     const upcomingEvents = events.filter((e) => !e.isPast).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
     const pastEvents = events.filter((e) => e.isPast).sort((a, b) => b.date.localeCompare(a.date));

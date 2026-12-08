@@ -239,6 +239,21 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .service h4 { margin: 0 0 .15rem; font-size: 1.08rem; }
 .service p { margin: 0; font-size: .9rem; color: var(--gb-ink-3); font-weight: 600; }
 .service--past { opacity: .75; }
+.service h4 a { color: inherit; text-decoration: none; }
+.service h4 a:hover { color: var(--gb-red); }
+.service__tag { display: inline-block; margin-top: .4rem; padding: .15rem .6rem; border-radius: 999px; font-size: .74rem; font-weight: 800; letter-spacing: .02em; background: var(--gb-mist, #eef0fb); color: var(--gb-navy); }
+.service__tag--c { background: #fff4d6; color: #7a5200; }
+.service__tag--x { background: #ffe3df; color: #b40500; }
+.service--x h4 { text-decoration: line-through; text-decoration-color: var(--gb-red); opacity: .7; }
+.service--x .service__date { background: var(--gb-ink-3); }
+.service--event .service__date { background: var(--gb-blue, #0064FF); }
+.service--x.service--event .service__date { background: var(--gb-ink-3); }
+.service--break { background: var(--gb-yellow); border-color: transparent; }
+.service--break .service__date { background: var(--gb-navy); }
+.service--break .service__date svg { width: 18px; height: 26px; }
+.cal-month h3 { margin: 2rem 0 .8rem; font-size: 1.15rem; }
+.cancel-note { background: #ffe3df; color: #8a0400; border-radius: 18px; padding: 1rem 1.3rem; margin-bottom: 2rem; font-weight: 600; }
+.badge--x { position: absolute; top: .8rem; right: .8rem; z-index: 2; background: var(--gb-red); color: #fff; }
 .service--past .service__date { background: var(--gb-ink-3); }
 .break-banner { border-radius: var(--radius-lg); background: var(--gb-yellow); color: var(--gb-navy); padding: clamp(1.4rem, 3vw, 2.2rem); display: grid; gap: .5rem; border: 3px dashed var(--gb-navy); }
 .break-banner h3 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.2rem); }

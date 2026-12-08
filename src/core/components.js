@@ -89,31 +89,53 @@
     return groups.map((g) => (g.name && groups.length > 1 ? '<h3 class="group-title">' + esc(g.name === 'Cabinet' ? 'National Cabinet' : g.name) + '</h3>' : '') +
       '<div class="people' + (g.name === 'Cabinet' ? ' people--lg' : '') + '">' + g.people.map((p) => person(ctx, p, o)).join('') + '</div>').join('');
   }
-  function serviceItem(ctx, s, past) {
-    const d = U.dateParts(s.date);
-    const meta = [s.preacher ? 'Minister: ' + esc(s.preacher) : '', s.bibleText ? esc(s.bibleText) : '', s.time ? U.fmtTimes(s.time, s.endTime) : ''].filter(Boolean).join(' · ');
-    const where = s.venue ? '<span class="service__venue">' + I.pin + 'At ' + esc(s.venue) + (s.address ? ', ' + esc(s.address) : '') + '</span>' : '';
-    return '<li class="service' + (past ? ' service--past' : '') + '" data-date="' + esc(s.date) + '"><div class="service__date"><small>' + d.m + '</small><b>' + d.d + '</b><small>' + d.wd + '</small></div><div><h4>' + esc(s.topic || s.title || 'Service') + '</h4>' +
-      '<p>' + (s.topic && s.title ? esc(s.title) + (meta ? ' · ' : '') : '') + (meta || (s.topic ? '' : 'Topic to be announced')) + '</p>' + where + '</div></li>';
+  /* One date in a chapter calendar: a weekly programme's date or a one-off programme */
+  const dateRange = (o) => o.endDate ? U.fmtDate(o.date, 'dm') + ' – ' + U.fmtDate(o.endDate, 'dm') : '';
+  const realVenue = (v) => v && !/^to be (announced|confirmed)$/i.test(String(v).trim()) ? v : '';
+  function occTag(o) {
+    if (o.cancelled) return '<span class="service__tag service__tag--x">Cancelled' + (o.reason ? ': ' + esc(o.reason) : '') + '</span>';
+    if (o.kind === 'event') return '<span class="service__tag">' + (o.national ? 'National' : 'Special') + '</span>';
+    if (o.changed) return '<span class="service__tag service__tag--c">Changed</span>';
+    return '';
   }
-  function nextServiceCard(ctx, c, s, hidden) {
-    return '<article class="next-service" data-date="' + esc(s.date) + '"' + (hidden ? ' hidden' : '') + '><span class="badge badge--live" style="background:rgba(255,255,255,.2)">Next service</span>' +
-      '<h3>' + esc(s.topic || s.title || 'Sunday Worship Service') + '</h3>' +
-      '<div class="next-service__meta"><span>' + I.calendar + U.fmtDate(s.date, 'long') + '</span>' + (s.time ? '<span>' + I.clock + U.fmtTimes(s.time, s.endTime) + '</span>' : (c.meetings && c.meetings[0] && c.meetings[0].time ? '<span>' + I.clock + U.fmtTimes(c.meetings[0].time, c.meetings[0].endTime) + '</span>' : '')) +
-      (s.venue ? '<span class="next-service__venue">' + I.pin + 'At ' + esc(s.venue) + (s.address ? ', ' + esc(s.address) : '') + '</span>' : '') +
-      (s.preacher ? '<span>' + I.user + esc(s.preacher) + '</span>' : '') + '</div>' +
-      (s.topic && s.title ? '<p style="margin:.8rem 0 0;font-weight:700;opacity:.9">' + esc(s.title) + '</p>' : '') +
-      (s.bibleText ? '<p style="margin:.8rem 0 0"><span class="bible">' + I.book.replace('<svg', '<svg width="16" height="16" style="display:inline;vertical-align:-3px;margin-right:4px"') + esc(s.bibleText) + '</span></p>' : '') +
-      (s.notes ? '<p style="margin:.8rem 0 0;opacity:.9">' + esc(s.notes) + '</p>' : '') + '</article>';
+  function serviceItem(ctx, o, past) {
+    const d = U.dateParts(o.date);
+    const head = o.topic || o.title;
+    const meta = [o.topic ? esc(o.title) : '', dateRange(o), o.preacher ? 'Minister: ' + esc(o.preacher) : '', o.bibleText ? esc(o.bibleText) : '', o.time ? U.fmtTimes(o.time, o.endTime) : ''].filter(Boolean).join(' · ');
+    const v = realVenue(o.venue);
+    const where = v ? '<span class="service__venue">' + I.pin + 'At ' + esc(v) + (o.address ? ', ' + esc(o.address) : '') + '</span>' : '';
+    const title = o.path ? '<a href="' + ctx.url(o.path) + '">' + esc(head) + '</a>' : esc(head);
+    return '<li class="service' + (past ? ' service--past' : '') + (o.cancelled ? ' service--x' : '') + (o.kind === 'event' ? ' service--event' : '') + '" data-date="' + esc(o.date) + '" data-end="' + esc(o.endDate || o.date) + '" data-key="' + esc(o.key) + '"><div class="service__date"><small>' + d.m + '</small><b>' + d.d + '</b><small>' + d.wd + '</small></div><div><h4>' + title + '</h4>' +
+      '<p>' + (meta || (o.kind === 'weekly' ? 'Details to be announced' : '')) + '</p>' + where + occTag(o) + '</div></li>';
   }
-  function breakBanner(ctx, c, show) {
-    const br = c.break || {};
-    return '<div class="break-banner" data-break' + (br.active ? ' data-active' : '') + ' data-from="' + esc(br.from || '') + '" data-resume="' + esc(br.resumeDate || '') + '"' + (show ? '' : ' hidden') + '><span class="eyebrow" style="color:var(--gb-red-deep);margin:0">' + G.brand.flame() + 'On break</span><h3>' +
-      (br.resumeDate ? 'We resume on ' + U.fmtDate(br.resumeDate, 'long') : 'We are on a short break') + '</h3><p style="margin:0;font-weight:600">' + esc(br.message || 'See you when school resumes!') + '</p></div>';
+  /** A stretch with no programmes, shown in the full calendar list */
+  function breakItem(ctx, p) {
+    return '<li class="service service--break" data-date="' + esc(p.from || '') + '" data-end="' + esc(p.to || '9999-12-31') + '"><div class="service__date"><small>Break</small><b>' + G.brand.flame('#1B1464') + '</b></div><div><h4>' + (p.reason ? esc(p.reason) : 'Break') + '</h4><p>' + (p.from ? U.fmtDate(p.from, 'dm') : 'Now') + (p.to ? ' – ' + U.fmtDate(p.to, 'dm') : '') + (p.resume ? ' · we resume ' + U.fmtDate(p.resume, 'long') : ' · next semester dates coming soon') + '</p></div></li>';
+  }
+  function nextServiceCard(ctx, c, o, hidden) {
+    const v = realVenue(o.venue);
+    return '<article class="next-service" data-date="' + esc(o.date) + '" data-end="' + esc(o.endDate || o.date) + '" data-key="' + esc(o.key) + '"' + (hidden ? ' hidden' : '') + '><span class="badge badge--live" style="background:rgba(255,255,255,.2)">' + (o.kind === 'event' ? (o.national ? 'National programme' : 'Special programme') : 'Next up') + '</span>' +
+      '<h3>' + esc(o.topic || o.title) + '</h3>' +
+      '<div class="next-service__meta"><span>' + I.calendar + U.fmtDate(o.date, 'long') + (o.endDate ? ' – ' + U.fmtDate(o.endDate, 'dm') : '') + '</span>' + (o.time ? '<span>' + I.clock + U.fmtTimes(o.time, o.endTime) + '</span>' : '') +
+      (v ? '<span class="next-service__venue">' + I.pin + 'At ' + esc(v) + (o.address ? ', ' + esc(o.address) : '') + '</span>' : '') +
+      (o.preacher ? '<span>' + I.user + esc(o.preacher) + '</span>' : '') + '</div>' +
+      (o.topic ? '<p style="margin:.8rem 0 0;font-weight:700;opacity:.9">' + esc(o.title) + '</p>' : '') +
+      (o.bibleText ? '<p style="margin:.8rem 0 0"><span class="bible">' + I.book.replace('<svg', '<svg width="16" height="16" style="display:inline;vertical-align:-3px;margin-right:4px"') + esc(o.bibleText) + '</span></p>' : '') +
+      (o.notes && o.kind === 'weekly' ? '<p style="margin:.8rem 0 0;opacity:.9">' + esc(o.notes) + '</p>' : '') +
+      (o.path ? '<p style="margin:.9rem 0 0"><a class="btn btn--sm btn--ghost" style="color:#fff;border-color:rgba(255,255,255,.6)" href="' + ctx.url(o.path) + '">Details</a></p>' : '') + '</article>';
+  }
+  /* Break notices: one per stretch with no programmes from now on; the page shows the one that covers today. */
+  function breakBanner(ctx, c) {
+    const today = ctx.m.today;
+    return (c.periods || []).filter((p) => (!p.to || p.to >= today) && (!p.from || p.from <= (c.horizon || today))).map((p) => {
+      const show = (!p.from || p.from <= today) && (!p.to || p.to >= today);
+      return '<div class="break-banner" data-break data-from="' + esc(p.from || '') + '" data-to="' + esc(p.to || '') + '"' + (show ? '' : ' hidden') + '><span class="eyebrow" style="color:var(--gb-red-deep);margin:0">' + G.brand.flame() + 'On break</span><h3>' +
+        (p.resume ? 'We resume on ' + U.fmtDate(p.resume, 'long') : 'Next semester dates coming soon') + '</h3><p style="margin:0;font-weight:600">' + esc(p.reason || 'See you when school resumes!') + '</p></div>';
+    }).join('');
   }
   function eventCard(ctx, e) {
     const d = U.dateParts(e.date);
-    return '<a class="card card--link' + (e.isPast ? ' is-past' : '') + '" href="' + ctx.url(e.path) + '" data-end="' + esc(e.end) + '"><div class="card__media" style="position:relative">' +
+    return '<a class="card card--link' + (e.isPast ? ' is-past' : '') + '" href="' + ctx.url(e.path) + '" data-end="' + esc(e.end) + '"><div class="card__media" style="position:relative">' + (e.cancelled ? '<span class="badge badge--x">Cancelled</span>' : '') +
       (d ? '<div class="event-date"><small>' + d.m + '</small><b>' + d.d + '</b></div>' : '<div class="event-date"><small>Date</small><b style="font-size:1rem">TBA</b></div>') +
       img(ctx, e.poster, e.title, 'event', { variant: 'fire', compact: true }) + '</div><div class="card__body"><div class="card__meta"><span>' + (e.chapterObj ? esc(e.chapterObj.title) : 'National') + '</span>' + (e.venue ? '<span>' + esc(e.venue) + '</span>' : '') + '</div><h3>' + esc(e.title) + '</h3><p>' + esc(U.truncate(e.summary, 140)) + '</p>' +
       '<div class="card__foot"><span class="link-arrow">' + (e.registrationUrl && !e.isPast ? 'Details & registration' : 'Details') + '</span></div></div></a>';
@@ -122,7 +144,7 @@
     return '<a class="card card--link" href="' + ctx.url(p.path) + '" data-chapter="' + esc(p.chapter) + '"><div class="card__media">' + img(ctx, p.cover, p.title, 'post', { compact: true, variant: p.chapterObj ? 'navy' : '' }) + '</div><div class="card__body"><div class="card__meta"><span>' + (p.chapterObj ? esc(p.chapterObj.title) : 'GBMSF National') + '</span><span>' + U.fmtDate(p.date, 'short') + '</span></div><h3>' + esc(p.title) + '</h3><p>' + esc(U.truncate(p.summary || U.stripHtml(ctx.md(p.body)), 150)) + '</p></div></a>';
   }
   function chapterCard(ctx, c) {
-    const nxt = c.onBreak ? 'On break' + (c.break.resumeDate ? ' · back ' + U.fmtDate(c.break.resumeDate, 'dm') : '') : (c.meetings && c.meetings[0] && c.meetings[0].day ? c.meetings[0].day + 's' + (c.meetings[0].time ? ' · ' + U.fmtTimes(c.meetings[0].time, c.meetings[0].endTime) : '') : 'Meeting times on the page');
+    const nxt = c.onBreak ? 'On break' + (c.breakInfo.resume ? ' · back ' + U.fmtDate(c.breakInfo.resume, 'dm') : '') : (c.meetings && c.meetings[0] && c.meetings[0].day ? c.meetings[0].day + 's' + (c.meetings[0].time ? ' · ' + U.fmtTimes(c.meetings[0].time, c.meetings[0].endTime) : '') : 'Meeting times on the page');
     return '<a class="chapter-card' + (c.type === 'cell' ? ' chapter-card--cell' : '') + '" href="' + ctx.url(c.path) + '"><div class="chapter-card__top">' + G.brand.chapterLockup(c.label, 'color') + '</div><div class="chapter-card__body">' + badge(c) + '<h3>' + esc(c.name) + '</h3><p>' + I.pin.replace('<svg', '<svg width="15" height="15" style="display:inline;vertical-align:-2px;margin-right:4px;color:#F60700"') + esc(c.city + ', ' + c.state) + '</p><p style="font-weight:700;color:var(--gb-navy)">' + esc(nxt) + '</p></div></a>';
   }
   function mapEmbed(ctx, c) {
@@ -245,5 +267,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

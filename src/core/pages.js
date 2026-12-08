@@ -34,10 +34,8 @@
       member: c.currentSession ? c.currentSession.people.slice(0, 6).map((p) => ({ '@type': 'OrganizationRole', roleName: p.office, member: { '@type': 'Person', name: p.name } })) : undefined
     };
   }
-  function serviceEventLd(ctx, c, s) {
-    const time = s.time || (c.meetings && c.meetings[0] && c.meetings[0].time) || '';
-    const endTime = s.time ? s.endTime : (c.meetings && c.meetings[0] && c.meetings[0].endTime);
-    return { '@context': 'https://schema.org', '@type': 'Event', name: c.title + ': ' + (s.topic || s.title || 'Sunday Worship Service'), startDate: U.isoLagos(s.date, time), endDate: endTime ? U.isoLagos(s.date, endTime) : undefined, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: s.venue ? { '@type': 'Place', name: s.venue, address: s.address || c.name } : placeLd(ctx, c), organizer: { '@id': ctx.abs(c.path) + '#chapter' }, description: [s.title, s.preacher ? 'Minister: ' + s.preacher : '', s.bibleText].filter(Boolean).join('. '), isAccessibleForFree: true, url: ctx.abs(c.path + 'services/') };
+  function serviceEventLd(ctx, c, o) {
+    return { '@context': 'https://schema.org', '@type': 'Event', name: c.title + ': ' + (o.topic || o.title), startDate: U.isoLagos(o.date, o.time), endDate: o.endTime ? U.isoLagos(o.date, o.endTime) : undefined, eventStatus: 'https://schema.org/' + (o.cancelled ? 'EventCancelled' : 'EventScheduled'), eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: o.venue ? { '@type': 'Place', name: o.venue, address: o.address || c.name } : placeLd(ctx, c), organizer: { '@id': ctx.abs(c.path) + '#chapter' }, description: [o.topic ? o.title : '', o.preacher ? 'Minister: ' + o.preacher : '', o.bibleText].filter(Boolean).join('. ') || o.title, isAccessibleForFree: true, url: ctx.abs(c.path + 'services/') };
   }
   function faqLd(faqs) {
     return { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
@@ -189,11 +187,12 @@
     const faqs = chapterFaqs(ctx, c);
     const leaders = cur ? cur.people.slice(0, 4) : [];
     const meetings = (c.meetings || []).filter((x) => x.title);
-    const scheduleBlock = c.type === 'campus' || c.upcoming.length
-      ? '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '>' + (c.upcoming.length ? c.upcoming.map((s, i) => X.nextServiceCard(ctx, c, s, i > 0)).join('') +
-        (c.upcoming.length > 1 ? '<h3 style="margin-top:2rem;font-size:1.2rem">Coming Sundays</h3><ul class="schedule" data-upcoming>' + c.upcoming.slice(1, 6).map((s) => X.serviceItem(ctx, s)).join('') + '</ul>' : '') : '<div class="empty">The service schedule will be posted soon.</div>') +
-        '<p style="margin-top:1rem"><a class="link-arrow" href="' + ctx.url(c.path + 'services/') + '">Full schedule &amp; past services</a></p></div>' + X.breakBanner(ctx, c, c.onBreak)
-      : '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '><article class="next-service" style="background:var(--grad-blue)"><span class="badge" style="background:rgba(255,255,255,.2);color:#fff">Every week</span><h3>Come to a ' + esc(meetings[0] ? meetings[0].title.toLowerCase() : 'cell meeting') + '</h3><div class="next-service__meta">' + (meetings[0] && meetings[0].day ? '<span>' + I.calendar + esc(meetings[0].day) + 's</span>' : '<span>' + I.calendar + 'Day to be confirmed</span>') + (meetings[0] && meetings[0].time ? '<span>' + I.clock + U.fmtTimes(meetings[0].time, meetings[0].endTime) + '</span>' : '') + (meetings[0] && meetings[0].venue ? '<span>' + I.pin + esc(meetings[0].venue) + '</span>' : '') + '</div>' + (meetings[0] && U.offDates(meetings[0], ctx.m.today, 14).length ? '<p class="next-service__off">' + U.offDates(meetings[0], ctx.m.today, 14).map((o) => 'Not holding on ' + esc(U.fmtDate(o.date, 'long')) + (o.reason ? ' (' + esc(o.reason) + ')' : '')).join('<br>') + '</p>' : '') + '<p style="margin:.8rem 0 0;opacity:.95">First time? Message us and someone will meet you and bring you in.</p></article></div>' + X.breakBanner(ctx, c, c.onBreak);
+    const live = c.upcoming.filter((o) => !o.cancelled);
+    const scheduleBlock = '<div data-schedule>' + X.breakBanner(ctx, c) +
+      (live.length ? live.slice(0, 8).map((o, i) => X.nextServiceCard(ctx, c, o, i > 0)).join('') : '<div class="empty">' + (c.onBreak && !c.breakInfo.resume ? 'Dates for the next semester will be posted soon.' : 'Dates will be posted soon.') + '</div>') +
+      (c.upcoming.length > 1 ? '<h3 style="margin-top:2rem;font-size:1.2rem">Coming up</h3><ul class="schedule" data-upcoming data-limit="6">' + c.upcoming.slice(0, 14).map((o) => X.serviceItem(ctx, o)).join('') + '</ul>' : '') +
+      '<p style="margin-top:1rem"><a class="link-arrow" href="' + ctx.url(c.path + 'services/') + '">Full calendar &amp; past services</a></p>' +
+      (meetings[0] ? '<p class="muted" style="margin:.6rem 0 0;font-size:.92rem">First time? Message us and someone will meet you and bring you in.</p>' : '') + '</div>';
     const body =
       '<section class="hero hero--chapter' + (c.type === 'campus' ? ' hero--blue' : '') + '"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container hero__inner"><div>' + X.crumbs(ctx, c.crumbs.slice()) +
       '<div class="eyebrow">' + B.flame(c.type === 'campus' ? '#FFD35D' : '#F60700') + esc(c.typeLabel) + ' · ' + esc(c.city) + '</div><h1>' + esc(c.title) + '</h1><p class="lead">' + esc(c.tagline || '') + '</p>' +
@@ -202,8 +201,8 @@
       '<div class="hero__visual"><div class="shield-frame">' + X.img(ctx, c.heroPhoto, c.title + ' fellowship', 'chapter-hero', { eager: true, variant: c.type === 'campus' ? 'navy' : '' }) + '</div><span class="sticker sticker--a' + (c.type === 'campus' ? ' sticker--yellow' : '') + '">' + esc(c.shortName) + '</span></div></div><div class="hero__flames" style="background-image:var(--flames-white)"></div></section>' +
 
       '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div class="eyebrow">' + B.flame() + 'Welcome</div><h2>' + (c.type === 'campus' ? 'Your church home at ' + esc(c.shortName) : 'Your GBMSF family at ' + esc(c.shortName)) + '</h2><p class="lead">' + esc(c.intro) + '</p>' + (c.about ? '<div class="prose">' + ctx.md(c.about) + '</div>' : '') +
-      (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => weeklyRow(ctx, x)).join('') + '</div>' : '') + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Follow ' + esc(c.shortName) + ' on your calendar') : '') + '</div>' +
-      '<div><div class="eyebrow">' + B.flame() + (c.type === 'campus' ? 'This Sunday' : 'What\'s next') + '</div>' + scheduleBlock + '</div></div></div></section>' +
+      (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => weeklyRow(ctx, c, x)).join('') + '</div>' : '') + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Follow ' + esc(c.shortName) + ' on your calendar') : '') + '</div>' +
+      '<div><div class="eyebrow">' + B.flame() + 'What\'s next</div>' + scheduleBlock + '</div></div></div></section>' +
 
       '<section class="section section--mist" id="visit"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Plan your visit</div><h2>Where to find us</h2></div></div><div class="split" style="align-items:start"><div>' + X.mapEmbed(ctx, c) +
       '<div class="btn-row" style="margin-top:1rem"><a class="btn btn--blue btn--sm" href="' + esc(X.gdirs(v, c.name)) + '" target="_blank" rel="noopener">' + I.directions + 'Get directions</a><a class="btn btn--ghost btn--sm" href="' + esc(X.gmaps(v, c.name)) + '" target="_blank" rel="noopener">Open in Google Maps</a></div></div>' +
@@ -222,7 +221,7 @@
       (posts.length ? '<div class="grid grid-3">' + posts.slice(0, 3).map((p) => X.postCard(ctx, p)).join('') + '</div>' : '<div class="empty">Stories from ' + esc(c.shortName) + ' are coming soon.</div>') + '</div></section>' +
 
       '<section class="section section--mist"><div class="container container--narrow"><div class="eyebrow">' + B.flame() + 'Questions</div><h2>Good to know</h2><div class="faq">' + faqs.map((f) => '<details><summary>' + esc(f.q) + '</summary><p>' + esc(f.a) + '</p></details>').join('') + '</div></div></section>';
-    const ld = [chapterLd(ctx, c), faqLd(faqs)].concat(c.onBreak ? [] : c.upcoming.slice(0, 3).map((s) => serviceEventLd(ctx, c, s)));
+    const ld = [chapterLd(ctx, c), faqLd(faqs)].concat(c.upcoming.filter((o) => o.kind === 'weekly').slice(0, 3).map((o) => serviceEventLd(ctx, c, o)));
     return { path: c.path, title: c.title + ': ' + (c.type === 'campus' ? 'Christian fellowship & church' : 'Christian cell fellowship') + ' at ' + c.shortName + ', ' + c.city,
       description: c.title + ' is the Grace Bible Mission Students\' Fellowship ' + c.typeLabel.toLowerCase() + ' at ' + c.name + ', ' + c.city + '. ' + (c.type === 'campus' ? 'Sunday service, Bible study, prayer and a church family on campus.' : 'Weekly fellowship, the Word and prayer.') + ' Find our venue, service times and leaders.',
       body, nav: 'chapters', crumbs: c.crumbs.slice(), jsonld: ld, ogKey: 'chapter-' + c.slug, image: c.heroPhoto || '' };
@@ -230,12 +229,19 @@
 
   function chapterServices(ctx, c) {
     const bySession = {};
-    c.past.forEach((s) => { const k = s.session || academicSession(s.date); (bySession[k] = bySession[k] || []).push(s); });
-    const body = X.pageHero(ctx, { blue: true, crumbs: [...c.crumbs, { name: 'Services', path: c.path + 'services/' }], eyebrow: c.title, title: 'Service schedule', lead: 'Upcoming services at ' + esc(c.title) + ', and an archive of past services by academic session.' }) +
-      '<section class="section"><div class="container container--narrow">' + X.breakBanner(ctx, c, c.onBreak) +
-      '<div data-schedule' + (c.onBreak ? ' hidden' : '') + '><h2>Upcoming</h2>' + (c.upcoming.length ? '<ul class="schedule" data-upcoming>' + c.upcoming.map((s) => X.serviceItem(ctx, s)).join('') + '</ul>' : '<div class="empty">New services will be posted soon.</div>') + '</div>' +
-      '<h2 style="margin-top:3rem">Past services</h2>' + (Object.keys(bySession).length ? Object.keys(bySession).sort().reverse().map((k) => '<div class="session-group"><h3>' + esc(k) + ' Academic Session</h3><ul class="schedule">' + bySession[k].map((s) => X.serviceItem(ctx, s, true)).join('') + '</ul></div>').join('') : '<div class="empty">Past services will appear here automatically after each Sunday.</div>') + '</div></section>';
-    return { path: c.path + 'services/', title: c.title + ' service schedule', description: 'Sunday service topics, ministers and dates at ' + c.title + ', ' + c.name + ', plus past services by academic session.', body, nav: 'chapters', crumbs: [...c.crumbs, { name: 'Services', path: c.path + 'services/' }], ogKey: 'chapter-' + c.slug };
+    c.past.forEach((o) => { const k = academicSession(o.date); (bySession[k] = bySession[k] || []).push(o); });
+    const today = ctx.m.today;
+    const rows = c.upcoming.map((o) => ({ d: o.date, html: X.serviceItem(ctx, o) }))
+      .concat((c.periods || []).filter((p) => (!p.to || p.to >= today) && (!p.from || p.from <= c.horizon)).map((p) => ({ d: p.from && p.from > today ? p.from : today, html: X.breakItem(ctx, p) })))
+      .sort((a, b) => a.d.localeCompare(b.d));
+    const months = []; rows.forEach((r) => { const k = r.d.slice(0, 7); let g = months.find((x) => x.k === k); if (!g) months.push(g = { k, rows: [] }); g.rows.push(r.html); });
+    const crumbs = [...c.crumbs, { name: 'Calendar', path: c.path + 'services/' }];
+    const body = X.pageHero(ctx, { blue: true, crumbs, eyebrow: c.title, title: 'Calendar', lead: 'Every programme at ' + esc(c.title) + ', including national programmes, and past services by academic session.' }) +
+      '<section class="section"><div class="container container--narrow">' + X.breakBanner(ctx, c) +
+      '<div class="events-head"><h2>Coming up</h2>' + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Follow on your calendar') : '') + '</div>' +
+      (months.length ? months.map((g) => '<div class="cal-month" data-month><h3>' + U.MONTHS[+g.k.slice(5) - 1] + ' ' + g.k.slice(0, 4) + '</h3><ul class="schedule" data-upcoming>' + g.rows.join('') + '</ul></div>').join('') : '<div class="empty">Dates will be posted soon.</div>') +
+      '<h2 style="margin-top:3rem">Past services</h2>' + (Object.keys(bySession).length ? Object.keys(bySession).sort().reverse().map((k) => '<div class="session-group"><h3>' + esc(k) + ' Academic Session</h3><ul class="schedule">' + bySession[k].map((o) => X.serviceItem(ctx, o, true)).join('') + '</ul></div>').join('') : '<div class="empty">Past services will appear here by themselves.</div>') + '</div></section>';
+    return { path: c.path + 'services/', title: c.title + ' calendar', description: 'Programmes, Sunday service topics and ministers at ' + c.title + ', ' + c.name + ', plus past services by academic session.', body, nav: 'chapters', crumbs, ogKey: 'chapter-' + c.slug };
   }
   function academicSession(date) { // Nigerian academic sessions roughly run from September/October
     const d = U.parseDate(date); if (!d) return 'Undated';
@@ -349,13 +355,13 @@
   function eventPage(ctx, e) {
     const crumbs = [{ name: 'Events', path: '/events/' }, { name: e.title, path: e.path }];
     const when = e.tba ? 'Date to be announced' : U.fmtDate(e.date, 'long') + (e.endDate && e.endDate !== e.date ? ' to ' + U.fmtDate(e.endDate, 'long') : '');
-    const join = e.onlineLink && /^https?:\/\//.test(e.onlineLink) && !e.isPast ? '<a class="btn btn--ghost" href="' + esc(e.onlineLink) + '" target="_blank" rel="noopener">' + I.link + 'Join online</a>' : '';
-    const reg = e.registrationUrl && !e.isPast ? '<a class="btn btn--lg" href="' + esc(e.registrationUrl) + '" target="_blank" rel="noopener" data-reg data-deadline="' + esc(e.registrationDeadline || '') + '">' + I.ticket + 'Register now</a>' : '';
-    const body = X.pageHero(ctx, { crumbs, eyebrow: (e.chapterObj ? e.chapterObj.title : 'National event') + (e.isPast ? ' · Past event' : ''), title: esc(e.title), lead: esc(e.summary), actions: '<div class="pagehead-actions">' + reg + '</div>' }) +
-      '<section class="section"><div class="container"><div class="split" style="align-items:start"><div><div style="border-radius:28px;overflow:hidden;aspect-ratio:16/10;margin-bottom:2rem">' + X.img(ctx, e.poster, e.title + ' flyer', 'event', { variant: 'fire' }) + '</div><div class="prose">' + ctx.md(e.body) + '</div></div>' +
+    const join = e.onlineLink && /^https?:\/\//.test(e.onlineLink) && !e.isPast && !e.cancelled ? '<a class="btn btn--ghost" href="' + esc(e.onlineLink) + '" target="_blank" rel="noopener">' + I.link + 'Join online</a>' : '';
+    const reg = e.registrationUrl && !e.isPast && !e.cancelled ? '<a class="btn btn--lg" href="' + esc(e.registrationUrl) + '" target="_blank" rel="noopener" data-reg data-deadline="' + esc(e.registrationDeadline || '') + '">' + I.ticket + 'Register now</a>' : '';
+    const body = X.pageHero(ctx, { crumbs, eyebrow: (e.chapterObj ? e.chapterObj.title : 'National event') + (e.cancelled ? ' · Cancelled' : e.isPast ? ' · Past event' : ''), title: esc(e.title), lead: esc(e.summary), actions: '<div class="pagehead-actions">' + reg + '</div>' }) +
+      '<section class="section"><div class="container">' + (e.cancelled ? '<div class="cancel-note"><b>This programme has been cancelled.</b>' + (e.cancelReason ? ' ' + esc(e.cancelReason) : '') + '</div>' : '') + '<div class="split" style="align-items:start"><div><div style="border-radius:28px;overflow:hidden;aspect-ratio:16/10;margin-bottom:2rem">' + X.img(ctx, e.poster, e.title + ' flyer', 'event', { variant: 'fire' }) + '</div><div class="prose">' + ctx.md(e.body) + '</div></div>' +
       '<aside class="stack"><div class="event-facts"><div>' + I.calendar + '<span>' + esc(when) + '</span></div>' + (e.time ? '<div>' + I.clock + '<span>' + esc(U.fmtTimes(e.time, e.endTime)) + '</span></div>' : '') + '<div>' + I.pin + '<span>' + esc([e.venue, e.address].filter(Boolean).join(', ') || 'Venue to be announced') + '</span></div>' + (e.fee ? '<div>' + I.ticket + '<span>' + esc(e.fee) + '</span></div>' : '') + (e.registrationDeadline ? '<div>' + I.clock + '<span>Register by ' + esc(U.fmtDate(e.registrationDeadline, 'long')) + '</span></div>' : '') + (e.contact ? '<div>' + I.phone + '<span>' + esc(e.contact) + '</span></div>' : '') + '</div>' + reg +
       '<div class="event-actions">' + join + (e.isPast || !eventCal(ctx, e) ? '' : calLink(ctx, e.path + 'event.ics', 'event', eventCal(ctx, e).gcal, 'Add to calendar')) + '</div>' + '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(e.title + ' ' + ctx.abs(e.path)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(e.path)) + '">Copy link</button></div></aside></div></div></section>';
-    const ld = e.date ? [{ '@context': 'https://schema.org', '@type': 'Event', name: e.title, description: e.summary, startDate: U.isoLagos(e.date, e.time), endDate: e.endDate ? U.isoLagos(e.endDate, '') : undefined, eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: e.venue || 'To be announced', address: e.address || e.venue || 'Nigeria' }, image: e.poster ? ctx.abs('/' + e.poster) : ctx.abs('/assets/og/default.png'), organizer: { '@id': e.chapterObj ? ctx.abs(e.chapterObj.path) + '#chapter' : ORG_ID(ctx) }, offers: e.registrationUrl ? { '@type': 'Offer', url: e.registrationUrl, availability: 'https://schema.org/InStock', price: /free/i.test(e.fee || 'free') ? '0' : undefined, priceCurrency: 'NGN', validThrough: e.registrationDeadline || undefined } : undefined, url: ctx.abs(e.path) }] : [];
+    const ld = e.date ? [{ '@context': 'https://schema.org', '@type': 'Event', name: e.title, description: e.summary, startDate: U.isoLagos(e.date, e.time), endDate: e.endDate ? U.isoLagos(e.endDate, '') : undefined, eventStatus: 'https://schema.org/' + (e.cancelled ? 'EventCancelled' : 'EventScheduled'), eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: e.venue || 'To be announced', address: e.address || e.venue || 'Nigeria' }, image: e.poster ? ctx.abs('/' + e.poster) : ctx.abs('/assets/og/default.png'), organizer: { '@id': e.chapterObj ? ctx.abs(e.chapterObj.path) + '#chapter' : ORG_ID(ctx) }, offers: e.registrationUrl ? { '@type': 'Offer', url: e.registrationUrl, availability: 'https://schema.org/InStock', price: /free/i.test(e.fee || 'free') ? '0' : undefined, priceCurrency: 'NGN', validThrough: e.registrationDeadline || undefined } : undefined, url: ctx.abs(e.path) }] : [];
     return { path: e.path, title: e.title, description: e.summary + (e.date ? ' ' + when + '.' : ''), body, nav: 'events', crumbs, jsonld: ld, image: e.poster || '', ogKey: 'event-' + e.slug };
   }
 
@@ -672,7 +678,7 @@
     function file(name, events) {
       const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GBMSF//Website//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEsc(name), 'X-WR-TIMEZONE:Africa/Lagos', 'REFRESH-INTERVAL;VALUE=DURATION:P1D', 'X-PUBLISHED-TTL:P1D'];
-      events.forEach((e) => { lines.push('BEGIN:VEVENT', 'UID:' + e.uid, 'DTSTAMP:' + stamp, e.when.start, e.when.end); if (e.rrule) lines.push('RRULE:' + e.rrule); (e.exdates || []).forEach((x) => lines.push(x)); lines.push('SUMMARY:' + icsEsc(e.title)); if (e.location) lines.push('LOCATION:' + icsEsc(e.location)); if (e.description) lines.push('DESCRIPTION:' + icsEsc(e.description)); if (e.url) lines.push('URL:' + e.url); lines.push('END:VEVENT'); });
+      events.forEach((e) => { lines.push('BEGIN:VEVENT', 'UID:' + e.uid, 'DTSTAMP:' + stamp, e.when.start, e.when.end); if (e.rrule) lines.push('RRULE:' + e.rrule); (e.exdates || []).forEach((x) => lines.push(x)); if (e.status) lines.push('STATUS:' + e.status); lines.push('SUMMARY:' + icsEsc(e.title)); if (e.location) lines.push('LOCATION:' + icsEsc(e.location)); if (e.description) lines.push('DESCRIPTION:' + icsEsc(e.description)); if (e.url) lines.push('URL:' + e.url); lines.push('END:VEVENT'); });
       lines.push('END:VCALENDAR');
       return lines.map(fold).join('\r\n') + '\r\n';
     }
@@ -696,7 +702,7 @@
     const location = physical ? place : (online || place);
     const who = e.chapterObj ? e.chapterObj.title : 'GBMSF National';
     const description = [e.summary, online ? 'Join online: ' + online : '', physical ? 'Map: ' + mapsQ(place) : '', 'Details: ' + ctx.abs(e.path), '(' + who + ')'].filter(Boolean).join('\n\n');
-    return { uid: 'event-' + e.slug + '@' + host(ctx), when, title: e.title, location, description, url: online || ctx.abs(e.path) };
+    return { uid: 'event-' + e.slug + '@' + host(ctx), when, title: (e.cancelled ? 'Cancelled: ' : '') + e.title, status: e.cancelled ? 'CANCELLED' : '', location, description: (e.cancelled && e.cancelReason ? 'Cancelled: ' + e.cancelReason + '\n\n' : '') + description, url: online || ctx.abs(e.path) };
   }
   function eventCal(ctx, e) {
     const ev = eventEntry(ctx, e); if (!ev) return null;
@@ -708,29 +714,32 @@
     const evs = ctx.m.events.filter(isNational).map((e) => eventEntry(ctx, e)).filter(Boolean);
     return { path: '/events/calendar.ics', ics: CAL.file('GBMSF National', evs), count: evs.length };
   }
-  /* Chapter calendar: weekly meetings + this chapter's events + national events, so one follow covers everything. */
+  /* Chapter calendar: every date of this chapter's programmes + its one-offs + national programmes, so one follow covers everything.
+     Each date is its own entry, so a changed time, venue or topic, or a cancellation, shows on people's phones. */
   function chapterCal(ctx, c) {
     const v = c.venue || {};
     const place = [v.name && !/to be confirmed/i.test(v.name) ? v.name : '', v.address].filter(Boolean).join(', ');
     const map = v.mapLink || (typeof v.lat === 'number' && typeof v.lng === 'number' && !v.approximate ? mapsQ(v.lat + ',' + v.lng) : (place ? mapsQ(place) : ''));
-    const meetings = (c.meetings || []).filter((x) => x.title && x.day in CAL.DAY).map((x, i) => {
-      const online = x.link && /^https?:\/\//.test(x.link) ? x.link : '';
-      const own = [x.venue, x.address].filter(Boolean).join(', ');
-      const offs = (x.off || []).filter((o) => o && o.date && new Date(o.date + 'T12:00:00Z').getUTCDay() === CAL.DAY[x.day]).map((o) => o.date);
-      return { uid: 'meeting-' + c.slug + '-' + i + '@' + host(ctx), when: CAL.span(CAL.firstOn(ctx.m.today, x.day), '', x.time, 2, x.endTime), rrule: 'FREQ=WEEKLY;BYDAY=' + CAL.RR[CAL.DAY[x.day]], exdates: CAL.exdates(offs, x.time), title: 'GBMSF ' + c.shortName + ': ' + x.title, location: own || place || online,
-        description: [online ? 'Join online: ' + online : '', map ? 'Map: ' + map : '', 'Breaks and changes: ' + ctx.abs(c.path)].filter(Boolean).join('\n\n'), url: online || ctx.abs(c.path) };
-    });
-    const events = ctx.m.events.filter((e) => e.chapter === c.slug || isNational(e)).map((e) => eventEntry(ctx, e)).filter(Boolean);
-    const evs = meetings.concat(events);
-    if (!evs.length) return null;
-    return { path: c.path + 'calendar.ics', ics: CAL.file('GBMSF ' + c.shortName, evs) };
+    const evs = ctx.m.events.filter((e) => e.chapter === c.slug || isNational(e));
+    const occ = G.calendar.occurrences(c, { from: U.addDays(ctx.m.today, -28), to: c.horizon, events: evs });
+    const out = occ.map((o) => {
+      if (o.kind === 'event') return eventEntry(ctx, o.event);
+      const online = o.link && /^https?:\/\//.test(o.link) ? o.link : '';
+      const own = [o.venue, o.address].filter(Boolean).join(', ');
+      return { uid: 'gbmsf-' + c.slug + '-' + o.key.replace(/[^a-z0-9-]+/gi, '-') + '@' + host(ctx), when: CAL.span(o.date, '', o.time, 2, o.endTime), status: o.cancelled ? 'CANCELLED' : '',
+        title: (o.cancelled ? 'Cancelled: ' : '') + 'GBMSF ' + c.shortName + ': ' + o.title + (o.topic ? ' · ' + o.topic : ''), location: own || place || online,
+        description: [o.cancelled && o.reason ? 'Cancelled: ' + o.reason : '', o.preacher ? 'Minister: ' + o.preacher : '', o.bibleText, online ? 'Join online: ' + online : '', !own && map ? 'Map: ' + map : (own ? 'Map: ' + mapsQ(own) : ''), 'Calendar: ' + ctx.abs(c.path + 'services/')].filter(Boolean).join('\n\n'), url: online || ctx.abs(c.path + 'services/') };
+    }).filter(Boolean);
+    if (!out.length) return null;
+    return { path: c.path + 'calendar.ics', ics: CAL.file('GBMSF ' + c.shortName, out) };
   }
-  /* One weekly meeting: day and time (with end), its own venue if different, and the next weeks it is not holding */
-  function weeklyRow(ctx, x) {
+  /* One weekly programme: day and time (with end), its own venue if different, and dates it is not holding in the next 6 weeks */
+  function weeklyRow(ctx, c, x) {
     const when = (x.day ? x.day + 's' : 'Day TBC') + (x.time ? ' · ' + U.fmtTimes(x.time, x.endTime) : ' · time TBC');
-    const offs = U.offDates(x, ctx.m.today, 42);
+    const lim = U.addDays(ctx.m.today, 42);
+    const offs = (c.upcoming || []).filter((o) => o.meetingId === x.id && o.cancelled && o.date <= lim);
     return '<div class="weekly__row"><span>' + esc(x.title) + (x.venue ? '<small class="weekly__venue">' + I.pin + esc(x.venue) + '</small>' : '') + '</span><span>' + esc(when) + '</span>' +
-      (offs.length ? '<span class="weekly__off" data-off="' + esc(offs.map((o) => o.date).join(' ')) + '">' + offs.map((o) => '<b data-d="' + esc(o.date) + '">Not holding ' + esc(U.weekday(o.date).slice(0, 3) + ' ' + U.fmtDate(o.date, 'dm')) + (o.reason ? ' (' + esc(o.reason) + ')' : '') + '</b>').join('') + '</span>' : '') + '</div>';
+      (offs.length ? '<span class="weekly__off">' + offs.map((o) => '<b data-d="' + esc(o.date) + '">Not holding ' + esc(U.weekday(o.date).slice(0, 3) + ' ' + U.fmtDate(o.date, 'dm')) + (o.reason ? ' (' + esc(o.reason) + ')' : '') + '</b>').join('') + '</span>' : '') + '</div>';
   }
   const calLink = (ctx, href, kind, gcal, label) => '<a class="cal-link" href="' + ctx.url(href) + '" download data-cal="' + kind + '"' + (gcal ? ' data-gcal="' + esc(gcal) + '"' : '') + '>' + I.calendar + '<span>' + label + '</span></a>';
 

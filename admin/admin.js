@@ -87,6 +87,7 @@
         else if ((m = p.match(/^content\/posts\/(.+)\.md$/))) { var fm = U.parseFrontMatter(t); d.posts[m[1]] = Object.assign({}, fm.data, { body: fm.body.trim() }); }
       } catch (e) { toast('Could not read ' + p + ': ' + e.message, 'err'); }
     });
+    Object.keys(d.chapters).forEach(function (k) { G.calendar.migrate(d.chapters[k]); });
     return d;
   }
   function serialize(d) {
@@ -296,29 +297,6 @@
         var prev = h('div', { class: 'lockup-prev', html: G.brand.chapterLockup(v || 'LABEL', 'color') });
         inp = h('input', { type: 'text', oninput: function (e) { var val = e.target.value.toUpperCase(); set(val); prev.innerHTML = G.brand.chapterLockup(val || 'LABEL', 'color'); } }); inp.value = v || '';
         return h('label', { class: 'field' }, lab, inp, help, prev);
-      }
-      case 'weeksoff': {
-        /* the next 16 dates of the meeting's day as chips: tap to mark a week off, then give a reason */
-        var box = h('div', { class: 'weeksoff' }), lastDay = null;
-        var draw = function () {
-          lastDay = obj.day; box.innerHTML = '';
-          var list = (obj[f.k] || []).filter(function (o) { return o && o.date; }), t0 = U.lagosToday();
-          var dayNo = U.DAYS.indexOf(obj.day);
-          if (dayNo < 0) { box.appendChild(h('p', { class: 'muted small' }, 'Pick the day first.')); return; }
-          var dates = [], d = new Date(t0 + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + ((dayNo - d.getUTCDay() + 7) % 7));
-          for (var i = 0; i < 16; i++) { dates.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 7); }
-          var isOff = function (x) { return list.some(function (o) { return o.date === x; }); };
-          var toggle = function (x) { var l = (obj[f.k] || []).filter(function (o) { return o && o.date; }); if (isOff(x)) l = l.filter(function (o) { return o.date !== x; }); else l.push({ date: x, reason: '' }); l.sort(function (a, b) { return a.date.localeCompare(b.date); }); set(l.length ? l : undefined); if (!l.length) delete obj[f.k]; draw(); };
-          box.appendChild(h('div', { class: 'weeksoff__chips' }, dates.map(function (x) { return h('button', { type: 'button', class: 'weeksoff__chip' + (isOff(x) ? ' is-off' : ''), 'aria-pressed': String(isOff(x)), title: isOff(x) ? 'Not holding: tap to undo' : 'Holding: tap to mark it off', onclick: function () { toggle(x); } }, h('small', null, U.fmtDate(x, 'dm').split(' ')[1]), h('b', null, U.fmtDate(x, 'dm').split(' ')[0])); })));
-          var upcoming = list.filter(function (o) { return o.date >= t0; });
-          if (upcoming.length) box.appendChild(h('div', { class: 'weeksoff__list' }, upcoming.map(function (o) {
-            var r = h('input', { type: 'text', placeholder: 'Reason (optional), e.g. exams', value: o.reason || '', oninput: function (e) { o.reason = e.target.value; markDirty(); } });
-            return h('div', { class: 'weeksoff__row' }, h('b', null, 'Not holding ' + U.fmtDate(o.date, 'long')), r, h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Holding after all', onclick: function () { toggle(o.date); } }, '✕'));
-          })));
-        };
-        draw();
-        document.addEventListener('change', function onDay() { if (!box.isConnected) { document.removeEventListener('change', onDay); return; } if (obj.day !== lastDay) draw(); });
-        return h('div', { class: 'field' }, lab, box, help);
       }
       case 'maplink': {
         inp = h('input', { type: 'url', placeholder: 'https://maps.app.goo.gl/… or https://www.google.com/maps/@7.51,4.52…', onchange: function (e) {
@@ -620,7 +598,7 @@
     obj[f.k] = obj[f.k] || [];
     var list = obj[f.k];
     var box = h('div', { class: 'list' });
-    var open = {};
+    var open = obj['_open_' + f.k] = obj['_open_' + f.k] || {};
     function draw() {
       box.innerHTML = '';
       list.forEach(function (item, i) {
@@ -841,7 +819,7 @@
 
   var NAV = [
     [null, [['home', 'Home', 'flame']]],
-    ['Every week', [['services', 'Sunday services', 'calendar'], ['events', 'Events', 'ticket'], ['blog', 'Blog', 'book']]],
+    ['Every week', [['calendar', 'Calendar', 'calendar'], ['blog', 'Blog', 'book']]],
     ['People', [['people', 'Leaders & executives', 'users']]],
     ['Fellowships', [['chapters', 'Chapters', 'pin'], ['universities', 'Universities', 'school']]],
     ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail']]],
@@ -855,7 +833,7 @@
     chapters().forEach(function (c) {
       var nm = c.shortName + (c.campus ? ' ' + c.campus : ''), slug = c._slug;
       add('GBMSF ' + nm, (c.name || '') + ' · chapter details', function () { go('chapters', slug); }, 'pin');
-      add(nm + ' Sunday services', 'Services, topics, holiday break', function () { go('services', slug); }, 'calendar');
+      add(nm + ' calendar', 'Semester, breaks, services, programmes', function () { go('calendar', slug); }, 'calendar');
       add(nm + ' executives', 'Teams by academic session', function () { go('people', slug); }, 'users');
       (sectionsOf('chapter')).forEach(function (sec) { add(nm + ': ' + sec[0], 'Chapter details', function () { openSection('chapter', sec[0]); go('chapters', slug); }, 'pin'); });
       (c.advisers || []).forEach(function (a) { add(a.name, ({ grand: 'Grand Patron', staff: 'Staff Adviser' }[a.role] || 'Patron') + ' · ' + nm, function () { openSection('chapter', 'Patrons & advisers'); go('chapters', slug); }, 'user'); });
@@ -867,7 +845,7 @@
     if (L.grandPatron && L.grandPatron.name) add((L.grandPatron.title ? L.grandPatron.title + ' ' : '') + L.grandPatron.name, 'National Grand Patron', function () { go('people', 'coordinators'); }, 'user');
     add('National Grand Patron', 'Leaders & executives', function () { go('people', 'coordinators'); }, 'user');
     Object.keys(d.posts || {}).forEach(function (k) { var p = d.posts[k]; add(p.title || k, 'Blog post' + (p.date ? ' · ' + p.date : ''), function () { go('blog', k); }, 'book'); });
-    ((d.events && d.events.events) || []).forEach(function (e, i) { add(e.title, 'Event' + (e.date ? ' · ' + e.date : ''), function () { go('events', i); }, 'ticket'); });
+    ((d.events && d.events.events) || []).forEach(function (e, i) { add(e.title, (e.chapter && e.chapter !== 'national' ? 'Programme' : 'National programme') + (e.date ? ' · ' + e.date : ''), function () { go('events', i); }, 'ticket'); });
     Object.keys(d.resources || {}).forEach(function (k) { var r = d.resources[k]; add(r.title || k, 'Resource' + (r.category ? ' · ' + r.category : ''), function () { go('resources', k); }, 'doc'); });
     var sd = d.scan || {}; Object.keys(sd.questions || {}).forEach(function (k) { var q = sd.questions[k]; add(q.line || k, 'Scan & Discover · ' + (q.kind === 'gospel' ? 'gospel page' : 'question'), function () { go('scan', 'q:' + k); }, 'qr'); });
     Object.keys(sd.campuses || {}).forEach(function (k) { var c = sd.campuses[k]; add((c.short || k) + ' campus theme', 'Scan & Discover · ' + (c.name || ''), function () { go('scan', 'c:' + k); }, 'qr'); });
@@ -937,7 +915,8 @@
   }
   function currentPreviewPath() {
     var v = state.view, s = state.sub;
-    if ((v === 'services' || v === 'chapters') && s) return chapterPath(s);
+    if (v === 'calendar') return s === 'national' ? '/events/' : s ? chapterPath(s) + 'services/' : '/events/';
+    if (v === 'chapters' && s) return chapterPath(s);
     if (v === 'people') return s && s !== 'national' && s !== 'coordinators' ? chapterPath(s) + 'executives/' : '/leadership/';
     if (v === 'events') { var e = s != null && state.data.events.events[s]; return e ? '/events/' + (e.slug || U.slugify(e.title)) + '/' : '/events/'; }
     if (v === 'blog' && s) { var p = state.data.posts[s]; return p && p.chapter && p.chapter !== 'national' ? chapterPath(p.chapter) + 'blog/' + s + '/' : '/blog/' + s + '/'; }
@@ -958,22 +937,25 @@
   function homeView() {
     var t = today();
     var cards = chapters().map(function (c) {
-      var up = (c.services || []).filter(function (s) { return s.date >= t; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
-      var br = c.break || {};
-      var onBreak = br.active && (!br.from || br.from <= t) && (!br.resumeDate || br.resumeDate > t);
+      var cc = state.data.chapters[c._slug]; G.calendar.migrate(cc);
+      var st = G.calendar.status(cc, t);
+      var evs = allEvents().filter(function (e) { return e.chapter === c._slug || isNatEv(e); });
+      var up = G.calendar.occurrences(cc, { from: t, to: U.addDays(t, 13), events: evs });
+      var nx = up.filter(function (o) { return !o.cancelled; })[0];
+      var noDetails = up.filter(function (o) { return o.kind === 'weekly' && !o.cancelled && /sunday|service/i.test(o.title) && !o.topic; }).length;
       return h('div', { class: 'card' },
         h('div', { class: 'card__top', html: G.brand.chapterLockup(c.label || c.shortName, 'color') }),
-        onBreak ? h('p', { class: 'pill pill--y' }, 'On break · resumes ' + (br.resumeDate ? U.fmtDate(br.resumeDate, 'dm') : '?'))
-          : up[0] ? h('p', null, h('b', null, 'Next: '), U.fmtDate(up[0].date, 'dm') + ' · ' + (up[0].topic || up[0].title || 'Service') + (up[0].preacher ? ' · ' + up[0].preacher : ''))
-          : h('p', { class: c.type === 'campus' ? 'pill pill--r' : 'muted' }, c.type === 'campus' ? 'No upcoming services posted' : 'Weekly meetings'),
-        c.type === 'campus' ? h('p', { class: 'muted small' }, up.length + ' upcoming service' + (up.length === 1 ? '' : 's') + ' scheduled') : null,
-        h('div', { class: 'row' }, h('button', { class: 'btn-s', onclick: function () { go('services', c._slug); } }, 'Services & break'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('people', c._slug); } }, 'Executives')));
+        st.onBreak ? h('p', { class: 'pill pill--y' }, 'On break' + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : ''))
+          : nx ? h('p', null, h('b', null, 'Next: '), U.fmtDate(nx.date, 'dm') + ' · ' + (nx.topic ? nx.title + ': ' + nx.topic : nx.title) + (nx.preacher ? ' · ' + nx.preacher : ''))
+          : h('p', { class: 'pill pill--r' }, 'Nothing in the next 2 weeks'),
+        noDetails ? h('p', { class: 'muted small' }, noDetails + ' service' + (noDetails === 1 ? '' : 's') + ' in the next 2 weeks without a topic') : null,
+        h('div', { class: 'row' }, h('button', { class: 'btn-s', onclick: function () { go('calendar', c._slug); } }, 'Calendar'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('people', c._slug); } }, 'Executives')));
     });
     return [head('Welcome to the GBMSF Console', 'Make changes on the left, check them with Preview, then press Publish. The website updates about 2 minutes later.'),
       h('div', { class: 'quick' },
-        h('button', { onclick: function () { go('services', chapters()[0] && chapters()[0]._slug); } }, icon('calendar'), h('b', null, 'Update Sunday services'), h('small', null, 'Topics, ministers, holiday breaks')),
+        h('button', { onclick: function () { go('calendar', chapters()[0] && chapters()[0]._slug); } }, icon('calendar'), h('b', null, 'Update the calendar'), h('small', null, 'Services, programmes, breaks')),
         h('button', { onclick: function () { newPost(); } }, icon('book'), h('b', null, 'Write a blog post'), h('small', null, 'News, testimonies, teachings')),
-        h('button', { onclick: function () { newEvent(); } }, icon('ticket'), h('b', null, 'Announce an event'), h('small', null, 'With a registration link')),
+        h('button', { onclick: function () { newEvent(); } }, icon('ticket'), h('b', null, 'Add a national programme'), h('small', null, 'Shows on every chapter\'s calendar')),
         h('button', { onclick: function () { go('people', 'national'); } }, icon('users'), h('b', null, 'Update executives'), h('small', null, 'New academic session, photos'))),
       pendingPanel(),
       h('h2', { class: 'h2' }, 'This week across the chapters'), h('div', { class: 'cards' }, cards)];
@@ -998,10 +980,7 @@
       list.length > 8 ? h('p', { class: 'muted small' }, 'and ' + (list.length - 8) + ' more') : null);
   }
 
-  /* ---------- Sunday services from a spreadsheet (CSV) ---------- */
-  var SVC_COLS = [['date', /^(date|day|sunday)$/], ['time', /^(time|start|starts|start time)$/], ['endTime', /^(end|ends|end time|finish|close)$/], ['title', /^(service|title|programme|program|meeting)$/],
-    ['topic', /^(topic|sermon|sermon title|theme|message)$/], ['preacher', /^(preacher|minister|speaker|ministering)$/], ['bibleText', /^(bible|bible text|text|scripture|passage)$/],
-    ['venue', /^(venue|place|location|hall)$/], ['address', /^(address|landmark)$/], ['notes', /^(note|notes|remark|remarks|comment)$/]];
+  /* ---------- Reading spreadsheets (CSV) ---------- */
   function csvRows(text) {
     var rows = [], row = [], cell = '', q = false; text = String(text).replace(/^﻿/, '');
     var sep = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
@@ -1029,82 +1008,285 @@
     var hh = +m[1], mm = m[2] || '00'; if (m[3] === 'pm' && hh < 12) hh += 12; if (m[3] === 'am' && hh === 12) hh = 0; if (hh > 23 || +mm > 59) return null;
     return String(hh).padStart(2, '0') + ':' + mm;
   }
-  function parseServicesCsv(text) {
+  /* ---------- Calendar: ONE place for every date (semesters, breaks, weekly programmes, single dates, one-off and national programmes) ---------- */
+  var CALX = G.calendar;
+  var CAL_HEAD = ['Date', 'Programme', 'Start', 'End', 'Topic', 'Preacher', 'Bible text', 'Venue', 'Address', 'Note', 'Status', 'Reason'];
+  var CAL_COLS = [['date', /^(date|day|sunday)$/], ['title', /^(programme|program|service|title|meeting|event|activity)$/], ['time', /^(time|start|starts|start time)$/], ['endTime', /^(end|ends|end time|finish|close)$/],
+    ['topic', /^(topic|sermon|sermon title|theme|message)$/], ['preacher', /^(preacher|minister|speaker|ministering)$/], ['bibleText', /^(bible|bible text|text|scripture|passage)$/],
+    ['venue', /^(venue|place|location|hall)$/], ['address', /^(address|landmark)$/], ['notes', /^(note|notes|remark|remarks|comment)$/], ['status', /^(status|cancelled|canceled|holding)$/], ['reason', /^(reason|why)$/]];
+  function allEvents() { state.data.events = state.data.events || {}; return state.data.events.events = state.data.events.events || []; }
+  var isNatEv = function (e) { return !e.chapter || e.chapter === 'national'; };
+  function eventsFor(slug, ownOnly) { return allEvents().filter(function (e) { return slug === 'national' ? isNatEv(e) : (e.chapter === slug || (!ownOnly && isNatEv(e))); }); }
+  function eventSlug(title, self) {
+    var base = U.slugify(title) || 'programme', s = base, n = 2;
+    while (allEvents().some(function (e) { return e !== self && (e.slug || U.slugify(e.title)) === s; })) s = base + '-' + n++;
+    return s;
+  }
+  function chapterName(slug) { var c = state.data.chapters[slug]; return c ? (c.shortName || slug.toUpperCase()) + (c.campus ? ' ' + c.campus : '') : 'National'; }
+  function calRange(c, mode) {
+    var t = today();
+    if (mode === 'past') return { from: U.addDays(t, -400), to: U.addDays(t, -1) };
+    if (mode === 'semester' && c) {
+      var sem = CALX.semesterOf(c, t) || (c.semesters || []).filter(function (s) { return s && s.from > t && s.to; }).sort(function (a, b) { return a.from.localeCompare(b.from); })[0];
+      if (sem) return { from: sem.from, to: sem.to, sem: sem };
+    }
+    return { from: t, to: c ? CALX.horizon(c, t) : U.addDays(t, 730) };
+  }
+  function calOcc(slug, c, r, ownOnly) { return CALX.occurrences(c || {}, { from: r.from, to: r.to, events: eventsFor(slug, ownOnly), withBreaks: !!c }); }
+  /* Clashes: in a chapter, with its own dates and national programmes; on the National tab, with every chapter's dates. */
+  function calClashes(slug, list, r) {
+    var live = list.filter(function (o) { return !(o.off && !o.detail); });
+    var out = {};
+    var addAll = function (m, where) { Object.keys(m).forEach(function (k) { out[k] = (out[k] || []).concat(m[k].map(function (b) { return { o: b, where: where }; })); }); };
+    if (slug !== 'national') { addAll(CALX.clashes(live), ''); return out; }
+    Object.keys(state.data.chapters).forEach(function (s) {
+      var c = state.data.chapters[s]; CALX.migrate(c);
+      var theirs = CALX.occurrences(c, { from: r.from, to: r.to, events: eventsFor(s, true) });
+      addAll(CALX.clashes(live, theirs), chapterName(s));
+    });
+    return out;
+  }
+  function clashText(arr) {
+    return '⚠ Same time as ' + arr.slice(0, 3).map(function (x) { return (x.where ? x.where + ': ' : x.o.national ? 'national programme ' : '') + x.o.title + (x.o.time ? ' (' + U.fmtTimes(x.o.time, x.o.endTime) + ')' : ''); }).join('; ') + (arr.length > 3 ? ' and ' + (arr.length - 3) + ' more' : '') + '. You can keep both.';
+  }
+  function csvCell(v) { v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function download(name, text) { var a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv' })), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+  function calTemplate(slug, c, filled) {
+    var t = CAL_HEAD.join(',') + '\n';
+    if (filled) {
+      var r = calRange(c, 'semester');
+      calOcc(slug, c, r, true).filter(function (o) { return !(o.off && !o.detail) && !(slug !== 'national' && o.national); }).forEach(function (o) {
+        t += [o.date, o.title, o.time, o.endTime, o.topic, o.preacher, o.bibleText, o.kind === 'weekly' && o.venue === (o.meeting.venue || '') ? '' : o.venue, o.kind === 'weekly' && o.address === (o.meeting.address || '') ? '' : o.address, o.kind === 'weekly' ? o.notes : '', o.cancelled ? 'Cancelled' : '', o.reason].map(csvCell).join(',') + '\n';
+      });
+    }
+    download((filled ? 'Calendar - ' : 'Calendar template - ') + chapterName(slug) + '.csv', t);
+  }
+  function parseCalCsv(text) {
     var rows = csvRows(text); if (rows.length < 2) return { error: 'The file has no rows under the headings.' };
     var headers = rows[0].map(function (x) { return String(x).trim().toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' '); });
-    var map = headers.map(function (hd) { var c = SVC_COLS.filter(function (x) { return x[1].test(hd); })[0]; return c ? c[0] : null; });
-    if (map.indexOf('date') < 0) return { error: 'There is no "Date" column. Use the template: Date, Start, End, Service, Topic, Preacher, Bible text, Venue, Address, Note.' };
-    var items = rows.slice(1).map(function (r, i) { return { r: r, i: i }; }).filter(function (o) { return o.r.some(function (x) { return String(x || '').trim(); }); }).map(function (o) { var r = o.r, i = o.i;
+    var map = headers.map(function (hd) { var c = CAL_COLS.filter(function (x) { return x[1].test(hd); })[0]; return c ? c[0] : null; });
+    if (map.indexOf('date') < 0) return { error: 'There is no "Date" column. Use the template: ' + CAL_HEAD.join(', ') + '.' };
+    var items = [];
+    rows.slice(1).forEach(function (r, i) {
+      if (!r.some(function (x) { return String(x || '').trim(); })) return;
       var s = { _row: i + 2 }, probs = [];
       map.forEach(function (k, j) { if (k) s[k] = String(r[j] == null ? '' : r[j]).trim(); });
       var d = csvDate(s.date); if (!d) probs.push('date "' + (s.date || '') + '" not understood'); s.date = d;
-      ['time', 'endTime'].forEach(function (k) { if (s[k] != null && s[k] !== '') { var t = csvTime(s[k]); if (t === null) { probs.push((k === 'time' ? 'start' : 'end') + ' time "' + s[k] + '" not understood'); s[k] = ''; } else s[k] = t; } });
-      s.title = s.title || 'Sunday Worship Service'; s._probs = probs;
-      return s;
+      ['time', 'endTime'].forEach(function (k) { if (s[k]) { var t = csvTime(s[k]); if (t === null) { probs.push((k === 'time' ? 'start' : 'end') + ' time "' + s[k] + '" not understood'); s[k] = ''; } else s[k] = t; } });
+      s.cancelled = /cancel|not holding|^no$|^off$/i.test(s.status || '');
+      s._probs = probs; items.push(s);
     });
-    return { items: items, unknown: headers.filter(function (hd, i) { return hd && !map[i]; }) };
+    return { items: items };
   }
-  function servicesTemplate(c, blank) {
-    var t = '\ufeffDate,Start,End,Service,Topic,Preacher,Bible text,Venue,Address,Note\n';
-    if (blank) { var b = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: 'GBMSF Sunday services template.csv' }); document.body.appendChild(b); b.click(); b.remove(); return; }
-    var sun = (c.meetings || []).filter(function (m) { return m.day === 'Sunday'; })[0] || {}; var st = sun.time || '09:00', en = sun.endTime || (('0' + (+st.slice(0, 2) + 2)).slice(-2) + st.slice(2));
-    var d = U.lagosToday(); for (var i = 0; i < 4; i++) { d = nextSundayAfter(d); t += d + ',' + st + ',' + en + ',Sunday Worship Service,,,,' + (i === 3 ? 'Main Auditorium,,Joint service' : ',,') + '\n'; }
-    var a = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: 'Sunday services - ' + c.shortName + '.csv' }); document.body.appendChild(a); a.click(); a.remove();
+  /* What a row will do: a date of a weekly programme, or a one-off (new or existing) */
+  function calTarget(slug, c, s) {
+    var ci = function (a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); };
+    if (slug !== 'national') {
+      var m = (c.meetings || []).filter(function (x) { return s.title && ci(x.title, s.title); })[0] || (!s.title && s.date ? (c.meetings || []).filter(function (x) { return x.day === U.weekday(s.date); })[0] : null);
+      if (m) return { kind: 'weekly', m: m, det: (c.dates || []).filter(function (x) { return x.meeting === m.id && x.date === s.date; })[0] };
+      if (!s.title) return { kind: 'none' };
+    }
+    var e = eventsFor(slug, true).filter(function (x) { return x.date === s.date && ci(x.title, s.title); })[0];
+    return { kind: 'event', e: e };
   }
-  function importServicesPanel(c, slug) {
-    var imp = state.svcImport; if (!imp || imp.slug !== slug) return null;
-    var good = imp.items.filter(function (s) { return !s._probs.length; }), bad = imp.items.filter(function (s) { return s._probs.length; });
-    var same = function (s) { return (c.services || []).filter(function (x) { return x.date === s.date && String(x.title || '').toLowerCase() === String(s.title || '').toLowerCase(); })[0]; };
-    var replaced = good.filter(same).length;
+  function applyCalRow(slug, c, s, tg) {
+    var o = {}; ['topic', 'preacher', 'bibleText', 'notes', 'venue', 'address'].forEach(function (k) { if (s[k]) o[k] = s[k]; });
+    if (tg.kind === 'weekly') {
+      if (s.time && s.time !== tg.m.time) { o.time = s.time; if (s.endTime) o.endTime = s.endTime; } else if (s.endTime && s.endTime !== tg.m.endTime) o.endTime = s.endTime;
+      if (s.cancelled) { o.cancelled = true; if (s.reason) o.reason = s.reason; }
+      CALX.upsert(c, tg.m.id, s.date, o);
+      return;
+    }
+    var e = tg.e;
+    if (!e) { e = { title: s.title, chapter: slug, date: s.date, endDate: '', time: '', endTime: '', venue: '', address: '', summary: '', body: '' }; e.slug = eventSlug(s.title, e); allEvents().push(e); }
+    ['time', 'endTime', 'venue', 'address'].forEach(function (k) { if (s[k]) e[k] = s[k]; });
+    if (s.notes) e.summary = s.notes;
+    if (s.cancelled) { e.cancelled = true; if (s.reason) e.cancelReason = s.reason; }
+  }
+  function calImportPanel(slug, c) {
+    var imp = state.calImport; if (!imp || imp.slug !== slug) return null;
+    var r = { from: '0000-01-01', to: '9999-12-31' };
+    var rows = imp.items.map(function (s) {
+      var tg = s._probs.length ? { kind: 'none' } : calTarget(slug, c, s);
+      var probs = s._probs.slice(); if (tg.kind === 'none' && !probs.length) probs.push('no programme name, and no weekly programme on a ' + U.weekday(s.date));
+      var what = probs.length ? '' : tg.kind === 'weekly' ? (tg.det ? 'Updates ' : 'Adds details to ') + tg.m.title : tg.e ? 'Updates this programme' : 'New one-off programme';
+      var warn = '';
+      if (!probs.length) {
+        var me = { key: 'import-' + s._row, date: s.date, time: s.time || (tg.m && tg.m.time) || '', endTime: s.endTime || (tg.m && !s.time ? tg.m.endTime : '') || '', title: s.title, cancelled: s.cancelled };
+        var ownKey = tg.kind === 'weekly' ? tg.m.id + '@' + s.date : tg.e ? 'event:' + (tg.e.slug || U.slugify(tg.e.title)) : '';
+        var others = slug === 'national' ? [] : CALX.occurrences(c, { from: s.date, to: s.date, events: eventsFor(slug) }).filter(function (x) { return x.key !== ownKey; });
+        var hit = CALX.clashes([me], others)[me.key] || [];
+        if (slug === 'national') Object.keys(state.data.chapters).forEach(function (k) { var cc = state.data.chapters[k]; CALX.migrate(cc); (CALX.clashes([me], CALX.occurrences(cc, { from: s.date, to: s.date, events: eventsFor(k, true) }))[me.key] || []).forEach(function (b) { hit.push({ title: chapterName(k) + ': ' + b.title, time: b.time, endTime: b.endTime }); }); });
+        if (hit.length) warn = '⚠ Same time as ' + hit.slice(0, 2).map(function (b) { return (b.national && slug !== 'national' ? 'national programme ' : '') + b.title; }).join('; ');
+      }
+      return { s: s, tg: tg, probs: probs, what: what, warn: warn };
+    });
+    var good = rows.filter(function (x) { return !x.probs.length; }), bad = rows.length - good.length, warns = good.filter(function (x) { return x.warn; }).length;
     return h('section', { class: 'panel svc-import' },
       h('h2', { class: 'h3' }, 'Check before adding: ' + imp.name),
-      h('p', { class: 'muted small' }, good.length + ' service' + (good.length === 1 ? '' : 's') + ' ready' + (replaced ? ', ' + replaced + ' of them replace a service already on the same date' : '') + '.' + (bad.length ? ' ' + bad.length + ' row' + (bad.length === 1 ? '' : 's') + ' will be skipped.' : '') + (imp.unknown.length ? ' Ignored columns: ' + imp.unknown.join(', ') + '.' : '')),
-      h('div', { class: 'svc-import__table' }, h('table', null, h('thead', null, h('tr', null, ['Row', 'Date', 'Time', 'Service', 'Topic', 'Preacher', 'Venue', ''].map(function (x) { return h('th', null, x); }))),
-        h('tbody', null, imp.items.map(function (s) { return h('tr', { class: s._probs.length ? 'is-bad' : '' }, h('td', null, String(s._row)), h('td', null, s.date ? U.fmtDate(s.date, 'short') : '—'), h('td', null, s.time ? U.fmtTimes(s.time, s.endTime) : ''), h('td', null, s.title), h('td', null, s.topic || ''), h('td', null, s.preacher || ''), h('td', null, s.venue || ''), h('td', null, s._probs.length ? s._probs.join('; ') : (same(s) ? 'Replaces' : 'New'))); })))),
+      h('p', { class: 'muted small' }, good.length + ' row' + (good.length === 1 ? '' : 's') + ' ready.' + (bad ? ' ' + bad + ' row' + (bad === 1 ? '' : 's') + ' will be skipped (in red).' : '') + (warns ? ' ' + warns + ' row' + (warns === 1 ? '' : 's') + ' clash' + (warns === 1 ? 'es' : '') + ' with something already planned (⚠). You can still add ' + (warns === 1 ? 'it' : 'them') + '.' : '')),
+      h('div', { class: 'svc-import__table' }, h('table', null, h('thead', null, h('tr', null, ['Row', 'Date', 'Time', 'Programme', 'Topic', 'Preacher', 'What happens'].map(function (x) { return h('th', null, x); }))),
+        h('tbody', null, rows.map(function (x) { var s = x.s; return h('tr', { class: x.probs.length ? 'is-bad' : x.warn ? 'is-warn' : '' }, h('td', null, String(s._row)), h('td', null, s.date ? U.fmtDate(s.date, 'short') : '—'), h('td', null, s.time ? U.fmtTimes(s.time, s.endTime) : ''), h('td', null, s.title || (x.tg.m ? x.tg.m.title : '')), h('td', null, s.topic || ''), h('td', null, s.preacher || ''), h('td', null, x.probs.length ? x.probs.join('; ') : (s.cancelled ? 'Cancelled · ' : '') + x.what, x.warn ? h('div', { class: 'cal-clash' }, x.warn) : null)); })))),
       h('div', { class: 'row' },
         h('button', { class: 'btn-p', disabled: !good.length, onclick: function () {
-          c.services = c.services || [];
-          good.forEach(function (s) { var o = {}; ['date', 'time', 'endTime', 'title', 'topic', 'preacher', 'bibleText', 'venue', 'address', 'notes'].forEach(function (k) { if (s[k]) o[k] = s[k]; }); var old = same(s); if (old) { Object.keys(old).forEach(function (k) { delete old[k]; }); Object.assign(old, o); } else c.services.push(o); });
-          state.svcImport = null; markDirty(); toast('Added ' + good.length + ' service' + (good.length === 1 ? '' : 's') + '. Publish when ready.'); render();
-        } }, 'Add ' + good.length + ' service' + (good.length === 1 ? '' : 's')),
-        h('button', { class: 'btn-g', onclick: function () { state.svcImport = null; render(); } }, 'Cancel')));
+          good.forEach(function (x) { applyCalRow(slug, c, x.s, x.tg); });
+          state.calImport = null; markDirty(); toast('Added ' + good.length + ' row' + (good.length === 1 ? '' : 's') + ' to the calendar. Publish when ready.'); render();
+        } }, (warns ? 'Add anyway: ' : 'Add ') + good.length + ' row' + (good.length === 1 ? '' : 's')),
+        h('button', { class: 'btn-g', onclick: function () { state.calImport = null; render(); } }, 'Cancel')));
   }
-  function pickServicesCsv(slug) {
+  function pickCalCsv(slug) {
     var inp = h('input', { type: 'file', accept: '.csv,text/csv', style: { display: 'none' }, onchange: function () {
       var file = inp.files[0]; if (!file) return;
       var r = new FileReader(); r.onload = function () {
-        var res = parseServicesCsv(r.result); inp.remove();
+        var res = parseCalCsv(r.result); inp.remove();
         if (res.error) { toast(res.error, 'err'); return; }
-        state.svcImport = { slug: slug, name: file.name, items: res.items, unknown: res.unknown }; render();
+        state.calImport = { slug: slug, name: file.name, items: res.items }; render();
       }; r.readAsText(file);
     } });
     document.body.appendChild(inp); inp.click();
   }
-  function servicesView() {
-    var list = chapters(); var slug = state.sub || (list[0] && list[0]._slug);
-    var c = state.data.chapters[slug]; if (!c) return head('Sunday services', 'Add a chapter first.');
-    c.services = c.services || []; c.break = c.break || {};
-    var t = today();
-    c.services.sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
-    var upcoming = c.services.filter(function (s) { return !s.date || s.date >= t; });
-    var past = c.services.filter(function (s) { return s.date && s.date < t; }).reverse();
-    var svcCard = function (s) {
-      return h('div', { class: 'svc' }, h('div', { class: 'svc__date' }, s.date ? U.fmtDate(s.date, 'short') : 'No date'),
-        form(S.service, s), h('button', { type: 'button', class: 'icon-btn icon-btn--danger svc__x', title: 'Delete', onclick: function () { if (confirm('Delete this service?')) { c.services.splice(c.services.indexOf(s), 1); markDirty(); render(); } } }, '✕'));
-    };
-    var last = c.services.length ? c.services[c.services.length - 1].date : null;
-    var add = function (n) { var d = last && last >= t ? last : U.lagosToday(); for (var i = 0; i < n; i++) { d = nextSundayAfter(d); c.services.push({ date: d, time: (c.meetings && c.meetings[0] && c.meetings[0].time) || '', title: 'Sunday Worship Service', topic: '', preacher: '', bibleText: '', notes: '' }); } markDirty(); render(); };
-    return [head('Sunday services', 'Past services move to the archive by themselves after each Sunday.', [h('button', { class: 'btn-g', onclick: function () { preview(chapterPath(slug)); } }, 'Preview ' + c.shortName + (c.campus ? ' ' + c.campus : '') + ' page')]),
-      tabs(list.map(function (x) { return [x._slug, x.shortName + (x.campus ? ' ' + x.campus : '')]; }), slug, function (s) { go('services', s); }),
-      h('section', { class: 'panel row row--between svc-csv' }, h('div', null, h('b', null, 'Many services at once? '), h('span', { class: 'muted' }, 'Fill a spreadsheet (Excel or Google Sheets), save it as CSV and import it. Dates like 7/12/2026 are read as 7 December.')),
-        h('div', { class: 'row' }, h('button', { class: 'btn-g', onclick: function () { servicesTemplate(c, true); } }, 'Blank template'), h('button', { class: 'btn-g', onclick: function () { servicesTemplate(c); } }, 'Template with the next 4 Sundays'), h('button', { class: 'btn-p', onclick: function () { pickServicesCsv(slug); } }, 'Import from spreadsheet (CSV)'))),
-      importServicesPanel(c, slug),
-      h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Holiday break'), form(S.brk, c.break)),
-      h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, 'Upcoming (' + upcoming.length + ')'), h('div', { class: 'row' }, h('button', { class: 'btn-s', onclick: function () { add(1); } }, '+ Add next Sunday'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { var n = +prompt('How many Sundays to add?', '8'); if (n > 0 && n < 40) add(n); } }, '+ Add several Sundays'))),
-        upcoming.length ? upcoming.map(svcCard) : h('p', { class: 'muted' }, c.type === 'cell' ? 'Cell fellowships can leave this empty: the weekly meetings show instead.' : 'No upcoming services. Add the next Sunday.')),
-      past.length ? h('details', { class: 'panel' }, h('summary', { class: 'h3' }, 'Past services (' + past.length + ')'), past.map(svcCard)) : null];
+  /* Semesters and breaks: small rows of inputs */
+  function rangeRows(list, cols, addLabel, blank) {
+    var box = h('div', { class: 'cal-ranges' });
+    list.forEach(function (it, i) {
+      box.appendChild(h('div', { class: 'cal-range' }, cols.map(function (col) {
+        var inp = h('input', { type: col[2] || 'text', placeholder: col[3] || '', oninput: function (e) { it[col[0]] = e.target.value; markDirty(); }, onchange: function () { render(); } }); inp.value = it[col[0]] || '';
+        return h('label', { class: 'field' }, h('span', { class: 'field__label' }, col[1]), inp);
+      }), h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Remove', onclick: function () { list.splice(i, 1); markDirty(); render(); } }, '✕')));
+    });
+    box.appendChild(h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { list.push(Object.assign({}, blank)); markDirty(); render(); } }, addLabel));
+    return box;
   }
-
+  function calStatus(c) {
+    var t = today(), st = CALX.status(c, t, CALX.periods(c)), sem = CALX.semesterOf(c, t);
+    if (st.onBreak) return h('span', { class: 'pill pill--y' }, 'On break' + (st.reason ? ' (' + st.reason + ')' : '') + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : (c.semesters || []).length ? ' · add next semester' : ''));
+    if (sem) { var wk = Math.floor((U.parseDate(t) - U.parseDate(sem.from)) / 6048e5) + 1; return h('span', { class: 'pill pill--g' }, (sem.name || 'Semester') + ' · week ' + wk + ' · ends ' + U.fmtDate(sem.to, 'dm')); }
+    return (c.semesters || []).length ? null : h('span', { class: 'pill' }, 'No semester dates: weekly programmes run every week');
+  }
+  /* One date in the list, and its editor when open */
+  function calRow(slug, c, o, clash) {
+    var open = state.calOpen === o.key, d = U.dateParts(o.date), isBreak = !!(o.off && !o.detail);
+    var tags = [];
+    if (isBreak) tags.push(['Break' + (o.off.reason ? ': ' + o.off.reason : ''), 'pill--y']);
+    if (o.cancelled) tags.push(['Cancelled' + (o.reason ? ': ' + o.reason : ''), 'pill--r']);
+    if (o.kind === 'event') tags.push([o.national ? 'National' : 'One-off', o.national ? 'pill--b' : '']);
+    if (o.extra) tags.push(['Extra date', '']);
+    if (o.changed && !o.cancelled) tags.push(['Changed', 'pill--y']);
+    var line = [o.time ? U.fmtTimes(o.time, o.endTime) : '', o.endDate ? 'until ' + U.fmtDate(o.endDate, 'dm') : '', o.venue && (o.kind === 'event' || o.venue !== (o.meeting && o.meeting.venue)) ? (/^online$/i.test(o.venue) ? 'Online' : /^to be (announced|confirmed)$/i.test(o.venue) ? 'Venue to be announced' : 'At ' + o.venue) : '', o.preacher].filter(Boolean).join(' · ');
+    return h('div', { class: 'cal-row' + (open ? ' is-open' : '') + (o.cancelled ? ' is-x' : '') + (isBreak ? ' is-off' : '') + (clash ? ' is-clash' : '') },
+      h('button', { type: 'button', class: 'cal-row__head', onclick: function () { state.calOpen = open ? null : o.key; render(); } },
+        h('span', { class: 'cal-row__date' }, h('small', null, d.wd), h('b', null, String(d.d)), h('small', null, d.m)),
+        h('span', { class: 'cal-row__main' }, h('b', null, o.topic ? o.title + ': ' + o.topic : o.title), line ? h('small', { class: 'muted' }, line) : null, clash ? h('small', { class: 'cal-clash' }, clashText(clash)) : null),
+        h('span', { class: 'cal-row__tags' }, tags.map(function (t) { return h('span', { class: 'pill ' + t[1] }, t[0]); }))),
+      open ? calEditor(slug, c, o, isBreak) : null);
+  }
+  function calEditor(slug, c, o, isBreak) {
+    if (o.kind === 'event') {
+      var e = o.event;
+      if (slug !== 'national' && isNatEv(e)) return h('div', { class: 'cal-ed' }, h('p', { class: 'muted' }, 'This is a national programme, so it shows on every chapter\'s calendar. Change it on the National tab.'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('calendar', 'national'); state.calOpen = o.key; render(); } }, 'Open National'));
+      return h('div', { class: 'cal-ed', onchange: function () { render(); } },
+        form(S.eventQuick, e, { onChange: function (k) { if (k === 'title' && !e._slugLocked) e.slug = eventSlug(e.title, e); } }),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn-s', onclick: function () { e._slugLocked = true; go('events', allEvents().indexOf(e)); } }, 'Flyer, registration & full page'),
+          e.cancelled ? h('button', { class: 'btn-s btn-s--ghost', onclick: function () { delete e.cancelled; delete e.cancelReason; markDirty(); render(); } }, 'Restore (it is holding)')
+            : h('button', { class: 'btn-s btn-s--ghost', onclick: function () { var why = prompt('Cancel "' + e.title + '"?\n\nIt stays on the website marked "Cancelled", so nobody turns up. Reason (optional):', ''); if (why === null) return; e.cancelled = true; if (why.trim()) e.cancelReason = why.trim(); markDirty(); render(); } }, 'Cancel it'),
+          h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete "' + e.title + '" completely, with its page?\n\nTo tell people it is not holding, use "Cancel it" instead.')) { allEvents().splice(allEvents().indexOf(e), 1); state.calOpen = null; markDirty(); render(); } } }, 'Delete')));
+    }
+    var det = (c.dates || []).filter(function (x) { return x.meeting === o.meetingId && x.date === o.date; })[0];
+    if (isBreak) return h('div', { class: 'cal-ed' }, h('p', { class: 'muted' }, 'No ' + o.programme + ' on this date because of the break.'), h('button', { class: 'btn-s', onclick: function () { CALX.upsert(c, o.meetingId, o.date, { notes: '' }).held = true; markDirty(); render(); } }, 'Hold it anyway on this date'));
+    if (!det) { det = { meeting: o.meetingId, date: o.date }; c.dates.push(det); }
+    var keys = Object.keys(det).filter(function (k) { return k !== 'meeting' && k !== 'date' && k.charAt(0) !== '_'; });
+    return h('div', { class: 'cal-ed', onchange: function () { render(); } },
+      h('p', { class: 'muted small' }, 'Only for ' + U.fmtDate(o.date, 'long') + '. Empty boxes use the usual ' + o.programme + ' details.'),
+      form(S.calDate, det),
+      h('div', { class: 'row' },
+        det.cancelled ? h('button', { class: 'btn-s btn-s--ghost', onclick: function () { delete det.cancelled; delete det.reason; markDirty(); render(); } }, 'Restore (it is holding)')
+          : h('button', { class: 'btn-s btn-s--ghost', onclick: function () { var why = prompt('Cancel ' + o.programme + ' on ' + U.fmtDate(o.date, 'long') + '?\n\nIt shows as "Cancelled" on the website and in people\'s calendars. Reason (optional):', ''); if (why === null) return; det.cancelled = true; if (why.trim()) det.reason = why.trim(); markDirty(); render(); } }, 'Cancel this date'),
+        o.extra ? h('button', { class: 'btn-s btn-s--danger', onclick: function () { c.dates.splice(c.dates.indexOf(det), 1); state.calOpen = null; markDirty(); render(); } }, 'Remove this extra date')
+          : keys.length ? h('button', { class: 'btn-s btn-s--ghost', onclick: function () { if (!confirm('Clear everything set for this date (topic, preacher, changes, cancellation)?')) return; c.dates.splice(c.dates.indexOf(det), 1); markDirty(); render(); } }, 'Clear this date') : null));
+  }
+  /* Add a date: an extra date of a weekly programme, or a one-off programme. Warns about clashes before adding. */
+  function calAddPanel(slug, c) {
+    var a = state.calAdd; if (!a || a.slug !== slug) return null;
+    var opts = (slug === 'national' ? [] : (c.meetings || []).filter(function (m) { return m.title; }).map(function (m) { return [m.id, 'Extra date of ' + m.title]; })).concat([['__one', slug === 'national' ? 'A national programme' : 'A one-off programme (retreat, outreach, special service…)']]);
+    if (!a.what) a.what = '__one';
+    var warn = h('div', { class: 'cal-clash' });
+    var check = function () {
+      warn.textContent = '';
+      if (!a.date) return;
+      var m = a.what !== '__one' && (c.meetings || []).filter(function (x) { return x.id === a.what; })[0];
+      var me = { key: 'new', date: a.date, endDate: a.endDate && a.endDate > a.date ? a.endDate : '', time: a.time || (m && m.time) || '', endTime: a.endTime || (m && !a.time ? m.endTime : '') || '' };
+      var to = me.endDate || a.date, hits = [];
+      if (slug !== 'national') (CALX.clashes([me], CALX.occurrences(c, { from: a.date, to: to, events: eventsFor(slug) }))['new'] || []).forEach(function (b) { hits.push({ o: b, where: '' }); });
+      else Object.keys(state.data.chapters).forEach(function (k) { var cc = state.data.chapters[k]; CALX.migrate(cc); (CALX.clashes([me], CALX.occurrences(cc, { from: a.date, to: to, events: eventsFor(k, true) }))['new'] || []).forEach(function (b) { hits.push({ o: b, where: chapterName(k) }); }); });
+      if (slug === 'national') (CALX.clashes([me], CALX.occurrences({}, { from: a.date, to: to, events: eventsFor('national') }))['new'] || []).forEach(function (b) { hits.push({ o: b, where: '' }); });
+      if (hits.length) warn.textContent = clashText(hits);
+      addBtn.textContent = hits.length ? 'Add anyway' : 'Add';
+    };
+    var inp = function (k, type, label, ph) { var i = h('input', { type: type, placeholder: ph || '', oninput: function (e) { a[k] = e.target.value; check(); } }); i.value = a[k] || ''; return h('label', { class: 'field' + (type === 'text' ? '' : ' field--half') }, h('span', { class: 'field__label' }, label), i); };
+    var sel = h('select', { onchange: function (e) { a.what = e.target.value; render(); } }, opts.map(function (o) { return h('option', { value: o[0], selected: o[0] === a.what || null }, o[1]); }));
+    var one = a.what === '__one';
+    var addBtn = h('button', { class: 'btn-p', onclick: function () {
+      if (!a.date) { toast('Choose a date.', 'warn'); return; }
+      if (one) {
+        if (!String(a.title || '').trim()) { toast('Give the programme a name.', 'warn'); return; }
+        var e = { title: a.title.trim(), chapter: slug, date: a.date, endDate: a.endDate || '', time: a.time || '', endTime: a.endTime || '', venue: a.venue || '', address: '', summary: '', body: '' };
+        e.slug = eventSlug(e.title, e); allEvents().push(e); state.calOpen = 'event:' + e.slug;
+      } else {
+        var f = {}; if (a.time) f.time = a.time; if (a.endTime) f.endTime = a.endTime; if (a.venue) f.venue = a.venue;
+        var d = CALX.upsert(c, a.what, a.date, f); d.held = true; state.calOpen = a.what + '@' + a.date;
+      }
+      state.calAdd = null; markDirty(); toast('Added. Publish when ready.'); render();
+    } }, 'Add');
+    var panel = h('section', { class: 'panel cal-add' }, h('h2', { class: 'h3' }, 'Add a date'),
+      h('div', { class: 'form grid2' }, h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'What'), sel),
+        one ? inp('title', 'text', 'Name of the programme', 'e.g. Freshers\' welcome, Prayer retreat') : null,
+        inp('date', 'date', one ? 'Date (first day)' : 'Date'), one ? inp('endDate', 'date', 'Last day (if more than one day)') : null,
+        inp('time', 'time', 'Starts'), inp('endTime', 'time', 'Ends'), inp('venue', 'text', one ? 'Venue' : 'Venue, if different', '')),
+      warn, h('div', { class: 'row' }, addBtn, h('button', { class: 'btn-g', onclick: function () { state.calAdd = null; render(); } }, 'Cancel')));
+    check();
+    return panel;
+  }
+  function calendarView() {
+    var list = chapters();
+    var slug = state.sub && (state.sub === 'national' || state.data.chapters[state.sub]) ? state.sub : (list[0] ? list[0]._slug : 'national');
+    var nat = slug === 'national', c = nat ? null : state.data.chapters[slug];
+    if (c) {
+      CALX.migrate(c);
+      c.dates = c.dates.filter(function (x) { return (state.calOpen === x.meeting + '@' + x.date) || Object.keys(x).some(function (k) { return k !== 'meeting' && k !== 'date' && k !== 'held' && k.charAt(0) !== '_' && x[k] !== '' && x[k] != null; }) || x.held; });
+      c.dates.forEach(function (x) { Object.keys(x).forEach(function (k) { if (x[k] === '' && k !== 'meeting' && k !== 'date') delete x[k]; }); });
+    }
+    var mode = state.calMode || 'upcoming';
+    var r = calRange(c, mode);
+    var occ = calOcc(slug, c, r);
+    if (mode === 'past') occ.reverse();
+    var clashes = calClashes(slug, occ, r);
+    var undated = eventsFor(slug, !nat).filter(function (e) { return !e.date; });
+    var months = []; occ.forEach(function (o) { var k = o.date.slice(0, 7); var g = months[months.length - 1]; if (!g || g.k !== k) months.push(g = { k: k, rows: [] }); g.rows.push(calRow(slug, c, o, clashes[o.key])); });
+    var nClash = occ.filter(function (o) { return clashes[o.key]; }).length;
+    return [head('Calendar', 'Plan the whole semester at once, then change, cancel or add dates any time. National programmes show on every chapter\'s calendar.', [h('button', { class: 'btn-g', onclick: function () { preview(nat ? '/events/' : chapterPath(slug) + 'services/'); } }, 'Preview')]),
+      tabs(list.map(function (x) { return [x._slug, x.shortName + (x.campus ? ' ' + x.campus : '')]; }).concat([['national', 'National']]), slug, function (s) { state.calOpen = null; state.calAdd = null; go('calendar', s); }),
+      c ? h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, 'Semester & breaks'), calStatus(c)),
+        h('p', { class: 'muted small' }, 'Weekly programmes run only inside a semester and never in a break. Between semesters the page says "On break, we resume on …" by itself.'),
+        rangeRows(c.semesters, [['name', 'Semester', 'text', 'e.g. First semester 2026/27'], ['from', 'Starts', 'date'], ['to', 'Ends', 'date']], '+ Add a semester', { name: '', from: '', to: '' }),
+        h('h3', { class: 'h4', style: { margin: '1.2rem 0 .4rem' } }, 'Breaks inside a semester'),
+        rangeRows(c.breaks, [['from', 'From', 'date'], ['to', 'To (last day off)', 'date'], ['reason', 'Reason (shown on the site)', 'text', 'e.g. Exams, Mid-semester break']], '+ Add a break', { from: '', to: '', reason: '' })) : null,
+      c ? h('section', { class: 'panel', onchange: function () { CALX.ensureIds(c); render(); } }, h('h2', { class: 'h3' }, 'Every week'), h('p', { class: 'muted small' }, 'Set each regular programme once. It fills every week of the semester below.'),
+        form([{ k: 'meetings', t: 'list', l: 'Weekly programmes', item: 'title', add: '+ Add a weekly programme', fields: S.meeting }], c)) : null,
+      h('section', { class: 'panel row row--between svc-csv' }, h('div', null, h('b', null, 'Plan many dates at once. '), h('span', { class: 'muted' }, 'Fill the spreadsheet in Excel or Google Sheets, save it as CSV, then import it. Dates like 7/12/2026 mean 7 December. Write "Cancelled" under Status to cancel a date.')),
+        h('div', { class: 'row' }, h('button', { class: 'btn-p', onclick: function () { state.calAdd = { slug: slug }; render(); } }, '+ Add a date'),
+          h('button', { class: 'btn-g', onclick: function () { calTemplate(slug, c, false); } }, 'Blank template'),
+          h('button', { class: 'btn-g', onclick: function () { calTemplate(slug, c, true); } }, nat ? 'Upcoming as a spreadsheet' : 'This semester as a spreadsheet'),
+          h('button', { class: 'btn-g', onclick: function () { pickCalCsv(slug); } }, 'Import spreadsheet (CSV)'))),
+      calAddPanel(slug, c), calImportPanel(slug, c),
+      h('section', { class: 'panel cal-list' },
+        h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, nat ? 'National programmes' : 'Dates'),
+          h('div', { class: 'cal-seg' }, [['upcoming', 'Coming up'], c ? ['semester', 'Whole semester'] : null, ['past', 'Past']].filter(Boolean).map(function (m) { return h('button', { type: 'button', class: m[0] === mode ? 'is-on' : '', onclick: function () { state.calMode = m[0]; state.calOpen = null; render(); } }, m[1]); }))),
+        nClash ? h('p', { class: 'cal-clash' }, '⚠ ' + nClash + ' date' + (nClash === 1 ? '' : 's') + ' below clash with another programme' + (nat ? ' in a chapter' : '') + '. Both can go ahead; check it is intended.') : null,
+        undated.length && mode !== 'past' ? h('div', { class: 'cal-undated' }, h('h3', { class: 'h4' }, 'No date yet'), undated.map(function (e) { return h('button', { class: 'rowitem', onclick: function () { e._slugLocked = true; go('events', allEvents().indexOf(e)); } }, h('b', null, e.title), h('span', { class: 'muted' }, 'Date to be announced')); })) : null,
+        months.length ? months.map(function (g) { return h('div', { class: 'cal-month' }, h('h3', { class: 'h4' }, U.MONTHS[+g.k.slice(5) - 1] + ' ' + g.k.slice(0, 4)), g.rows); })
+          : h('p', { class: 'muted' }, mode === 'past' ? 'Nothing in the past year.' : c && !(c.meetings || []).length ? 'Add a weekly programme above, or a one-off date.' : 'Nothing planned yet.'))];
+  }
   function peopleView() {
     var sub = state.sub || 'national';
     var items = [['national', 'National executives'], ['coordinators', 'Grand Patron & Coordinators']].concat(chapters().map(function (c) { return [c._slug, c.shortName + (c.campus ? ' ' + c.campus : '')]; }));
@@ -1139,23 +1321,17 @@
     return [head('Leaders & executives', null, [h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]), tabs(items, sub, function (s) { go('people', s); }), body];
   }
 
-  function newEvent() { state.data.events.events = state.data.events.events || []; state.data.events.events.unshift({ title: 'New event', chapter: 'national', date: '', summary: '', body: '' }); markDirty(); go('events', 0); }
+  /* Full page of a one-off or national programme: flyer, registration, details */
   function eventsView() {
-    var list = state.data.events.events = state.data.events.events || [];
-    if (state.sub != null && list[state.sub]) {
-      var e = list[state.sub];
-      return [head(e.title || 'Event', 'Web address: /events/' + (e.slug || U.slugify(e.title)) + '/', [h('button', { class: 'btn-g', onclick: function () { go('events'); } }, '← All events'), h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]),
-        h('section', { class: 'panel' }, form(S.event, e, { onChange: function (k) { if (k === 'title' && !e._slugLocked) e.slug = U.slugify(e.title); } })),
-        h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete this event?')) { list.splice(state.sub, 1); markDirty(); go('events'); } } }, 'Delete event')];
-    }
-    var t = today();
-    return [head('Events', 'Past events stay listed under "Past events" on the website.', [h('button', { class: 'btn-p', onclick: newEvent }, '+ New event')]),
-      h('div', { class: 'rows' }, list.map(function (e, i) {
-        var past = (e.endDate || e.date) && (e.endDate || e.date) < t;
-        if (!e.slug) e.slug = U.slugify(e.title);
-        return h('button', { class: 'rowitem', onclick: function () { e._slugLocked = true; go('events', i); } }, h('b', null, e.title), h('span', { class: 'muted' }, (e.date ? U.fmtDate(e.date, 'short') : 'Date TBA') + ' · ' + (e.chapter && e.chapter !== 'national' ? e.chapter.toUpperCase() : 'National')), past ? h('span', { class: 'pill' }, 'Past') : h('span', { class: 'pill pill--y' }, 'Upcoming'));
-      }))];
+    var list = allEvents();
+    var e = state.sub != null && list[state.sub];
+    if (!e) { go('calendar', 'national'); return []; }
+    var back = isNatEv(e) ? 'national' : e.chapter;
+    return [head(e.title || 'Programme', 'Web address: /events/' + (e.slug || U.slugify(e.title)) + '/', [h('button', { class: 'btn-g', onclick: function () { state.calOpen = 'event:' + (e.slug || U.slugify(e.title)); go('calendar', back); } }, '← Calendar'), h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]),
+      h('section', { class: 'panel' }, form(S.event, e, { onChange: function (k) { if (k === 'title' && !e._slugLocked) e.slug = eventSlug(e.title, e); } })),
+      h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete "' + e.title + '" completely?\n\nTo tell people it is not holding, tick "Cancelled" instead.')) { list.splice(state.sub, 1); markDirty(); go('calendar', back); } } }, 'Delete')];
   }
+  function newEvent() { state.calAdd = { slug: 'national', what: '__one' }; go('calendar', 'national'); }
 
   function newPost() {
     var title = prompt('Title of the new post'); if (!title) return;
@@ -1182,7 +1358,7 @@
       var c = state.data.chapters[state.sub];
       return [head('GBMSF ' + c.shortName + (c.campus ? ' ' + c.campus : ''), 'Web address: ' + chapterPath(state.sub), [h('button', { class: 'btn-g', onclick: function () { go('chapters'); } }, '← All chapters'), h('button', { class: 'btn-g', onclick: function () { preview(chapterPath(state.sub)); } }, 'Preview')]),
         h('div', { class: 'row jump' }, h('span', { class: 'muted small' }, 'Also for this chapter:'),
-          h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('services', state.sub); } }, icon('calendar'), ' Sunday services & break'),
+          h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('calendar', state.sub); } }, icon('calendar'), ' Calendar'),
           h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('people', state.sub); } }, icon('users'), ' Executives')),
         sectionedForm('chapter', c),
         h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Remove GBMSF ' + c.shortName + ' from the website? Its page, services and executives will be deleted.')) { delete state.data.chapters[state.sub]; markDirty(); go('chapters'); } } }, 'Remove chapter')];
@@ -1531,7 +1707,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }

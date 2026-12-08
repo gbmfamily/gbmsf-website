@@ -107,32 +107,34 @@
     });
   });
 
-  /* Holiday break: show/hide banner by date */
+  /* Calendar: the break notice that covers today, drop past dates, promote the next one */
   d.querySelectorAll('[data-break]').forEach(function (bn) {
-    var from = bn.getAttribute('data-from'), resume = bn.getAttribute('data-resume');
-    var sched = bn.parentNode.querySelector('[data-schedule]');
-    if (!bn.hasAttribute('data-active')) return;
-    var onBreak = (!from || from <= today) && (!resume || resume > today);
-    bn.hidden = !onBreak;
-    if (sched) sched.hidden = onBreak;
+    var f = bn.getAttribute('data-from'), t = bn.getAttribute('data-to');
+    bn.hidden = !((!f || f <= today) && (!t || t >= today));
   });
-
-  /* Services: drop past Sundays, promote the next one */
   var cards = Array.prototype.slice.call(d.querySelectorAll('.next-service[data-date]'));
   if (cards.length) {
     var shown = false;
     cards.forEach(function (c) {
-      var past = c.getAttribute('data-date') < today;
+      var past = (c.getAttribute('data-end') || c.getAttribute('data-date')) < today;
       c.hidden = past || shown;
       if (!past && !shown) {
         shown = true;
-        var li = d.querySelector('[data-upcoming] .service[data-date="' + c.getAttribute('data-date') + '"]');
-        if (li) li.hidden = true;
+        var li = d.querySelector('[data-upcoming] .service[data-key="' + c.getAttribute('data-key') + '"]');
+        if (li) li.setAttribute('data-promoted', '');
       }
     });
-    if (!shown) { var host = cards[0].parentNode; var e = d.createElement('div'); e.className = 'empty'; e.textContent = 'The next service will be posted soon.'; host.insertBefore(e, cards[0]); }
+    if (!shown) { var host = cards[0].parentNode; var e = d.createElement('div'); e.className = 'empty'; e.textContent = 'Dates will be posted soon.'; host.insertBefore(e, cards[0]); }
   }
-  d.querySelectorAll('[data-upcoming] .service[data-date]').forEach(function (li) { if (li.getAttribute('data-date') < today) li.hidden = true; });
+  d.querySelectorAll('[data-upcoming]').forEach(function (ul) {
+    var lim = +ul.getAttribute('data-limit') || 0, n = 0;
+    ul.querySelectorAll('.service[data-date]').forEach(function (li) {
+      var hide = (li.getAttribute('data-end') || li.getAttribute('data-date')) < today || li.hasAttribute('data-promoted');
+      if (!hide && lim) { n++; if (n > lim) hide = true; }
+      li.hidden = hide;
+    });
+    var box = ul.closest('[data-month]'); if (box) box.hidden = !ul.querySelector('.service:not([hidden])');
+  });
 
   /* Events: hide ones that have ended */
   d.querySelectorAll('[data-events] [data-end]').forEach(function (c) { var end = c.getAttribute('data-end'); if (end && end < today) c.hidden = true; });

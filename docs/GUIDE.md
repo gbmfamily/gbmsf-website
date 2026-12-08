@@ -14,9 +14,9 @@ The first time on each computer, the console asks for a GitHub access key (see s
 
 ## Finding your way around
 
-- **The menu is grouped by job:** *Every week* (Sunday services, Events, Blog), *People* (Leaders & executives), *Fellowships* (Chapters, Universities), *Library* (Resources, Letterheads) and *Website* (Site & beliefs, Photo checklist, Updates).
+- **The menu is grouped by job:** *Every week* (Calendar, Blog), *People* (Leaders & executives), *Fellowships* (Chapters, Universities), *Library* (Resources, Letterheads) and *Website* (Site & beliefs, Photo checklist, Updates).
 - **Find anything:** type in the box at the top of the menu, or press **/** (or Ctrl+K) anywhere. Search a chapter, a person's name, a post, an event, a resource, a university or a setting such as "WhatsApp", then press Enter.
-- **Long forms are in tabs.** A chapter has *Basics, Page text & photo, Venue & map, Weekly meetings, Contact, Patrons & advisers* and *Questions*. Site settings and About have their own tabs. Each chapter also has quick buttons to its Sunday services and executives.
+- **Long forms are in tabs.** A chapter has *Basics, Page text & photo, Venue & map, Contact, Patrons & advisers* and *Questions*. Site settings and About have their own tabs. Each chapter also has quick buttons to its Calendar and executives.
 - **On a phone,** tap **Menu** at the top. The Publish button stays at the top whenever there are changes.
 - **Home** shows what is waiting to be published, in plain words.
 
@@ -24,11 +24,15 @@ The first time on each computer, the console asks for a GitHub access key (see s
 
 | I want to… | In the console |
 |---|---|
-| Post this month's Sunday topics and preachers | **Sunday services** → pick the chapter → **+ Add next Sunday** or **+ Add several Sundays** → fill in topic, minister, Bible text |
-| Close for the holidays | **Sunday services** → chapter → **Holiday break**: tick *Turn on break mode*, set *We resume on*. The site shows "We resume on …" and switches back by itself on that date. |
+| Plan a semester | **Calendar** → pick the chapter → **Semester & breaks**: add the semester dates and any breaks (exams, mid-semester) → **Every week**: add each regular programme once (day, start, end, venue). Every week of the semester fills in by itself. |
+| Post Sunday topics and preachers | **Calendar** → chapter → tap the date → topic, minister, Bible text. Or **This semester as a spreadsheet** → fill it in Excel or Google Sheets → save as CSV → **Import spreadsheet (CSV)** → check → **Add**. |
+| Change one date (time, venue, name) | **Calendar** → chapter → tap the date → fill only what is different for that day. |
+| Cancel a date or programme | **Calendar** → tap it → **Cancel it** / **Cancel this date** → reason. The site and people's calendars show it as "Cancelled", so nobody turns up. **Restore** undoes it. Delete only one-off programmes that should vanish completely. |
+| Add a one-off or extra date | **Calendar** → **+ Add a date** → an extra date of a weekly programme, or a one-off programme (retreat, outreach). A ⚠ warning shows if it clashes with something already planned, especially a national programme; you can still add it. |
+| Close for the holidays | Nothing to switch on: between semesters, and during breaks, the site says "On break, we resume on …" by itself. Just keep the semester dates up to date. |
 | Put in the new executives for a new academic session | **Leaders & executives** → choose National or a chapter → **+ Start new academic session**. Offices are copied from last session: type the names, add photos. The new team is *incoming* and stays hidden: set **Takes office on** and it replaces the current team by itself on that date (or tick *This is the current team* to show it now). Last year's team stays on its own archive page. |
 | Change the National Coordinator | **Leaders & executives** → **National Coordinators** → **+ Add a National Coordinator**, tick *Current*, and enter the year the previous coordinator finished. They move to "Previous National Coordinators" automatically. |
-| Announce a programme | **Events** → **+ New event** → dates, venue, flyer, registration link (e.g. Google Form) |
+| Announce a national programme | **Calendar** → **National** → **+ Add a date** → then **Flyer, registration & full page** for the flyer and registration link. National programmes show on every chapter's calendar; chapter programmes never show nationally. |
 | Write news or a testimony | **Blog** → **+ New post**. Choose the chapter under *Posted by* so it shows on that campus page, then click **Open the editor** to write (photos, verses and videos are added with / or the blue +). |
 | Add a new campus or cell | **Chapters** → **+ Add chapter**. Its page, logo lockup and map are made automatically. |
 | Make a letter on official letterhead | **Letterheads** → pick National or a chapter → **Download Word (.docx)**. It uses the address, phone and email from the console, so update those first. **Print blank / save PDF** gives a blank sheet for bulk printing. |
