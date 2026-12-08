@@ -1,5 +1,5 @@
 {
-  "version": "1.27.1",
+  "version": "1.27.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -306,6 +306,12 @@
       "title": "Letterheads: university, venue and social accounts",
       "installedAt": "2026-12-08T15:10:20.417Z",
       "files": 3
+    },
+    {
+      "version": "1.27.2",
+      "title": "Blog authors: name, role or unit",
+      "installedAt": "2026-12-08T17:00:41.740Z",
+      "files": 2
     }
   ]
 }

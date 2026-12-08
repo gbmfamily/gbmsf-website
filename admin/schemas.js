@@ -216,7 +216,7 @@
     post: [
       { k: 'title', t: 'text', l: 'Title', req: true },
       { k: 'chapter', t: 'chapter', l: 'Posted by', national: true },
-      { k: 'date', t: 'date', l: 'Publish date', half: true, h: 'Future dates stay hidden until that day.' }, { k: 'author', t: 'text', l: 'Author', half: true },
+      { k: 'date', t: 'date', l: 'Publish date', half: true, h: 'Future dates stay hidden until that day.' }, { k: 'author', t: 'text', l: 'Written by (optional)', half: true, ph: 'e.g. Tolu Adebayo' }, { k: 'authorUnit', t: 'text', l: 'Role or unit (optional)', half: true, ph: 'e.g. Publicity Secretary or Publicity Unit', h: 'A name, a role or unit, or both. The chapter is added by itself: "Tolu Adebayo, Publicity Secretary, GBMSF UNIILESHA".' },
       { k: 'summary', t: 'textarea', l: 'Summary (1–2 sentences, used by Google)' },
       { k: 'cover', t: 'image', l: 'Cover photo', shot: 'post', ratio: 1.78 },
       { k: 'tags', t: 'tags', l: 'Tags', ph: 'Testimony, Freshers' },
