@@ -28,22 +28,28 @@
     {
       "title": "Sunday School",
       "day": "Sunday",
-      "time": "08:00"
+      "time": "08:00",
+      "id": "sunday-school",
+      "endTime": "09:00"
     },
     {
       "title": "Sunday Worship Service",
       "day": "Sunday",
-      "time": "09:00"
+      "time": "09:00",
+      "id": "sunday-worship-service",
+      "endTime": "11:30"
     },
     {
-      "title": "Prayer Meeting",
+      "title": "Wednesday Prayer Meeting",
       "day": "Wednesday",
-      "time": "17:00"
+      "time": "17:00",
+      "id": "prayer-meeting"
     },
     {
-      "title": "Bible Study",
+      "title": "Friday Bible Study",
       "day": "Friday",
-      "time": "17:00"
+      "time": "17:00",
+      "id": "bible-study"
     }
   ],
   "contact": {
@@ -56,50 +62,6 @@
     "tiktok": "@gbmsf.lautech.chap",
     "youtube": ""
   },
-  "break": {
-    "active": false,
-    "from": "",
-    "resumeDate": "",
-    "message": "We are on break for the holidays. See you when school resumes!"
-  },
-  "services": [
-    {
-      "date": "2026-12-13",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2026-12-20",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2026-12-27",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2027-01-03",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    }
-  ],
   "executives": [
     {
       "session": "2025/2026",
@@ -206,5 +168,68 @@
       ]
     }
   ],
-  "faqs": []
+  "faqs": [],
+  "dates": [
+    {
+      "meeting": "sunday-school",
+      "date": "2026-12-13",
+      "title": "Sunday School",
+      "cancelled": true,
+      "reason": "Christmas LJCM Induction"
+    },
+    {
+      "meeting": "sunday-school",
+      "date": "2026-12-20",
+      "title": "Sunday School"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2026-12-13",
+      "cancelled": true,
+      "reason": "Christmas LJCM Induction"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2026-12-20",
+      "title": "Christmas Carol",
+      "preacher": "GBMSF LAUTECH Choir"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2027-01-10",
+      "title": "New Year Thanksgiving Service",
+      "preacher": "Bro. Amos Oyeyemi"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2027-01-17",
+      "title": "Academic Sunday",
+      "preacher": "Pastor Adeyemi"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2027-01-24",
+      "title": "Sunday School Sunday"
+    },
+    {
+      "meeting": "sunday-school",
+      "date": "2027-01-31",
+      "cancelled": true,
+      "reason": "LJCM Service"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2027-01-31",
+      "cancelled": true,
+      "reason": "LJCM Service"
+    }
+  ],
+  "semesters": [],
+  "breaks": [
+    {
+      "from": "2026-12-21",
+      "to": "2027-01-09",
+      "reason": "Christmas Break"
+    }
+  ]
 }
