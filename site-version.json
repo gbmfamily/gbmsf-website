@@ -1,5 +1,5 @@
 {
-  "version": "1.27.0",
+  "version": "1.27.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -300,6 +300,12 @@
       "title": "One calendar for every chapter",
       "installedAt": "2026-12-08T13:25:24.467Z",
       "files": 13
+    },
+    {
+      "version": "1.27.1",
+      "title": "Letterheads: university, venue and social accounts",
+      "installedAt": "2026-12-08T15:10:20.417Z",
+      "files": 3
     }
   ]
 }

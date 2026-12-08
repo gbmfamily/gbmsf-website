@@ -28,6 +28,16 @@
     ctx.textAlign = align; ctx.fillText(text, x, y);
   }
 
+  /* Social accounts as short handles: a pasted link becomes @name */
+  var SOCIAL = ['instagram', 'facebook', 'x', 'tiktok', 'youtube'];
+  function handle(kind, val) {
+    val = String(val || '').trim(); if (!val) return '';
+    var m = val.match(/^(?:https?:\/\/)?(?:www\.|m\.)?[a-z.]+\.[a-z]+\/(.+)$/i);
+    if (m) { var seg = m[1].split(/[?#]/)[0].replace(/\/+$/, '').split('/').filter(function (x) { return !/^(channel|c|user|profile\.php|pages)$/i.test(x); }).pop() || ''; val = decodeURIComponent(seg); }
+    if (/^(instagram|x|tiktok)$/.test(kind) && !/^@/.test(val) && !/\s/.test(val)) val = '@' + val;
+    return val.length > 26 ? val.slice(0, 25) + '…' : val;
+  }
+  function socialsOf(ct) { ct = ct || {}; return SOCIAL.map(function (k) { return { k: k, t: handle(k, ct[k]) }; }).filter(function (x) { return x.t; }); }
   /* What goes on a letterhead, from the console's data */
   function unitsFrom(data) {
     var s = data.settings || {}, host = String(s.siteUrl || 'https://gbmsf.org').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -43,14 +53,22 @@
       var c = data.chapters[k] || {}, ct = c.contact || {}, label = (c.label || (c.shortName + (c.type === 'cell' ? ' CELL' : ' CHAPTER'))).toUpperCase();
       var title = label.replace(/\b([A-Z])([A-Z]+)\b/g, function (m, a, b) { return /^(CHAPTER|CELL|FELLOWSHIP)$/.test(m) ? a + b.toLowerCase() : m; });
       var place = [c.city, c.state].filter(Boolean).join(', ');
+      /* The university (and campus) it belongs to, on its own line: the venue may be off campus */
+      var uni = String(c.name || c.university || '').trim();
+      if (c.campus && uni.toLowerCase().indexOf(String(c.campus).toLowerCase()) < 0) uni += ', ' + c.campus + ' Campus';
+      if (c.city && uni && uni.toLowerCase().indexOf(String(c.city).toLowerCase()) < 0) uni += ', ' + c.city;
+      var v = c.venue || {}, vn = /^\s*(venue\s+)?to be (confirmed|announced)/i.test(v.name || '') ? '' : String(v.name || '').trim();
+      var venue = vn ? 'Venue: ' + [vn, v.address].filter(Boolean).join(', ') : '';
       units.push({
         key: k, title: (c.shortName || k) + (c.campus ? ' ' + c.campus : ''), logo: label, unit: title, full: full, ref: 'GBMSF/' + String(c.shortName || k).toUpperCase() + (c.campus ? '-' + String(c.campus).toUpperCase().replace(/\s+/g, '-') : '') + '/',
-        lines: [c.name, place, line2(ct.phone, ct.email), host + (paths[k] ? paths[k].path.replace(/\/$/, '') : '/' + k)].filter(Boolean),
-        signer: 'Secretary, ' + (s.shortName || 'GBMSF') + ' ' + title, missing: [!ct.email && 'email', !ct.phone && 'phone'].filter(Boolean)
+        affil: uni, lines: [venue || place, line2(ct.phone || ct.whatsapp, ct.email)].filter(Boolean), socials: socialsOf(ct),
+        web: host + (paths[k] ? paths[k].path.replace(/\/$/, '') : '/' + k),
+        signer: 'Secretary, ' + (s.shortName || 'GBMSF') + ' ' + title, missing: [!vn && 'venue', !ct.email && 'email', !(ct.phone || ct.whatsapp) && 'phone'].filter(Boolean)
       });
     });
     var tag = s.tagline || 'Bringing many sons to glory';
-    units.forEach(function (u) { u.footLeft = (s.motto || 'Jesus Army'); u.footVerse = ' · "' + tag + '" (Hebrews 2:10)'; u.footRight = 'A ministry of Grace Bible Mission · '; u.host = host; });
+    units[0].socials = socialsOf(s.social || {});
+    units.forEach(function (u) { u.footLeft = (s.motto || 'Jesus Army'); u.footVerse = ' · "' + tag + '" (Hebrews 2:10)'; u.footRight = 'A ministry of Grace Bible Mission · '; u.host = u.web || host; });
     return units;
   }
 
@@ -58,14 +76,16 @@
   function draw(u) {
     return fontsReady().then(function () {
       var logoSvg = u.logo === 'national' ? B.horizontal('color') : B.chapterLockup(u.logo, 'color');
-      return Promise.all([svgImage(logoSvg), svgImage(B.mark('navy')), svgImage(B.flame(RED))]);
+      var icon = function (k) { return svgImage(G.icons[k].replace('<svg ', '<svg width="96" height="96" ').replace(/currentColor/g, NAVY)); };
+      return Promise.all([svgImage(logoSvg), svgImage(B.mark('navy')), svgImage(B.flame(RED))].concat((u.socials || []).map(function (x) { return icon(x.k); })));
     }).then(function (imgs) {
-      var logo = imgs[0], mark = imgs[1], flame = imgs[2];
+      var logo = imgs[0], mark = imgs[1], flame = imgs[2], icons = imgs.slice(3);
       // ---- header
       var top = 10.6, logoH = 16.4;
       var rows = [];
       if (u.full) rows.push({ t: u.full.toUpperCase(), f: '800 ' + 2.9 + 'mm', fam: DISPLAY, c: RED, size: 2.9, gap: 1.3, sp: 0.12 });
-      rows.push({ t: u.unit.toUpperCase(), f: '800 3.2mm', fam: DISPLAY, c: NAVY, size: 3.2, gap: 1.6, sp: 0.19 });
+      rows.push({ t: u.unit.toUpperCase(), f: '800 3.2mm', fam: DISPLAY, c: NAVY, size: 3.2, gap: u.affil ? 1.5 : 1.6, sp: 0.19 });
+      if (u.affil) rows.push({ t: u.affil, fam: BODY, w: 700, c: NAVY, size: 2.9, gap: 1.6 });
       var maxW = (PAGE_W - 2 * SIDE - logoH * ratio(logo) - 8) * PX, mctx = document.createElement('canvas').getContext('2d');
       mctx.font = '500 ' + (2.8 * PX).toFixed(1) + 'px ' + BODY;
       u.lines.forEach(function (l) {
@@ -89,9 +109,22 @@
       x.fillStyle = NAVY; x.fillRect(SIDE * PX, ruleY * PX, (PAGE_W - 2 * SIDE) * PX, 0.55 * PX);
       x.fillStyle = RED; roundRect(x, SIDE * PX, (ruleY - 0.55) * PX, 29 * PX, 1.6 * PX, 0.8 * PX);
       // ---- footer (sits on the bottom edge of the page)
-      var FH = 13.5, fc = canvas(PAGE_W, FH), f = fc.getContext('2d');
+      var soc = u.socials || [], SH = soc.length ? 5 : 0;
+      var FH = 13.5 + SH, fc = canvas(PAGE_W, FH), f = fc.getContext('2d');
       f.fillStyle = '#e3e3f0'; f.fillRect(SIDE * PX, 1 * PX, (PAGE_W - 2 * SIDE) * PX, 0.3 * PX);
-      var ty = 5.6, fs = 2.5;
+      var ty = 5.6 + SH, fs = 2.5;
+      if (soc.length) { // one centred row: icon + handle for each account
+        var ss = 2.45, ic = 2.7, gapIc = 0.9, gapItem = 5.5, sy = 5.3;
+        f.font = '700 ' + (ss * PX).toFixed(1) + 'px ' + BODY; f.textBaseline = 'alphabetic'; f.textAlign = 'left';
+        var widths = soc.map(function (x) { return ic + gapIc + f.measureText(x.t).width / PX; });
+        var total = widths.reduce(function (a, b) { return a + b; }, 0) + gapItem * (soc.length - 1);
+        var sx = (PAGE_W - total) / 2;
+        soc.forEach(function (x, i) {
+          f.drawImage(icons[i], sx * PX, (sy - ic * 0.82) * PX, ic * PX, ic * PX);
+          f.fillStyle = NAVY; f.fillText(x.t, (sx + ic + gapIc) * PX, sy * PX);
+          sx += widths[i] + gapItem;
+        });
+      }
       var fh = 3.4, fw = fh * ratio(flame); f.drawImage(flame, SIDE * PX, (ty - fh * 0.85) * PX, fw * PX, fh * PX);
       f.textBaseline = 'alphabetic'; f.textAlign = 'left';
       f.font = '800 ' + (fs * PX).toFixed(1) + 'px ' + BODY; f.fillStyle = NAVY;
@@ -174,7 +207,7 @@
     var d = new Date(), M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     var date = d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear(), yy = String(d.getFullYear()).slice(2);
     var nat = u.key === 'national';
-    var to = nat ? ['The President,', 'GBMSF LAUTECH Chapter,', 'Ladoke Akintola University of Technology,', 'Ogbomoso, Oyo State.'] : ['The Dean of Students,', 'Student Affairs Division,', (u.lines[0] || 'The University') + ',', (u.lines[1] || '') + '.'];
+    var to = nat ? ['The President,', 'GBMSF LAUTECH Chapter,', 'Ladoke Akintola University of Technology,', 'Ogbomoso, Oyo State.'] : ['The Dean of Students,', 'Student Affairs Division,', (u.affil || 'The University') + '.'];
     var subject = nat ? 'INVITATION TO THE ANNUAL STUDENTS\u2019 CONVENTION' : 'REQUEST FOR THE USE OF A LECTURE THEATRE FOR OUR END-OF-SEMESTER PROGRAMME';
     var paras = nat ? [
       'Warm greetings in the name of our Lord Jesus Christ.',
