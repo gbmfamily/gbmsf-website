@@ -17,29 +17,32 @@
   "heroPhoto": "",
   "founded": "",
   "venue": {
-    "name": "Venue to be confirmed",
-    "address": "University of Ilesha, Ilesa, Osun State",
-    "lat": 7.6278,
-    "lng": 4.7416,
-    "mapLink": "",
+    "name": "GBMSF UniIlesha Auditorium",
+    "address": "Behind Olive Hospital, along Ore-Ofe Quarters, Beside Energy Filling Station, Imola, Ilesa, Osun State",
+    "lat": 7.604875,
+    "lng": 4.696895,
+    "mapLink": "https://www.google.com/maps/place/7%C2%B036'17.6%22N+4%C2%B041'48.8%22E/@7.604875,4.696895,17z/data=!3m1!4b1!4m4!3m3!8m2!3d7.604875!4d4.696895?entry=ttu&g_ep=EgoyMDI2MTIwNi4wIKXMDSoASAFQAw%3D%3D",
     "directions": "",
-    "approximate": true
+    "approximate": false
   },
   "meetings": [
     {
       "title": "Sunday Worship Service",
       "day": "Sunday",
-      "time": ""
+      "time": "",
+      "id": "sunday-worship-service"
     },
     {
       "title": "Mid-week Bible Study",
       "day": "Wednesday",
-      "time": ""
+      "time": "",
+      "id": "mid-week-bible-study"
     },
     {
       "title": "Prayer Meeting",
       "day": "Friday",
-      "time": ""
+      "time": "",
+      "id": "prayer-meeting"
     }
   ],
   "contact": {
@@ -52,50 +55,6 @@
     "tiktok": "",
     "youtube": ""
   },
-  "break": {
-    "active": false,
-    "from": "",
-    "resumeDate": "",
-    "message": "We are on break for the holidays. See you when school resumes!"
-  },
-  "services": [
-    {
-      "date": "2026-12-13",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2026-12-20",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2026-12-27",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2027-01-03",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    }
-  ],
   "executives": [
     {
       "session": "2025/2026",
@@ -202,5 +161,25 @@
       ]
     }
   ],
-  "faqs": []
+  "faqs": [],
+  "dates": [
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2026-12-13"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2026-12-20"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2026-12-27"
+    },
+    {
+      "meeting": "sunday-worship-service",
+      "date": "2027-01-03"
+    }
+  ],
+  "semesters": [],
+  "breaks": []
 }
