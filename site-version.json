@@ -1,5 +1,5 @@
 {
-  "version": "1.27.2",
+  "version": "1.27.3",
   "installed": [
     {
       "version": "1.0.0",
@@ -312,6 +312,12 @@
       "title": "Blog authors: name, role or unit",
       "installedAt": "2026-12-08T17:00:41.740Z",
       "files": 2
+    },
+    {
+      "version": "1.27.3",
+      "title": "Blog: several writers",
+      "installedAt": "2026-12-08T19:14:09.160Z",
+      "files": 3
     }
   ]
 }

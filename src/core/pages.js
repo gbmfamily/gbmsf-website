@@ -379,15 +379,25 @@
     const m = ctx.m, c = p.chapterObj;
     const crumbs = c ? [...c.crumbs, { name: 'Blog', path: c.path + 'blog/' }, { name: p.title, path: p.path }] : [{ name: 'Blog', path: '/blog/' }, { name: p.title, path: p.path }];
     const related = m.posts.filter((x) => x !== p && (x.chapter === p.chapter || !c)).slice(0, 3);
-    /* Author: a person's name, a unit (e.g. Publicity Unit), or both */
-    const byName = String(p.author || '').trim(), byUnit = String(p.authorUnit || '').trim();
-    const body = X.pageHero(ctx, { crumbs, eyebrow: (c ? c.title : 'GBMSF National') + ' · ' + U.fmtDate(p.date) + (byName || byUnit ? ' · By ' + esc(byName || byUnit) : ''), title: esc(p.title), lead: esc(p.summary || '') }) +
+    /* Writers: each a name, a role or unit (Publicity Secretary, Publicity Unit), or both. The chapter is added once. */
+    const writers = (Array.isArray(p.authors) && p.authors.length ? p.authors : [{ name: p.author, role: p.authorUnit }])
+      .map((a) => ({ name: String((a && a.name) || '').trim(), role: String((a && a.role) || '').trim() })).filter((a) => a.name || a.role);
+    const who = writers.map((a) => a.name || a.role);
+    const byLine = who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : who[0] || '';
+    const home = c ? '<a href="' + ctx.url(c.path) + '">' + esc(c.title) + '</a>' : 'Grace Bible Mission Students\' Fellowship';
+    const box = writers.length > 1 ? writers.map((a) => '<b style="color:var(--gb-navy)">' + esc(a.name || a.role) + '</b>' + (a.name && a.role ? '<span class="muted">, ' + esc(a.role) + '</span>' : '')).join('<br>') + '<br><span class="muted">' + home + '</span>'
+      : '<b style="color:var(--gb-navy)">' + esc(who[0] || (c ? c.title : 'GBMSF')) + '</b><br><span class="muted">' + (writers[0] && writers[0].name && writers[0].role ? esc(writers[0].role) + ', ' : '') + home + '</span>';
+    const orgName = c ? c.title : 'GBMSF';
+    const ldAuthor = writers.length ? writers.map((a) => a.name && !/\b(gbmsf|unit|team|fellowship|chapter|national|publicity|media)\b/i.test(a.name)
+      ? { '@type': 'Person', name: a.name, jobTitle: a.role && !/\b(unit|team|department|committee)\b/i.test(a.role) ? a.role : undefined, affiliation: { '@type': 'Organization', name: orgName } }
+      : { '@type': 'Organization', name: [a.name, a.role].filter(Boolean).join(', ') }) : [{ '@type': 'Organization', name: orgName }];
+    const body = X.pageHero(ctx, { crumbs, eyebrow: (c ? c.title : 'GBMSF National') + ' · ' + U.fmtDate(p.date) + (byLine ? ' · By ' + esc(byLine) : ''), title: esc(p.title), lead: esc(p.summary || '') }) +
       '<section class="section" style="padding-top:0"><div class="container container--narrow"><div class="post-hero-media">' + X.img(ctx, p.cover, p.title, 'post', { eager: true, variant: c ? 'navy' : '' }) + '</div>' +
       '<article class="prose" style="margin-top:2.5rem">' + ctx.md(p.body) + '</article>' +
-      '<div class="author-box">' + B.mark('color', { height: 52 }) + '<div><b style="color:var(--gb-navy)">' + esc(byName || byUnit || (c ? c.title : 'GBMSF')) + '</b><br><span class="muted">' + (byName && byUnit ? esc(byUnit) + ', ' : '') + (c ? '<a href="' + ctx.url(c.path) + '">' + esc(c.title) + '</a>' : 'Grace Bible Mission Students\' Fellowship') + '</span></div></div>' +
+      '<div class="author-box">' + B.mark('color', { height: 52 }) + '<div>' + box + '</div></div>' +
       '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(p.title + ' ' + ctx.abs(p.path)) + '" target="_blank" rel="noopener">WhatsApp</a><a class="chip" href="https://x.com/intent/post?url=' + encodeURIComponent(ctx.abs(p.path)) + '&text=' + encodeURIComponent(p.title) + '" target="_blank" rel="noopener">X</a><a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(ctx.abs(p.path)) + '" target="_blank" rel="noopener">Facebook</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(p.path)) + '">Copy link</button></div></div></section>' +
       (related.length ? '<section class="section section--mist"><div class="container"><h2>Keep reading</h2><div class="grid grid-3">' + related.map((x) => X.postCard(ctx, x)).join('') + '</div></div></section>' : '');
-    const ld = [{ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.summary, datePublished: p.date, dateModified: p.updated || p.date, author: byName && !/\b(gbmsf|unit|team|fellowship|chapter|national|publicity|media)\b/i.test(byName) ? { '@type': 'Person', name: byName, jobTitle: byUnit && !/\b(unit|team|department|committee)\b/i.test(byUnit) ? byUnit : undefined, affiliation: { '@type': 'Organization', name: [byUnit, c ? c.title : 'GBMSF'].filter(Boolean).join(', ') } } : { '@type': 'Organization', name: [byName, byUnit].filter(Boolean).join(', ') || (c ? c.title : 'GBMSF') }, publisher: { '@id': ORG_ID(ctx) }, image: p.cover ? ctx.abs('/' + p.cover) : ctx.abs('/assets/og/post-' + p.slug + '.png'), mainEntityOfPage: ctx.abs(p.path), about: c ? { '@id': ctx.abs(c.path) + '#chapter' } : undefined, keywords: p.tags.join(', ') || undefined, inLanguage: 'en-NG' }];
+    const ld = [{ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.summary, datePublished: p.date, dateModified: p.updated || p.date, author: ldAuthor.length === 1 ? ldAuthor[0] : ldAuthor, publisher: { '@id': ORG_ID(ctx) }, image: p.cover ? ctx.abs('/' + p.cover) : ctx.abs('/assets/og/post-' + p.slug + '.png'), mainEntityOfPage: ctx.abs(p.path), about: c ? { '@id': ctx.abs(c.path) + '#chapter' } : undefined, keywords: p.tags.join(', ') || undefined, inLanguage: 'en-NG' }];
     return { path: p.path, title: p.title, description: p.summary || U.truncate(U.stripHtml(ctx.md(p.body)), 160), body, nav: 'blog', crumbs, jsonld: ld, ogType: 'article', published: p.date, image: p.cover || '', ogKey: 'post-' + p.slug };
   }
 
