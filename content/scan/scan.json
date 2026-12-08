@@ -1,0 +1,38 @@
+{
+  "endpoint": "",
+  "footer": "Scan & Discover",
+  "steps": [
+    {
+      "title": "The problem",
+      "text": "We were made to know God. But we have all gone our own way, and sin cuts us off from him. No effort of ours can close that gap.",
+      "verseRef": "Isaiah 53:6",
+      "verseText": "All we like sheep have gone astray. Everyone has turned to his own way; and Yahweh has laid on him the iniquity of us all.",
+      "button": "Is there a way back?"
+    },
+    {
+      "title": "The rescue",
+      "text": "God did not wait for us to fix ourselves. Jesus, God’s Son, died in our place and rose again on the third day.",
+      "verseRef": "Romans 5:8",
+      "verseText": "But God commends his own love toward us, in that while we were yet sinners, Christ died for us.",
+      "button": "What does that mean for me?"
+    },
+    {
+      "title": "The gift",
+      "text": "Forgiveness and eternal life are a gift. You cannot earn them. You can only receive them.",
+      "verseRef": "Romans 6:23",
+      "verseText": "For the wages of sin is death, but the free gift of God is eternal life in Christ Jesus our Lord.",
+      "button": "How do I receive it?"
+    },
+    {
+      "title": "Your move",
+      "text": "Turn to God, trust Jesus, and give him your life. You can do that right now, wherever you are.",
+      "verseRef": "Romans 10:9",
+      "verseText": "that if you will confess with your mouth that Jesus is Lord, and believe in your heart that God raised him from the dead, you will be saved.",
+      "button": "What do I do now?"
+    }
+  ],
+  "prayer": "Lord Jesus, I know I have sinned and I cannot save myself. Thank you for dying for me and rising again. I turn from my sin and I trust you. Come into my life and be my Lord. Amen.",
+  "consent": "You may contact me. The GBMSF follow-up team keeps my details private and uses them only to reply to me.",
+  "thanks": "Thank you. Someone from our team will read this soon.",
+  "notYet": "That is okay. No pressure. Keep asking questions: God is not afraid of them."
+}

@@ -1,5 +1,5 @@
 {
-  "version": "1.21.0",
+  "version": "1.22.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -222,6 +222,12 @@
       "title": "Scripture pop-ups",
       "installedAt": "2026-12-07T22:39:17.845Z",
       "files": 2
+    },
+    {
+      "version": "1.22.0",
+      "title": "Scan & Discover",
+      "installedAt": "2026-12-08T01:38:08.544Z",
+      "files": 23
     }
   ]
 }

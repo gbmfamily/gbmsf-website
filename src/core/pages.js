@@ -703,6 +703,8 @@
     const files = {};
     pages.forEach((p) => { files[p.file || (p.path.replace(/^\//, '') + 'index.html')] = X.layout(ctx, p); });
     Object.assign(files, campusRedirects(ctx, pages));
+    const scan = G.scan ? G.scan.build(ctx, raw.scan) : { files: {}, paths: [] };
+    Object.assign(files, scan.files);
     if (!opts.pagesOnly) {
       m.events.forEach((e) => { const k = eventCal(ctx, e); if (k) files[k.path.replace(/^\//, '')] = k.ics; });
       m.chapters.forEach((c) => { const k = chapterCal(ctx, c); if (k) files[k.path.replace(/^\//, '')] = k.ics; });
@@ -718,7 +720,7 @@
       files['.nojekyll'] = '';
     }
     const prints = {}; if (opts.ogCss) m.resources.filter((r) => r.hasText).forEach((r) => { prints[r.slug] = resourcePrint(ctx, r); });
-    return { files, pages, model: m, ctx, ogCards: opts.pagesOnly ? {} : ogCards(ctx, pages), prints };
+    return { files, pages, scanPaths: scan.paths, model: m, ctx, ogCards: opts.pagesOnly ? {} : ogCards(ctx, pages), prints };
   }
 
   G.pages = { buildSite, brandCss, robots, llms };

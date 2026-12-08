@@ -7,6 +7,7 @@ The website of **Grace Bible Mission Students' Fellowship** (GBMSF): a fast stat
 - **How to manage the site:** [docs/GUIDE.md](docs/GUIDE.md)
 - **Photos needed:** [docs/SHOT-LIST.md](docs/SHOT-LIST.md)
 - **Blog ideas per campus:** [docs/BLOG-TOPICS.md](docs/BLOG-TOPICS.md)
+- **Scan & Discover posters:** [docs/SCAN.md](docs/SCAN.md)
 
 ## How it works
 
@@ -18,6 +19,7 @@ content/          ← everything editable (JSON + Markdown). The console edits t
   events.json     national and chapter events
   chapters/*.json one file per chapter: venue, map, meetings, services, break, executives
   posts/*.md      blog posts (front matter + Markdown)
+  scan/           Scan & Discover: scan.json (gospel path, form, sheet link), questions/*.json, campuses/*.json
   media/          uploaded photos
 src/core/         the site engine (plain JavaScript, no npm packages). Runs in Node to build
                   the site and in the browser for the console's live preview.

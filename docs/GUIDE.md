@@ -48,6 +48,10 @@ Then press **Preview website** to check (computer and phone views), and **Publis
 
 Unpublished changes are kept in the browser if you close the tab, but photos you uploaded and didn't publish are not, so publish when you finish.
 
+## Scan & Discover (evangelism posters)
+
+Console → Outreach → **Scan & Discover**. Full steps: [SCAN.md](SCAN.md).
+
 ## Installing updates
 
 When we agree on changes in chat, you receive an **update file** ending in `.gbmsf`.

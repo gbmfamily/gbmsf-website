@@ -161,6 +161,36 @@
       { k: 'registrationUrl', t: 'url', l: 'Registration link', h: 'e.g. a Google Form link' }, { k: 'registrationDeadline', t: 'date', l: 'Registration closes', half: true },
       { k: 'contact', t: 'text', l: 'Enquiries (phone / WhatsApp)', half: true }
     ],
+    scanQuestion: [
+      { k: 'line', t: 'text', l: 'The question (poster line)', req: true, ph: 'Tired of being tired?', h: 'Short and bold. It is the poster and the first screen.' },
+      { k: 'kind', t: 'select', l: 'Kind', half: true, options: [['general', 'General: no name or logo'], ['gospel', 'Gospel page: branded for a campus']] },
+      { k: 'colour', t: 'select', l: 'Colour (general)', half: true, options: [['red', 'Fire red'], ['navy', 'Army navy'], ['yellow', 'Glory yellow'], ['blue', 'Electric blue'], ['orange', 'Flame orange'], ['deep', 'Deep blue']], h: 'Poster and page use the same colour. Gospel pages use the campus colours.' },
+      { k: 'verseRef', t: 'text', l: 'Verse reference', half: true, ph: 'Matthew 11:28' },
+      { k: 'need', t: 'text', l: 'Need it speaks to (your notes)', half: true, ph: 'Weariness' },
+      { k: 'verseText', t: 'textarea', l: 'Verse text (WEB)', h: 'World English Bible: free to use. Type it exactly.' },
+      { k: 'reveal', t: 'textarea', l: 'Reveal text (about 40 words)' },
+      { k: 'bridgeLabel', t: 'text', l: 'Go-deeper button', half: true, ph: 'What kind of rest?' },
+      { k: 'draft', t: 'bool', l: 'Draft (not on the website yet)', half: true },
+      { k: 'bridgeText', t: 'textarea', l: 'Bridge screen', h: 'One or two sentences that name the deeper need.' }
+    ],
+    scanCampus: [
+      { k: 'short', t: 'text', l: 'Short name', req: true, half: true, ph: 'FUADSI' },
+      { k: 'chapter', t: 'chapter', l: 'GBMSF fellowship there', half: true, h: '(none) if there is no chapter or cell yet.' },
+      { k: 'name', t: 'text', l: 'Full name of the university' },
+      { k: 'city', t: 'text', l: 'Town', half: true }, { k: 'state', t: 'text', l: 'State', half: true, ph: 'Osun State', h: 'Used to suggest the nearest chapters.' },
+      { k: 'colour', t: 'colour', l: 'Main colour', half: true, h: 'Gospel pages and posters for this campus.' },
+      { k: 'accent', t: 'colour', l: 'Button colour', half: true },
+      { k: 'logo', t: 'image', l: 'University logo (optional)', ratio: 1 },
+      { k: 'note', t: 'text', l: 'Note (for the team)' }
+    ],
+    scanSettings: [
+      { k: 'steps', t: 'list', l: 'Gospel path (four screens)', item: 'title', h: 'The same for every question.', fields: [{ k: 'title', t: 'text', l: 'Title', half: true }, { k: 'button', t: 'text', l: 'Button', half: true }, { k: 'text', t: 'textarea', l: 'Text' }, { k: 'verseRef', t: 'text', l: 'Verse reference', half: true }, { k: 'verseText', t: 'textarea', l: 'Verse text (WEB)' }] },
+      { k: 'prayer', t: 'textarea', l: 'Prayer (Receive Jesus)' },
+      { k: 'consent', t: 'textarea', l: 'Consent line', h: 'Shown beside the tick box when a student leaves contact details.' },
+      { k: 'thanks', t: 'text', l: 'After sending' },
+      { k: 'notYet', t: 'text', l: 'Not yet' },
+      { k: 'footer', t: 'text', l: 'Footer name', ph: 'Scan & Discover', half: true }
+    ],
     resource: [
       { k: 'title', t: 'text', l: 'Title', ph: 'Workers\' Training Manual', req: true },
       { k: 'category', t: 'text', l: 'Category', ph: 'Workers\' training', half: true, list: 'res-cats', h: 'Resources with the same category are shown together, e.g. Workers\' training, Discipleship, Bible study outlines.' },
