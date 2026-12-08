@@ -1,5 +1,5 @@
 {
-  "version": "1.27.3",
+  "version": "1.27.4",
   "installed": [
     {
       "version": "1.0.0",
@@ -318,6 +318,12 @@
       "title": "Blog: several writers",
       "installedAt": "2026-12-08T19:14:09.160Z",
       "files": 3
+    },
+    {
+      "version": "1.27.4",
+      "title": "Show or hide family links",
+      "installedAt": "2026-12-08T19:16:32.795Z",
+      "files": 5
     }
   ]
 }

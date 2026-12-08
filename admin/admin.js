@@ -88,6 +88,7 @@
       } catch (e) { toast('Could not read ' + p + ': ' + e.message, 'err'); }
     });
     Object.keys(d.chapters).forEach(function (k) { G.calendar.migrate(d.chapters[k]); });
+    ((d.settings && d.settings.parentLinks) || []).forEach(function (l) { if (l && l.show == null) l.show = !/youth\./i.test(l.url || ''); });
     Object.keys(d.posts).forEach(function (k) { var q = d.posts[k]; if (!Array.isArray(q.authors) && (q.author || q.authorUnit)) q.authors = [{ name: q.author || '', role: q.authorUnit || '' }]; delete q.author; delete q.authorUnit; });
     return d;
   }

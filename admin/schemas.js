@@ -71,7 +71,7 @@
       { k: 'whatsapp', t: 'text', l: 'National WhatsApp number', h: 'e.g. 0803 123 4567' },
       { k: 'evangelismWhatsapp', t: 'text', l: 'National evangelism WhatsApp (Scan & Discover)', h: 'For posters at universities without a GBMSF chapter. Empty = the national WhatsApp number.' },
       social,
-      { k: 'parentLinks', t: 'list', l: 'Family links (footer)', item: 'label', fields: [{ k: 'label', t: 'text', l: 'Label' }, { k: 'url', t: 'url', l: 'Address' }] },
+      { k: 'parentLinks', t: 'list', l: 'Family links (footer)', item: 'label', add: '+ Add a link', fields: [{ k: 'show', t: 'bool', l: 'Show this link on the website', h: 'Switch off while a site is not live yet (e.g. the Youth Ministry site).' }, { k: 'label', t: 'text', l: 'Label' }, { k: 'url', t: 'url', l: 'Address' }] },
       { k: 'headquarters', t: 'text', l: 'Headquarters address' },
       { k: 'goatcounter', t: 'text', l: 'GoatCounter code (visitor statistics)', ph: 'gbmsf', h: 'Free, private visitor counts with no cookie banner. Sign up at goatcounter.com, choose a code (e.g. gbmsf), and type it here. Leave empty to turn statistics off. View the numbers at https://CODE.goatcounter.com' },
       { k: 'homeHeroPhoto', t: 'image', l: 'Home page main photo', shot: 'home-hero', ratio: 1 },
