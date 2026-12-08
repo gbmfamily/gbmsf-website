@@ -1,5 +1,5 @@
 {
-  "version": "1.23.5",
+  "version": "1.24.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -269,6 +269,12 @@
       "version": "1.23.5",
       "title": "Scan & Discover: gospel posters for any university",
       "installedAt": "2026-12-08T08:30:49.496Z",
+      "files": 4
+    },
+    {
+      "version": "1.24.0",
+      "title": "Analytics in the console, with printable reports",
+      "installedAt": "2026-12-08T08:33:27.472Z",
       "files": 4
     }
   ]

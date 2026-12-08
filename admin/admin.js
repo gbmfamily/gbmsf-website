@@ -778,7 +778,7 @@
     ['Fellowships', [['chapters', 'Chapters', 'pin'], ['universities', 'Universities', 'school']]],
     ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail']]],
     ['Outreach', [['scan', 'Scan & Discover', 'qr']]],
-    ['Website', [['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['updates', 'Updates', 'download']]]
+    ['Website', [['analytics', 'Analytics', 'chart'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['updates', 'Updates', 'download']]]
   ];
   /* ---------- Find anything: chapters, people, posts, events, resources, settings ---------- */
   function searchIndex() {
@@ -1211,18 +1211,58 @@
   }
   /* Statistics: GoatCounter (free, no cookies). Paths: /sd/poster/<tag> = scans per poster; /sd/<page>/<screen> = how far visitors got. */
   function gcHost() { var m = String((state.data.settings || {}).goatcounter || '').trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]+)(?:\.goatcounter\.com)?\/?/); return m ? 'https://' + m[1] + '.goatcounter.com' : ''; }
+  /* ---------- Analytics (GoatCounter numbers as charts, with a printable report) ---------- */
+  var anCache = {};
+  function analyticsView() {
+    var A = window.GBMSF_ANALYTICS, sub = state.sub || 'website', st = state.data.settings || {};
+    if (!document.getElementById('an-css')) document.head.appendChild(h('style', { id: 'an-css', html: A.CSS }));
+    var ap = state.anPeriod = state.anPeriod || { p: '30', from: '', to: '' };
+    var key = LS.get(A.KEY, ''), gc = gcHost(), sample = state.demo || state.anSample;
+    var out = [head('Analytics', 'Visits to the website and to the Scan & Discover pages. No cookies, no names.'),
+      tabs([['website', 'Website'], ['scan', 'Scan & Discover'], ['setup', 'Setup']], sub, function (k) { go('analytics', k); })];
+    if (sub === 'setup' || (!sample && (!gc || !key))) {
+      var keyIn = h('input', { type: 'password', placeholder: 'Paste the API key here', autocomplete: 'off', value: key });
+      out.push(h('section', { class: 'panel' },
+        h('h2', { class: 'h3' }, 'Connect the numbers'),
+        !gc ? h('p', null, 'First connect GoatCounter (the free counter) in ', h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('scan', 'setup'); } }, 'Scan & Discover → Setup'), '.') : null,
+        h('ol', { class: 'prose' },
+          h('li', null, 'Open ', gc ? h('a', { href: gc + '/user/api', target: '_blank', rel: 'noopener' }, gc.replace('https://', '') + ' → API') : 'your GoatCounter site → your name (top right) → API', '.'),
+          h('li', null, 'Press "New API key". Name it "Console". Tick only ', h('b', null, 'Read statistics'), '. Create.'),
+          h('li', null, 'Copy the key and paste it below.')),
+        h('div', { class: 'form grid2' }, h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'GoatCounter API key'), keyIn, h('span', { class: 'field__help' }, 'Kept on this computer only, like the GitHub key. It is never put on the website. Do this once on each computer.'))),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn-p', disabled: !gc, onclick: function () { var v = keyIn.value.trim(); if (!v) { toast('Paste the key first.', 'warn'); return; } LS.set(A.KEY, v); state.anSample = false; anCache = {}; go('analytics', 'website'); } }, 'Save and show the numbers'),
+          key ? h('button', { class: 'btn-g', onclick: function () { LS.del(A.KEY); anCache = {}; toast('Key removed from this computer.'); go('analytics', 'setup'); } }, 'Remove the key') : null,
+          h('button', { class: 'btn-g', onclick: function () { state.anSample = true; go('analytics', 'website'); } }, 'See it with sample numbers'))));
+      return out;
+    }
+    var perSel = h('select', { onchange: function (e) { ap.p = e.target.value; go('analytics', sub); } }, A.PERIODS.map(function (o) { return h('option', { value: o[0] }, o[1]); })); perSel.value = ap.p;
+    var dates = ap.p === 'custom' ? [h('input', { type: 'date', value: ap.from, onchange: function (e) { ap.from = e.target.value; go('analytics', sub); } }), h('span', { class: 'muted' }, 'to'), h('input', { type: 'date', value: ap.to, onchange: function (e) { ap.to = e.target.value; go('analytics', sub); } })] : [];
+    var R = A.range(ap.p, ap.from, ap.to), body = h('div', { class: 'an-body' }, h('p', { class: 'muted' }, 'Loading the numbers…'));
+    var cacheKey = (sample ? 'sample|' : '') + R.start + '|' + R.end, html = '';
+    var call = sample ? A.sampleCall() : function (path, params) { return A.api(gc, key, path, params); };
+    var ctxA = {
+      campusNames: function () { var o = {}, sd = scanData(); Object.keys(sd.campuses || {}).forEach(function (k) { o[k] = sd.campuses[k].short || k; }); Object.keys(state.data.chapters || {}).forEach(function (k) { var c = state.data.chapters[k]; if (!o[k]) o[k] = c.shortName + (c.campus ? ' ' + c.campus : ''); }); o.all = 'Any university'; return o; },
+      stepTitles: function () { return ((scanData().settings || {}).steps || []).map(function (x) { return x && x.title; }); },
+      questionLines: function () { var o = {}, sd = scanData(); Object.keys(sd.questions || {}).forEach(function (k) { o[k] = sd.questions[k].line; }); return o; }
+    };
+    var kind = sub === 'scan' ? 'Scan & Discover' : 'Website';
+    out.push(h('div', { class: 'row an-controls' }, perSel, dates,
+      h('span', { class: 'muted small' }, R.label),
+      h('span', { style: { flex: '1' } }),
+      h('button', { class: 'btn-g', onclick: function () { delete anCache[cacheKey]; go('analytics', sub); } }, 'Refresh'),
+      h('button', { class: 'btn-p', onclick: function () { if (!html) { toast('Wait for the numbers to load.', 'warn'); return; } if (!A.print(kind, html, R, st.shortName || 'GBMSF')) toast('Allow pop-ups for this page to print.', 'err'); } }, 'Print report')));
+    if (sample) out.push(h('div', { class: 'alert' }, h('b', null, 'Sample numbers. '), 'These are made up to show what the page looks like. ', state.demo ? '' : h('a', { href: '#', onclick: function (e) { e.preventDefault(); state.anSample = false; go('analytics', 'setup'); } }, 'Connect the real numbers')));
+    out.push(body);
+    (anCache[cacheKey] = anCache[cacheKey] || A.load(call, R)).then(function (res) {
+      html = sub === 'scan' ? A.scanHtml(res, R, ctxA) : A.websiteHtml(res, R);
+      body.innerHTML = html;
+    }, function (e) { delete anCache[cacheKey]; body.innerHTML = ''; body.appendChild(h('div', { class: 'alert' }, e.message || 'Could not load the numbers.')); });
+    return out;
+  }
   function statsPanel() {
-    var gc = gcHost();
-    if (!gc) return [h('div', { class: 'panel' }, h('p', null, 'Counting is off. Connect GoatCounter under Setup.'), h('button', { class: 'btn-p', onclick: function () { go('scan', 'setup'); } }, 'Go to Setup'))];
-    var open = function (filter) { return h('a', { class: 'btn-g', href: gc + '/?filter=' + encodeURIComponent(filter) + '&period-start=' + new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), target: '_blank', rel: 'noopener' }, 'Open'); };
-    var row = function (title, filter, hint) { return h('div', { class: 'rowitem', style: { cursor: 'default' } }, h('b', null, title), h('span', { class: 'muted' }, hint), open(filter)); };
-    return [h('section', { class: 'panel' }, h('p', { style: { marginTop: 0 } }, 'Counts live in GoatCounter: no cookies, no names. Sign in there to see them.'),
-      h('div', { class: 'rows' },
-        row('Scans per poster', '/sd/poster/', 'One line per poster tag, e.g. /sd/poster/fuadsi-library'),
-        row('How far visitors got', '/sd/ask/', '/sd/ask/hungry/scan → reveal → bridge → g1…g4 → respond'),
-        row('WhatsApp taps', '/wa-', 'Students who opened WhatsApp: wa-prayed, wa-follower, wa-question, wa-prayer'),
-        row('Gospel pages', '/sd/go/', 'Same, for the branded pages'))),
-      h('p', { class: 'muted small' }, 'Each line counts each visitor once per screen.')];
+    return [h('section', { class: 'panel' }, h('p', { style: { marginTop: 0 } }, 'Scans, how far visitors got, what they chose and the best poster places are now on the Analytics page, with charts and a printable report.'),
+      h('button', { class: 'btn-p', onclick: function () { go('analytics', 'scan'); } }, 'Open Scan & Discover analytics'))];
   }
   function setupPanel() {
     var st = state.data.settings;
@@ -1338,7 +1378,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, scan: scanView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, services: servicesView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }
