@@ -91,14 +91,16 @@
   }
   function serviceItem(ctx, s, past) {
     const d = U.dateParts(s.date);
-    const meta = [s.preacher ? 'Minister: ' + esc(s.preacher) : '', s.bibleText ? esc(s.bibleText) : '', s.time ? U.fmtTime(s.time) : ''].filter(Boolean).join(' · ');
+    const meta = [s.preacher ? 'Minister: ' + esc(s.preacher) : '', s.bibleText ? esc(s.bibleText) : '', s.time ? U.fmtTimes(s.time, s.endTime) : ''].filter(Boolean).join(' · ');
+    const where = s.venue ? '<span class="service__venue">' + I.pin + 'At ' + esc(s.venue) + (s.address ? ', ' + esc(s.address) : '') + '</span>' : '';
     return '<li class="service' + (past ? ' service--past' : '') + '" data-date="' + esc(s.date) + '"><div class="service__date"><small>' + d.m + '</small><b>' + d.d + '</b><small>' + d.wd + '</small></div><div><h4>' + esc(s.topic || s.title || 'Service') + '</h4>' +
-      '<p>' + (s.topic && s.title ? esc(s.title) + (meta ? ' · ' : '') : '') + (meta || (s.topic ? '' : 'Topic to be announced')) + '</p></div></li>';
+      '<p>' + (s.topic && s.title ? esc(s.title) + (meta ? ' · ' : '') : '') + (meta || (s.topic ? '' : 'Topic to be announced')) + '</p>' + where + '</div></li>';
   }
   function nextServiceCard(ctx, c, s, hidden) {
     return '<article class="next-service" data-date="' + esc(s.date) + '"' + (hidden ? ' hidden' : '') + '><span class="badge badge--live" style="background:rgba(255,255,255,.2)">Next service</span>' +
       '<h3>' + esc(s.topic || s.title || 'Sunday Worship Service') + '</h3>' +
-      '<div class="next-service__meta"><span>' + I.calendar + U.fmtDate(s.date, 'long') + '</span>' + (s.time ? '<span>' + I.clock + U.fmtTime(s.time) + '</span>' : (c.meetings && c.meetings[0] && c.meetings[0].time ? '<span>' + I.clock + U.fmtTime(c.meetings[0].time) + '</span>' : '')) +
+      '<div class="next-service__meta"><span>' + I.calendar + U.fmtDate(s.date, 'long') + '</span>' + (s.time ? '<span>' + I.clock + U.fmtTimes(s.time, s.endTime) + '</span>' : (c.meetings && c.meetings[0] && c.meetings[0].time ? '<span>' + I.clock + U.fmtTimes(c.meetings[0].time, c.meetings[0].endTime) + '</span>' : '')) +
+      (s.venue ? '<span class="next-service__venue">' + I.pin + 'At ' + esc(s.venue) + (s.address ? ', ' + esc(s.address) : '') + '</span>' : '') +
       (s.preacher ? '<span>' + I.user + esc(s.preacher) + '</span>' : '') + '</div>' +
       (s.topic && s.title ? '<p style="margin:.8rem 0 0;font-weight:700;opacity:.9">' + esc(s.title) + '</p>' : '') +
       (s.bibleText ? '<p style="margin:.8rem 0 0"><span class="bible">' + I.book.replace('<svg', '<svg width="16" height="16" style="display:inline;vertical-align:-3px;margin-right:4px"') + esc(s.bibleText) + '</span></p>' : '') +
@@ -120,7 +122,7 @@
     return '<a class="card card--link" href="' + ctx.url(p.path) + '" data-chapter="' + esc(p.chapter) + '"><div class="card__media">' + img(ctx, p.cover, p.title, 'post', { compact: true, variant: p.chapterObj ? 'navy' : '' }) + '</div><div class="card__body"><div class="card__meta"><span>' + (p.chapterObj ? esc(p.chapterObj.title) : 'GBMSF National') + '</span><span>' + U.fmtDate(p.date, 'short') + '</span></div><h3>' + esc(p.title) + '</h3><p>' + esc(U.truncate(p.summary || U.stripHtml(ctx.md(p.body)), 150)) + '</p></div></a>';
   }
   function chapterCard(ctx, c) {
-    const nxt = c.onBreak ? 'On break' + (c.break.resumeDate ? ' · back ' + U.fmtDate(c.break.resumeDate, 'dm') : '') : (c.meetings && c.meetings[0] && c.meetings[0].day ? c.meetings[0].day + 's' + (c.meetings[0].time ? ' · ' + U.fmtTime(c.meetings[0].time) : '') : 'Meeting times on the page');
+    const nxt = c.onBreak ? 'On break' + (c.break.resumeDate ? ' · back ' + U.fmtDate(c.break.resumeDate, 'dm') : '') : (c.meetings && c.meetings[0] && c.meetings[0].day ? c.meetings[0].day + 's' + (c.meetings[0].time ? ' · ' + U.fmtTimes(c.meetings[0].time, c.meetings[0].endTime) : '') : 'Meeting times on the page');
     return '<a class="chapter-card' + (c.type === 'cell' ? ' chapter-card--cell' : '') + '" href="' + ctx.url(c.path) + '"><div class="chapter-card__top">' + G.brand.chapterLockup(c.label, 'color') + '</div><div class="chapter-card__body">' + badge(c) + '<h3>' + esc(c.name) + '</h3><p>' + I.pin.replace('<svg', '<svg width="15" height="15" style="display:inline;vertical-align:-2px;margin-right:4px;color:#F60700"') + esc(c.city + ', ' + c.state) + '</p><p style="font-weight:700;color:var(--gb-navy)">' + esc(nxt) + '</p></div></a>';
   }
   function mapEmbed(ctx, c) {

@@ -57,7 +57,7 @@
   const goPath = (c, q) => '/go/' + c.slug + '/' + q.slug + '/';
 
   /* What the page script needs to suggest a fellowship: every campus theme + every chapter (small). */
-  function meetLine(c) { return (c.meetings || []).filter((x) => x.title && x.day).slice(0, 3).map((x) => x.title + ': ' + x.day + 's' + (x.time ? ' ' + U.fmtTime(x.time) : '')).join(' · '); }
+  function meetLine(c) { return (c.meetings || []).filter((x) => x.title && x.day).slice(0, 3).map((x) => x.title + ': ' + x.day + 's' + (x.time ? ' ' + U.fmtTimes(x.time, x.endTime) : '')).join(' · '); }
   function chapterBrief(ctx, c) {
     const v = c.venue || {};
     return { t: c.title, p: ctx.url(c.path), st: c.state || '', u: c.university || c.name || '', m: meetLine(c), v: v.name && !/to be confirmed/i.test(v.name) ? v.name : '', w: (c.contact && (c.contact.evangelism || c.contact.whatsapp)) || '' };

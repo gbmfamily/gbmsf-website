@@ -297,6 +297,29 @@
         inp = h('input', { type: 'text', oninput: function (e) { var val = e.target.value.toUpperCase(); set(val); prev.innerHTML = G.brand.chapterLockup(val || 'LABEL', 'color'); } }); inp.value = v || '';
         return h('label', { class: 'field' }, lab, inp, help, prev);
       }
+      case 'weeksoff': {
+        /* the next 16 dates of the meeting's day as chips: tap to mark a week off, then give a reason */
+        var box = h('div', { class: 'weeksoff' }), lastDay = null;
+        var draw = function () {
+          lastDay = obj.day; box.innerHTML = '';
+          var list = (obj[f.k] || []).filter(function (o) { return o && o.date; }), t0 = U.lagosToday();
+          var dayNo = U.DAYS.indexOf(obj.day);
+          if (dayNo < 0) { box.appendChild(h('p', { class: 'muted small' }, 'Pick the day first.')); return; }
+          var dates = [], d = new Date(t0 + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + ((dayNo - d.getUTCDay() + 7) % 7));
+          for (var i = 0; i < 16; i++) { dates.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 7); }
+          var isOff = function (x) { return list.some(function (o) { return o.date === x; }); };
+          var toggle = function (x) { var l = (obj[f.k] || []).filter(function (o) { return o && o.date; }); if (isOff(x)) l = l.filter(function (o) { return o.date !== x; }); else l.push({ date: x, reason: '' }); l.sort(function (a, b) { return a.date.localeCompare(b.date); }); set(l.length ? l : undefined); if (!l.length) delete obj[f.k]; draw(); };
+          box.appendChild(h('div', { class: 'weeksoff__chips' }, dates.map(function (x) { return h('button', { type: 'button', class: 'weeksoff__chip' + (isOff(x) ? ' is-off' : ''), 'aria-pressed': String(isOff(x)), title: isOff(x) ? 'Not holding: tap to undo' : 'Holding: tap to mark it off', onclick: function () { toggle(x); } }, h('small', null, U.fmtDate(x, 'dm').split(' ')[1]), h('b', null, U.fmtDate(x, 'dm').split(' ')[0])); })));
+          var upcoming = list.filter(function (o) { return o.date >= t0; });
+          if (upcoming.length) box.appendChild(h('div', { class: 'weeksoff__list' }, upcoming.map(function (o) {
+            var r = h('input', { type: 'text', placeholder: 'Reason (optional), e.g. exams', value: o.reason || '', oninput: function (e) { o.reason = e.target.value; markDirty(); } });
+            return h('div', { class: 'weeksoff__row' }, h('b', null, 'Not holding ' + U.fmtDate(o.date, 'long')), r, h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Holding after all', onclick: function () { toggle(o.date); } }, '✕'));
+          })));
+        };
+        draw();
+        document.addEventListener('change', function onDay() { if (!box.isConnected) { document.removeEventListener('change', onDay); return; } if (obj.day !== lastDay) draw(); });
+        return h('div', { class: 'field' }, lab, box, help);
+      }
       case 'maplink': {
         inp = h('input', { type: 'url', placeholder: 'https://maps.app.goo.gl/… or https://www.google.com/maps/@7.51,4.52…', onchange: function (e) {
           var val = e.target.value.trim(); set(val);
@@ -975,6 +998,87 @@
       list.length > 8 ? h('p', { class: 'muted small' }, 'and ' + (list.length - 8) + ' more') : null);
   }
 
+  /* ---------- Sunday services from a spreadsheet (CSV) ---------- */
+  var SVC_COLS = [['date', /^(date|day|sunday)$/], ['time', /^(time|start|starts|start time)$/], ['endTime', /^(end|ends|end time|finish|close)$/], ['title', /^(service|title|programme|program|meeting)$/],
+    ['topic', /^(topic|sermon|sermon title|theme|message)$/], ['preacher', /^(preacher|minister|speaker|ministering)$/], ['bibleText', /^(bible|bible text|text|scripture|passage)$/],
+    ['venue', /^(venue|place|location|hall)$/], ['address', /^(address|landmark)$/], ['notes', /^(note|notes|remark|remarks|comment)$/]];
+  function csvRows(text) {
+    var rows = [], row = [], cell = '', q = false; text = String(text).replace(/^﻿/, '');
+    var sep = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true; else if (ch === sep) { row.push(cell); cell = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (x) { return String(x).trim(); }); });
+  }
+  function csvDate(v) {
+    v = String(v || '').trim(); var m, mon = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+    var out = function (y, mo, d) { y = +y; if (y < 100) y += 2000; if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate())) return ''; return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+    if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return out(m[1], +m[2], +m[3]);
+    if ((m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) return out(m[3], +m[2], +m[1]); // day first, as in Nigeria
+    if ((m = v.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3})[a-z]*,?\s+(\d{2,4})$/))) return out(m[3], mon.indexOf(m[2].toLowerCase()) + 1, +m[1]);
+    if ((m = v.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{2,4})$/))) return out(m[3], mon.indexOf(m[1].toLowerCase()) + 1, +m[2]);
+    if ((m = v.match(/^(?:[A-Za-z]+,?\s+)(.+)$/))) return csvDate(m[1]); // "Sunday, 7 Dec 2026"
+    if (/^\d{5}$/.test(v)) { var x = new Date(Date.UTC(1899, 11, 30) + (+v) * 864e5); return x.toISOString().slice(0, 10); } // Excel serial
+    return '';
+  }
+  function csvTime(v) {
+    v = String(v || '').trim().toLowerCase().replace(/\s+/g, ''); if (!v) return ''; var m = v.match(/^(\d{1,2})(?:[:.](\d{2}))?(am|pm)?$/); if (!m) return null;
+    var hh = +m[1], mm = m[2] || '00'; if (m[3] === 'pm' && hh < 12) hh += 12; if (m[3] === 'am' && hh === 12) hh = 0; if (hh > 23 || +mm > 59) return null;
+    return String(hh).padStart(2, '0') + ':' + mm;
+  }
+  function parseServicesCsv(text) {
+    var rows = csvRows(text); if (rows.length < 2) return { error: 'The file has no rows under the headings.' };
+    var headers = rows[0].map(function (x) { return String(x).trim().toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' '); });
+    var map = headers.map(function (hd) { var c = SVC_COLS.filter(function (x) { return x[1].test(hd); })[0]; return c ? c[0] : null; });
+    if (map.indexOf('date') < 0) return { error: 'There is no "Date" column. Use the template: Date, Start, End, Service, Topic, Preacher, Bible text, Venue, Address, Note.' };
+    var items = rows.slice(1).map(function (r, i) {
+      var s = { _row: i + 2 }, probs = [];
+      map.forEach(function (k, j) { if (k) s[k] = String(r[j] == null ? '' : r[j]).trim(); });
+      var d = csvDate(s.date); if (!d) probs.push('date "' + (s.date || '') + '" not understood'); s.date = d;
+      ['time', 'endTime'].forEach(function (k) { if (s[k] != null && s[k] !== '') { var t = csvTime(s[k]); if (t === null) { probs.push((k === 'time' ? 'start' : 'end') + ' time "' + s[k] + '" not understood'); s[k] = ''; } else s[k] = t; } });
+      s.title = s.title || 'Sunday Worship Service'; s._probs = probs;
+      return s;
+    });
+    return { items: items, unknown: headers.filter(function (hd, i) { return hd && !map[i]; }) };
+  }
+  function servicesTemplate(c) {
+    var t = 'Date,Start,End,Service,Topic,Preacher,Bible text,Venue,Address,Note\n';
+    var sun = (c.meetings || []).filter(function (m) { return m.day === 'Sunday'; })[0] || {}; var st = sun.time || '09:00', en = sun.endTime || (('0' + (+st.slice(0, 2) + 2)).slice(-2) + st.slice(2));
+    var d = U.lagosToday(); for (var i = 0; i < 4; i++) { d = nextSundayAfter(d); t += d + ',' + st + ',' + en + ',Sunday Worship Service,,,,' + (i === 3 ? 'Main Auditorium,,Joint service' : ',,') + '\n'; }
+    var a = h('a', { href: URL.createObjectURL(new Blob([t], { type: 'text/csv' })), download: 'Sunday services - ' + c.shortName + '.csv' }); document.body.appendChild(a); a.click(); a.remove();
+  }
+  function importServicesPanel(c, slug) {
+    var imp = state.svcImport; if (!imp || imp.slug !== slug) return null;
+    var good = imp.items.filter(function (s) { return !s._probs.length; }), bad = imp.items.filter(function (s) { return s._probs.length; });
+    var same = function (s) { return (c.services || []).filter(function (x) { return x.date === s.date && String(x.title || '').toLowerCase() === String(s.title || '').toLowerCase(); })[0]; };
+    var replaced = good.filter(same).length;
+    return h('section', { class: 'panel svc-import' },
+      h('h2', { class: 'h3' }, 'Check before adding: ' + imp.name),
+      h('p', { class: 'muted small' }, good.length + ' service' + (good.length === 1 ? '' : 's') + ' ready' + (replaced ? ', ' + replaced + ' of them replace a service already on the same date' : '') + '.' + (bad.length ? ' ' + bad.length + ' row' + (bad.length === 1 ? '' : 's') + ' will be skipped.' : '') + (imp.unknown.length ? ' Ignored columns: ' + imp.unknown.join(', ') + '.' : '')),
+      h('div', { class: 'svc-import__table' }, h('table', null, h('thead', null, h('tr', null, ['Row', 'Date', 'Time', 'Service', 'Topic', 'Preacher', 'Venue', ''].map(function (x) { return h('th', null, x); }))),
+        h('tbody', null, imp.items.map(function (s) { return h('tr', { class: s._probs.length ? 'is-bad' : '' }, h('td', null, String(s._row)), h('td', null, s.date ? U.fmtDate(s.date, 'short') : '—'), h('td', null, s.time ? U.fmtTimes(s.time, s.endTime) : ''), h('td', null, s.title), h('td', null, s.topic || ''), h('td', null, s.preacher || ''), h('td', null, s.venue || ''), h('td', null, s._probs.length ? s._probs.join('; ') : (same(s) ? 'Replaces' : 'New'))); })))),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn-p', disabled: !good.length, onclick: function () {
+          c.services = c.services || [];
+          good.forEach(function (s) { var o = {}; ['date', 'time', 'endTime', 'title', 'topic', 'preacher', 'bibleText', 'venue', 'address', 'notes'].forEach(function (k) { if (s[k]) o[k] = s[k]; }); var old = same(s); if (old) { Object.keys(old).forEach(function (k) { delete old[k]; }); Object.assign(old, o); } else c.services.push(o); });
+          state.svcImport = null; markDirty(); toast('Added ' + good.length + ' service' + (good.length === 1 ? '' : 's') + '. Publish when ready.'); render();
+        } }, 'Add ' + good.length + ' service' + (good.length === 1 ? '' : 's')),
+        h('button', { class: 'btn-g', onclick: function () { state.svcImport = null; render(); } }, 'Cancel')));
+  }
+  function pickServicesCsv(slug) {
+    var inp = h('input', { type: 'file', accept: '.csv,text/csv', style: { display: 'none' }, onchange: function () {
+      var file = inp.files[0]; if (!file) return;
+      var r = new FileReader(); r.onload = function () {
+        var res = parseServicesCsv(r.result); inp.remove();
+        if (res.error) { toast(res.error, 'err'); return; }
+        state.svcImport = { slug: slug, name: file.name, items: res.items, unknown: res.unknown }; render();
+      }; r.readAsText(file);
+    } });
+    document.body.appendChild(inp); inp.click();
+  }
   function servicesView() {
     var list = chapters(); var slug = state.sub || (list[0] && list[0]._slug);
     var c = state.data.chapters[slug]; if (!c) return head('Sunday services', 'Add a chapter first.');
@@ -991,6 +1095,9 @@
     var add = function (n) { var d = last && last >= t ? last : U.lagosToday(); for (var i = 0; i < n; i++) { d = nextSundayAfter(d); c.services.push({ date: d, time: (c.meetings && c.meetings[0] && c.meetings[0].time) || '', title: 'Sunday Worship Service', topic: '', preacher: '', bibleText: '', notes: '' }); } markDirty(); render(); };
     return [head('Sunday services', 'Past services move to the archive by themselves after each Sunday.', [h('button', { class: 'btn-g', onclick: function () { preview(chapterPath(slug)); } }, 'Preview ' + c.shortName + (c.campus ? ' ' + c.campus : '') + ' page')]),
       tabs(list.map(function (x) { return [x._slug, x.shortName + (x.campus ? ' ' + x.campus : '')]; }), slug, function (s) { go('services', s); }),
+      h('section', { class: 'panel row row--between svc-csv' }, h('div', null, h('b', null, 'Many services at once? '), h('span', { class: 'muted' }, 'Fill a spreadsheet (Excel or Google Sheets), save it as CSV and import it. Dates like 7/12/2026 are read as 7 December.')),
+        h('div', { class: 'row' }, h('button', { class: 'btn-g', onclick: function () { servicesTemplate(Object.assign({ _slug: slug }, c)); } }, 'Download the template'), h('button', { class: 'btn-p', onclick: function () { pickServicesCsv(slug); } }, 'Import from spreadsheet (CSV)'))),
+      importServicesPanel(c, slug),
       h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Holiday break'), form(S.brk, c.break)),
       h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, 'Upcoming (' + upcoming.length + ')'), h('div', { class: 'row' }, h('button', { class: 'btn-s', onclick: function () { add(1); } }, '+ Add next Sunday'), h('button', { class: 'btn-s btn-s--ghost', onclick: function () { var n = +prompt('How many Sundays to add?', '8'); if (n > 0 && n < 40) add(n); } }, '+ Add several Sundays'))),
         upcoming.length ? upcoming.map(svcCard) : h('p', { class: 'muted' }, c.type === 'cell' ? 'Cell fellowships can leave this empty: the weekly meetings show instead.' : 'No upcoming services. Add the next Sunday.')),

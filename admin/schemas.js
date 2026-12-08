@@ -115,7 +115,7 @@
         { k: 'approximate', t: 'bool', l: 'Pin is only approximate (shows a note to visitors)' },
         { k: 'directions', t: 'textarea', l: 'Directions for first-timers (optional)' },
         { k: 'photo', t: 'image', l: 'Photo of the venue entrance', shot: 'chapter-venue', ratio: 1.33 }] },
-      { k: 'meetings', t: 'list', l: 'Weekly meetings', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Meeting' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Time', half: true }, { k: 'link', t: 'url', l: 'Online link (optional)', h: 'Only if people can join this meeting online.' }] },
+      { k: 'meetings', t: 'list', l: 'Weekly meetings', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Meeting' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Starts', half: true }, { k: 'endTime', t: 'time', l: 'Ends (optional)', half: true }, { k: 'venue', t: 'text', l: 'Venue, if not the usual one (optional)', half: true, ph: 'e.g. Hall 3 common room' }, { k: 'off', t: 'weeksoff', l: 'Weeks it is not holding', h: 'Tap a date to mark it off. Visitors see "Not holding" on the page, and it is left out of people\'s calendars.' }, { k: 'link', t: 'url', l: 'Online link (optional)', h: 'Only if people can join this meeting online.' }] },
       { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'evangelism', t: 'text', l: 'Evangelism WhatsApp (Scan & Discover)', half: true, h: 'Students who scan a poster here message this number. Empty = the WhatsApp number above.' }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }] },
       { k: 'advisers', t: 'list', l: 'Patrons & staff advisers', add: '+ Add a patron or staff adviser', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session: update them only when they change.', fields: [
         { k: 'name', t: 'text', l: 'Name with title', ph: 'e.g. Dr. Funmi Adeyemi or Pastor John Ojo', half: true },
@@ -125,10 +125,11 @@
       { k: 'faqs', t: 'list', l: 'Extra questions & answers (optional)', item: 'q', fields: [{ k: 'q', t: 'text', l: 'Question' }, { k: 'a', t: 'textarea', l: 'Answer' }] }
     ],
     service: [
-      { k: 'date', t: 'date', l: 'Date', half: true, req: true }, { k: 'time', t: 'time', l: 'Time (optional)', half: true },
+      { k: 'date', t: 'date', l: 'Date', half: true, req: true }, { k: 'time', t: 'time', l: 'Starts (optional)', half: true }, { k: 'endTime', t: 'time', l: 'Ends (optional)', half: true },
       { k: 'title', t: 'text', l: 'Service', ph: 'Sunday Worship Service' },
       { k: 'topic', t: 'text', l: 'Topic / sermon title' },
       { k: 'preacher', t: 'text', l: 'Minister / preacher', half: true }, { k: 'bibleText', t: 'text', l: 'Bible text', half: true },
+      { k: 'venue', t: 'text', l: 'Venue, if not the usual one (optional)', half: true, ph: 'e.g. Main Auditorium' }, { k: 'address', t: 'text', l: 'Address / landmark (optional)', half: true },
       { k: 'notes', t: 'text', l: 'Note (optional)', ph: 'e.g. Freshers welcome service, Holy Communion' }
     ],
     brk: [
@@ -153,7 +154,7 @@
       { k: 'title', t: 'text', l: 'Event name', req: true },
       { k: 'chapter', t: 'chapter', l: 'Organised by', national: true },
       { k: 'date', t: 'date', l: 'Start date', half: true, h: 'Leave empty if not yet announced.' }, { k: 'endDate', t: 'date', l: 'End date (optional)', half: true },
-      { k: 'time', t: 'time', l: 'Start time', half: true }, { k: 'fee', t: 'text', l: 'Fee', ph: 'Free', half: true },
+      { k: 'time', t: 'time', l: 'Start time', half: true }, { k: 'endTime', t: 'time', l: 'End time (optional)', half: true }, { k: 'fee', t: 'text', l: 'Fee', ph: 'Free', half: true },
       { k: 'venue', t: 'text', l: 'Venue', h: 'Write "Online" if there is no physical venue.' }, { k: 'address', t: 'text', l: 'Address' },
       { k: 'onlineLink', t: 'url', l: 'Online link (optional)', h: 'Zoom, Google Meet, YouTube or WhatsApp link. It goes into people\'s calendars too.' },
       { k: 'summary', t: 'textarea', l: 'Short summary' },

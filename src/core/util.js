@@ -44,6 +44,11 @@
     let h = +m[1]; const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12;
     return h + (m[2] === '00' ? '' : ':' + m[2]) + ap;
   }
+  /* "4pm–6:30pm" from a start and an optional end time */
+  function fmtTimes(a, b) { return a ? fmtTime(a) + (b && /^\d{1,2}:\d{2}/.test(b) ? '–' + fmtTime(b) : '') : ''; }
+  /* Upcoming dates a weekly meeting is not holding: [{date, reason}] from today on, soonest first */
+  function offDates(x, today, days) { const lim = days ? addDays(today, days) : '9999'; return (x.off || []).filter((o) => o && o.date && o.date >= today && o.date <= lim && (!x.day || weekday(o.date) === x.day)).sort((p, q) => p.date.localeCompare(q.date)); }
+  function addDays(d, n) { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
   const weekday = (s) => { const d = parseDate(s); return d ? DAYS[d.getUTCDay()] : ''; };
   const dateParts = (s) => { const d = parseDate(s); return d ? { d: d.getUTCDate(), m: MONTHS[d.getUTCMonth()].slice(0, 3), y: d.getUTCFullYear(), wd: DAYS[d.getUTCDay()].slice(0, 3) } : null; };
   /** ISO datetime with Lagos offset, for structured data */
@@ -146,5 +151,5 @@
     return null;
   }
 
-  G.util = { esc, slugify, stripHtml, truncate, lagosToday, parseDate, fmtDate, fmtTime, weekday, dateParts, isoLagos, sessionSlug, sessionKey, parseFrontMatter, stringifyFrontMatter, markdown, inline, youtubeId, uniqueBy, initials, telHref, waHref, coordsFromMapLink, MONTHS, DAYS };
+  G.util = { esc, slugify, stripHtml, truncate, lagosToday, parseDate, fmtDate, fmtTime, fmtTimes, offDates, addDays, weekday, dateParts, isoLagos, sessionSlug, sessionKey, parseFrontMatter, stringifyFrontMatter, markdown, inline, youtubeId, uniqueBy, initials, telHref, waHref, coordsFromMapLink, MONTHS, DAYS };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});
