@@ -4,6 +4,7 @@ Posters with a question and a QR code. The QR code opens a phone page: the quest
 
 - General pages: `gbmsf.org/ask/<question>/` (no name or logo until the student goes deeper)
 - Gospel pages: `gbmsf.org/go/<campus>/<page>/` (GBMSF brand colours, the chapter logo and the university logo)
+- National gospel pages: `gbmsf.org/go/all/<page>/` for any university (full GBMSF logo, "find a fellowship near you"). The Posters tab uses these when no campus is picked; a place tag that starts with a campus (e.g. `lautech-gate`) still suggests that fellowship.
 - Not in the website menu. Not on Google.
 
 Everything is in the console: **Outreach → Scan & Discover**.

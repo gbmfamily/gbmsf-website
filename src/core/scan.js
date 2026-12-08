@@ -48,6 +48,7 @@
     });
     m.chapters.forEach((ch) => { if (!campuses.some((c) => c.slug === ch.slug)) campuses.push({ slug: ch.slug, short: ch.shortName + (ch.campus ? ' ' + ch.campus : ''), name: ch.name, state: ch.state, chapter: ch.slug, chapterObj: ch, auto: true }); });
     campuses.sort((a, b) => a.slug.localeCompare(b.slug));
+    if (!campuses.some((c) => c.slug === 'all')) campuses.push({ slug: 'all', short: '', name: '', national: true, auto: true });
     return { cfg, questions, campuses, general: questions.filter((q) => q.kind !== 'gospel'), gospel: questions.filter((q) => q.kind === 'gospel') };
   }
   function versesOf(q) { const v = (q.verses || []).filter((x) => x && x.text); return v.length ? v : (q.verseText ? [{ ref: q.verseRef || '', text: q.verseText }] : []); }
@@ -152,10 +153,10 @@
     const sec = (id, inner, extra) => '<section class="sc' + (extra || '') + '" id="' + id + '" data-step="' + id + '" aria-labelledby="' + id + '-h">' + inner + '</section><hr class="nojs-sep">';
     const invite = !gospel ? '' : ch
       ? '<p class="invite">' + flameSvg() + '<span>You are welcome at <b>' + esc(ch.title) + '</b>.' + (meetLine(ch) ? ' ' + esc(meetLine(ch)) + '.' : '') + ' <a href="' + ctx.url(ch.path) + '">Join us</a></span></p>'
-      : '<p class="invite">' + flameSvg() + '<span>No GBMSF fellowship at ' + esc(campus.short || campus.name) + ' yet. Join a Bible-believing fellowship on campus. We will help you find one.</span></p>';
+      : '<p class="invite">' + flameSvg() + '<span>' + (campus.national ? 'You are welcome at GBMSF. Find a fellowship near you, or a Bible-believing fellowship on your campus. We will help you.' : 'No GBMSF fellowship at ' + esc(campus.short || campus.name) + ' yet. Join a Bible-believing fellowship on campus. We will help you find one.') + '</span></p>';
     let body = '';
     // 1-2: question + reveal
-    body += sec('scan', (gospel ? '' : '') + (gospel ? '<p class="eb">' + flameSvg() + 'For students of ' + esc(campus.short || campus.name) + '</p>' : '') + '<h1 id="scan-h">' + titleHtml(q.line) + '</h1>' + (q.sub ? '<p class="sub">' + esc(q.sub) + '</p>' : '') +
+    body += sec('scan', (gospel ? '' : '') + (gospel ? '<p class="eb">' + flameSvg() + (campus.national ? 'For every student' : 'For students of ' + esc(campus.short || campus.name)) + '</p>' : '') + '<h1 id="scan-h">' + titleHtml(q.line) + '</h1>' + (q.sub ? '<p class="sub">' + esc(q.sub) + '</p>' : '') +
       '<div class="bar" data-before><button class="b" type="button" data-reveal>Reveal</button></div>' +
       '<div class="rv" data-after>' + (q.verses[0] ? verse(q.verses[0].ref, q.verses[0].text) : '') + paras(q.reveal, 'lead') + invite +
       '<div class="bar"><a class="b" href="#bridge" data-go="bridge">' + esc(q.bridgeLabel || 'Go deeper') + '</a>' + (others.length ? '<a class="b b2" href="' + esc(nextNoJs) + '" data-more>Another question</a>' : '') + '</div></div>', ' on');
@@ -184,7 +185,7 @@
       '<div class="bar" style="margin-top:0"><button class="b b2 hide" type="button" data-back>Back to the choices</button></div>' +
       '<div class="card" data-join><h3>Join a fellowship</h3><div data-join-body><p>Find a GBMSF fellowship near you.</p><a class="b" href="' + ctx.url('/chapters/') + '">See our chapters</a></div></div>');
 
-    const data = Object.assign(siteData(ctx, S), { key, gc: gcCode(s), more: others.map((x) => ctx.url('/ask/' + x + '/')), fixed: campus ? campus.slug : '', site: ctx.url('/'), name: s.shortName || 'GBMSF' });
+    const data = Object.assign(siteData(ctx, S), { key, gc: gcCode(s), more: others.map((x) => ctx.url('/ask/' + x + '/')), fixed: campus && !campus.national ? campus.slug : '', site: ctx.url('/'), name: s.shortName || 'GBMSF' });
     const foot = '<footer><span class="fw' + (gospel ? '' : ' hide') + '" data-fw>' + esc(cfg.footer || 'Scan & Discover') + ' · from <span data-fname>' + esc(fellowName) + '</span></span><a href="' + ctx.url('/') + '">' + esc(String(s.siteUrl || 'gbmsf.org').replace(/^https?:\/\//, '')) + '</a></footer>';
     const html = '<!doctype html><html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
       '<title>' + esc(q.line) + '</title><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="' + t.bg + '"><meta name="referrer" content="no-referrer">' +

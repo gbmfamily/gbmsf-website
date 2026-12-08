@@ -248,6 +248,7 @@ details.panel[open] > summary::before { content: '▾'; }
 .sd-checks { display: grid; gap: .35rem; }
 .sd-quick { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .2rem 0 .6rem; }
 .sd-quick .muted { margin-left: .3rem; }
+.sd-note { background: #FFF4CC; border: 2px solid #FFD35D; color: #1B1464; border-radius: 14px; padding: .75rem 1rem; margin: .5rem 0 .75rem; font-size: .95rem; }
 .sd-check { display: flex; gap: .6rem; align-items: flex-start; font-weight: 500; }
 .sd-check input { margin-top: .25rem; }
 .sd-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin: 1rem 0; }

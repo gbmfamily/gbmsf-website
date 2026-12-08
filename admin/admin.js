@@ -1138,21 +1138,21 @@
     if (!gen.length) return [h('div', { class: 'panel muted' }, 'Add a question first (and untick Draft).')];
     if (!Object.keys(ps.qs).length) gen.forEach(function (k) { if (sd.questions[k].kind !== 'gospel') ps.qs[k] = true; });
     var grid = h('div', { class: 'sd-grid' }), info = h('p', { class: 'muted small' });
+    var notice = h('p', { class: 'sd-note', style: { display: 'none' } }, h('b', null, 'No campus picked: '), 'gospel posters use the national GBMSF version (full logo, "find a fellowship near you"). Pick a campus above to brand them for a chapter.');
     function list() {
       var camp = ps.campus, theme = camp && sd.campuses[camp];
       var places = ps.places.split(/\n|,/).map(function (x) { return x.trim(); }).filter(Boolean); if (!places.length) places = [''];
       var out = [];
       Object.keys(ps.qs).filter(function (k) { return ps.qs[k] && sd.questions[k]; }).forEach(function (k) {
         var q = sd.questions[k], gospel = q.kind === 'gospel';
-        if (gospel && !camp) return;
         places.forEach(function (pl) {
           var tag = [camp, U.slugify(pl)].filter(Boolean).join('-').slice(0, 40).replace(/-+$/, '');
-          var path = gospel ? '/go/' + camp + '/' + k + '/' : '/ask/' + k + '/';
+          var path = gospel ? '/go/' + (camp || 'all') + '/' + k + '/' : '/ask/' + k + '/';
           var ch = (theme && theme.chapter && state.data.chapters[theme.chapter]) || (!theme && camp && state.data.chapters[camp]);
           out.push({ id: k, place: pl, tag: tag, line: q.line, cta: 'Scan here', theme: scanTheme(q, theme && /^#[0-9a-f]{6}$/i.test(theme.colour || '') ? theme : null), url: siteHost() + path + (tag ? '?s=' + tag : ''), shortUrl: siteHost().replace(/^https?:\/\//, '') + path.replace(/\/$/, ''), size: ps.size,
             sub: q.sub || '', ref: ((q.verses || [])[0] || {}).ref || q.ref || '', colour: q.colour || '', variant: gen.indexOf(k),
-            invite: gospel && ch ? 'You are welcome at GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') + '.' : '',
-            branded: gospel ? { logo: theme && theme.logo ? mediaUrl(theme.logo) : '', label: ch ? (ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter')).toUpperCase() : '', eyebrow: 'For students of ' + (theme ? theme.short || theme.name : ch.shortName + (ch.campus ? ' ' + ch.campus : '')) } : null });
+            invite: gospel ? (ch ? 'You are welcome at GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') + '.' : !camp ? 'You are welcome at GBMSF. Find a fellowship near you.' : '') : '',
+            branded: gospel ? { logo: theme && theme.logo ? mediaUrl(theme.logo) : '', label: ch ? (ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter')).toUpperCase() : '', eyebrow: !camp ? 'For every student' : 'For students of ' + (theme ? theme.short || theme.name : ch.shortName + (ch.campus ? ' ' + ch.campus : '')) } : null });
         });
       });
       return out;
@@ -1171,7 +1171,9 @@
     function batchName() { return 'Scan posters' + (ps.campus ? ' - ' + ps.campus.toUpperCase() : '') + ' - ' + ps.size; }
     function draw() {
       var items = list(); grid.innerHTML = '';
-      info.textContent = items.length + ' poster' + (items.length === 1 ? '' : 's') + ' · ' + ps.size + (ps.campus && !sd.campuses[ps.campus] ? '' : '') + (Object.keys(ps.qs).some(function (k) { return ps.qs[k] && sd.questions[k] && sd.questions[k].kind === 'gospel'; }) && !ps.campus ? ' · Gospel pages need a campus, so they are left out.' : '');
+      info.textContent = items.length + ' poster' + (items.length === 1 ? '' : 's') + ' · ' + ps.size + (ps.campus && !sd.campuses[ps.campus] ? '' : '');
+      var anyGospel = Object.keys(ps.qs).some(function (k) { return ps.qs[k] && sd.questions[k] && sd.questions[k].kind === 'gospel'; });
+      notice.style.display = anyGospel && !ps.campus ? '' : 'none';
       P.loadFont().then(function () {
         items.slice(0, 24).forEach(function (x) { var it = Object.assign({}, x, { branded: x.branded ? Object.assign({}, x.branded) : null }); grid.appendChild(h('figure', { class: 'sd-poster' }, h('div', { class: 'sd-poster__art', html: P.svg(it) }), h('figcaption', null, h('b', null, x.tag || '(no tag)'), h('small', null, x.url)))); });
         if (items.length > 24) grid.appendChild(h('p', { class: 'muted' }, '+ ' + (items.length - 24) + ' more in the download'));
@@ -1198,7 +1200,7 @@
         h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Campus'), campSel, h('span', { class: 'field__help' }, 'Picks the fellowship we suggest. Gospel posters always use the GBMSF brand look.')),
         h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Paper size'), sizeSel),
         h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Places (one per line)'), places, h('span', { class: 'field__help' }, 'Each place gets its own poster tag, so the statistics show which spot gets scanned. Leave empty for one poster per question.'))),
-      info,
+      notice, info,
       h('div', { class: 'row' },
         h('button', { class: 'btn-p', onclick: function () { withArt(function (items) { if (!P.print(items, ps.size)) toast('Allow pop-ups for this page to print.', 'err'); }); } }, 'Print / save as PDF'),
         h('button', { class: 'btn-g', onclick: function () { withArt(function (items) { toast('Making ' + items.length + ' PNG file' + (items.length > 1 ? 's' : '') + ' at 300 dpi…'); var files = {}; return items.reduce(function (pr, x) { return pr.then(function () { return P.png(x.svg, ps.size, 300).then(function (b) { files[nameOf(x) + '.png'] = b; }); }); }, Promise.resolve()).then(function () { files['poster-list.csv'] = csv(items); save(window.GBMSF_LETTERHEAD.zip(files), batchName() + ' (PNG).zip'); }); }); } }, 'PNG files (.zip)'),
