@@ -1,6 +1,6 @@
 {
   "kind": "general",
-  "line": "Full. Still hungry?",
+  "line": "Chop. Belle full. Still empty.",
   "need": "",
   "colour": "orange",
   "verses": [
@@ -13,7 +13,7 @@
       "text": "Blessed are those who hunger and thirst after righteousness, for they shall be filled."
     }
   ],
-  "reveal": "Food fills the body. It can't fill the soul. Jesus said he is the bread of life: he satisfies the deepest hunger.",
+  "reveal": "Food can fill your belle. It can't fill your soul. Jesus said he is the bread of life: he satisfies the deepest hunger.",
   "bridgeLabel": "Why am I still hungry?",
   "bridgeText": "We were made for God. Nothing else fits that space: not grades, not relationships, not money.",
   "order": 5

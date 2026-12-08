@@ -1,5 +1,5 @@
 {
-  "version": "1.23.0",
+  "version": "1.23.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -240,6 +240,12 @@
       "title": "Scan & Discover: team content",
       "installedAt": "2026-12-08T02:07:00.309Z",
       "files": 34
+    },
+    {
+      "version": "1.23.1",
+      "title": "Scan & Discover: catchier riddles",
+      "installedAt": "2026-12-08T02:25:14.621Z",
+      "files": 9
     }
   ]
 }
