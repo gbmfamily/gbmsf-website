@@ -37,7 +37,7 @@
       if (res.status === 429) return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return api(host, key, path, params); });
       if (!res.ok) throw new Error('GoatCounter answered ' + res.status + '. Try again in a minute.');
       return res.json();
-    }, function (e) { if (e && e.message && /GoatCounter/.test(e.message)) throw e; throw new Error('Could not reach GoatCounter. Check the internet connection and try again.'); });
+    }, function (e) { if (e && e.message && /GoatCounter/.test(e.message)) throw e; throw new Error('Could not reach GoatCounter. If you use an ad blocker or Brave Shields, pause it for this page and press Refresh. Otherwise check the internet connection.'); });
   }
   /* every path in the period, 100 at a time */
   function allHits(call, R) {

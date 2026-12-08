@@ -1,5 +1,5 @@
 {
-  "version": "1.24.0",
+  "version": "1.25.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -276,6 +276,12 @@
       "title": "Analytics in the console, with printable reports",
       "installedAt": "2026-12-08T08:33:27.472Z",
       "files": 4
+    },
+    {
+      "version": "1.25.0",
+      "title": "Resources: featured, collections and search",
+      "installedAt": "2026-12-08T12:46:30.209Z",
+      "files": 9
     }
   ]
 }

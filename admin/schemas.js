@@ -193,6 +193,10 @@
       { k: 'title', t: 'text', l: 'Title', ph: 'Workers\' Training Manual', req: true },
       { k: 'category', t: 'text', l: 'Category', ph: 'Workers\' training', half: true, list: 'res-cats', h: 'Resources with the same category are shown together, e.g. Workers\' training, Discipleship, Bible study outlines.' },
       { k: 'chapter', t: 'chapter', l: 'From', national: true, half: true },
+      { k: 'collection', t: 'text', l: 'Collection (optional)', half: true, ph: 'Foundations of faith', h: 'A themed set inside a category. Same name = grouped together, with its own page.' },
+      { k: 'tags', t: 'tags', l: 'Topics', half: true, ph: 'Prayer, Holy Spirit', h: 'Comma between topics. Helps people find it with search.' },
+      { k: 'featured', t: 'bool', l: 'Featured (top of Resources and on the home page)', half: true },
+      { k: 'featuredOrder', t: 'number', l: 'Featured order (optional)', half: true, h: 'Lower numbers first.' },
       { k: 'summary', t: 'textarea', l: 'Short description (1–2 sentences, used on the card, the PDF cover and by Google)' },
       { k: 'edition', t: 'text', l: 'Edition (optional)', ph: '1st edition, 2026', half: true },
       { k: 'updated', t: 'date', l: 'Last updated', half: true, h: 'Set automatically when you publish a change to the text.' },
@@ -201,6 +205,10 @@
       { k: 'order', t: 'number', l: 'Order in its category (optional)', half: true, h: 'Lower numbers come first.' },
       { k: 'draft', t: 'bool', l: 'Draft (don\'t show on the website yet)' },
       { k: 'pastEditions', t: 'list', l: 'Earlier editions', item: 'edition', h: 'Filled in for you by "Start a new edition". Each stays downloadable.', fields: [{ k: 'edition', t: 'text', l: 'Edition', half: true }, { k: 'date', t: 'date', l: 'Date', half: true }, { k: 'file', t: 'file', l: 'File' }] }
+    ],
+    resourceGroups: [
+      { k: 'resourceCategories', t: 'list', l: 'Categories (in the order shown on the website)', add: '+ Add a category', item: 'name', h: 'Categories not listed here come after these.', fields: [{ k: 'name', t: 'text', l: 'Name', half: true, ph: 'Discipleship' }, { k: 'blurb', t: 'text', l: 'One line under the heading (optional)', half: true }] },
+      { k: 'resourceCollections', t: 'list', l: 'Collections (themed sets inside a category)', add: '+ Add a collection', item: 'name', h: 'Give a collection a short description here. Pick the collection on each resource.', fields: [{ k: 'name', t: 'text', l: 'Name', half: true, ph: 'Foundations of faith' }, { k: 'category', t: 'text', l: 'Category', half: true }, { k: 'blurb', t: 'text', l: 'Short description (optional)' }] }
     ],
     post: [
       { k: 'title', t: 'text', l: 'Title', req: true },

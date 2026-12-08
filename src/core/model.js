@@ -181,11 +181,27 @@
       r.downloadName = ('GBMSF ' + r.title + (r.edition ? ' ' + r.edition : '')).replace(/[^A-Za-z0-9 &'-]+/g, '').trim().replace(/\s+/g, '-') + '.' + (r.fileExt || 'pdf');
       r.sections = r.hasText ? String(r.body).split(/\r?\n/).map((l) => l.match(/^#\s+(.+)$/)).filter(Boolean).map((x) => ({ title: x[1].replace(/[*_`]/g, '').trim(), id: U.slugify(x[1]) })) : [];
       r.pastEditions = (r.pastEditions || []).filter((e) => e && e.file);
+      r.tags = (Array.isArray(r.tags) ? r.tags : String(r.tags || '').split(',')).map((x) => String(x).trim()).filter(Boolean);
+      r.collection = String(r.collection || '').trim();
+      r.featured = !!r.featured;
       return r;
-    }).sort((a, b) => { const ia = CAT_ORDER.indexOf(a.category), ib = CAT_ORDER.indexOf(b.category); return a.category === b.category ? String(a.order || 999).localeCompare(String(b.order || 999), undefined, { numeric: true }) || a.title.localeCompare(b.title) : (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.category.localeCompare(b.category); });
+    });
+    /* Categories (ordered by the list in Resources → Categories & collections) and collections: themed sets inside a category */
+    const catList = (settings.resourceCategories || []).filter((c) => c && c.name);
+    const CATS = catList.map((c) => c.name).concat(CAT_ORDER);
+    resources.sort((a, b) => { const ia = CATS.indexOf(a.category), ib = CATS.indexOf(b.category); return a.category === b.category ? String(a.order || 999).localeCompare(String(b.order || 999), undefined, { numeric: true }) || a.title.localeCompare(b.title) : (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.category.localeCompare(b.category); });
     const resourceCategories = U.uniqueBy(resources.map((r) => r.category), (x) => x);
+    const resourceCategoryInfo = {}; catList.forEach((c) => { resourceCategoryInfo[c.name] = { blurb: c.blurb || '' }; });
+    const colList = (settings.resourceCollections || []).filter((c) => c && c.name);
+    const resourceCollections = U.uniqueBy(colList.map((c) => c.name).concat(resources.map((r) => r.collection).filter(Boolean)), (x) => x).map((name, i) => {
+      const info = colList.find((c) => c.name === name) || {};
+      const items = resources.filter((r) => r.collection === name);
+      return { name, slug: U.slugify(name), blurb: info.blurb || '', category: info.category || (items[0] ? items[0].category : ''), order: i, items, path: '/resources/collections/' + U.slugify(name) + '/' };
+    }).filter((c) => c.items.length);
+    resources.forEach((r) => { r.collectionObj = resourceCollections.find((c) => c.name === r.collection) || null; });
+    const featuredResources = resources.filter((r) => r.featured).sort((a, b) => String(a.featuredOrder || 999).localeCompare(String(b.featuredOrder || 999), undefined, { numeric: true }));
 
-    return { settings, about, chapters, chapterBySlug, universities, unis, resources, resourceCategories, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { settings, about, chapters, chapterBySlug, universities, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
   G.model = { prepare, campusInfo, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };

@@ -489,15 +489,60 @@
       var cats = h('datalist', { id: 'res-cats' }, ['Workers\' training', 'Discipleship', 'Bible study outlines', 'Prayer', 'Evangelism & missions'].concat(Object.keys(rs).map(function (k) { return rs[k].category; })).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (c) { return h('option', { value: c }); }));
       var formEl = form(S.resource, r);
       var catInput = formEl.querySelector && formEl.querySelectorAll('input[type=text]')[1]; if (catInput) catInput.setAttribute('list', 'res-cats');
+      var colNames = Object.keys(rs).map(function (k) { return rs[k].collection; }).concat(((state.data.settings || {}).resourceCollections || []).map(function (c) { return c.name; })).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+      var cols = h('datalist', { id: 'res-cols' }, colNames.map(function (c) { return h('option', { value: c }); }));
+      Array.prototype.forEach.call(formEl.querySelectorAll('input[type=text]'), function (inp) { if (inp.placeholder === 'Foundations of faith') inp.setAttribute('list', 'res-cols'); });
       return [head(r.title || 'Resource', 'Web address: /resources/' + slug + '/' + (String(r.body || '').trim() ? ' · The PDF is made automatically each time you publish.' : ''), [h('button', { class: 'btn-g', onclick: function () { go('resources'); } }, '← All resources'), h('button', { class: 'btn-g', onclick: function () { importWord(r).then(function (ok) { if (ok) render(); }); } }, 'Import from Word'), h('button', { class: 'btn-g', onclick: function () { newEdition(slug); } }, 'Start a new edition'), h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]),
         r.draft ? h('div', { class: 'note' }, 'This is a draft, so it is not on the website yet. Untick "Draft" below when it is ready.') : null,
-        cats, h('section', { class: 'panel' }, formEl),
+        cats, cols, h('section', { class: 'panel' }, formEl),
         h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete "' + r.title + '" from the website?')) { delete rs[slug]; markDirty(); go('resources'); } } }, 'Delete resource')];
     }
-    var keys = Object.keys(rs).sort(function (a, b) { return String(rs[a].category || '').localeCompare(String(rs[b].category || '')) || String(rs[a].title).localeCompare(String(rs[b].title)); });
-    return [head('Resources', 'Manuals, discipleship guides and Bible study outlines. Write or import the text once: the website shows it as a page and makes a branded PDF to download.', [h('button', { class: 'btn-p', onclick: newResource }, '+ New resource')]),
-      keys.length ? h('div', { class: 'rows' }, keys.map(function (k) { var r = rs[k]; return h('button', { class: 'rowitem', onclick: function () { go('resources', k); } }, h('b', null, r.title), h('span', { class: 'muted' }, (r.category || 'No category') + (r.edition ? ' · ' + r.edition : '') + ' · ' + (r.chapter && r.chapter !== 'national' ? (state.data.chapters[r.chapter] || {}).shortName || r.chapter : 'National')), r.draft ? h('span', { class: 'pill' }, 'Draft') : null); }))
-        : h('div', { class: 'panel muted' }, 'No resources yet. Click "+ New resource" to add your first manual or study outline.')];
+    var all = Object.keys(rs), sub = state.sub || '';
+    var catsOf = function () { return all.map(function (k) { return rs[k].category; }).concat(((state.data.settings || {}).resourceCategories || []).map(function (c) { return c.name; })).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(); };
+    var colsOf = function () { return all.map(function (k) { return rs[k].collection; }).concat(((state.data.settings || {}).resourceCollections || []).map(function (c) { return c.name; })).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort(); };
+    var top = [head('Resources', 'Manuals, discipleship guides and Bible study outlines. Write or import the text once: the website shows it as a page and makes a branded PDF to download.', [h('button', { class: 'btn-p', onclick: newResource }, '+ New resource')]),
+      tabs([['', 'All resources'], ['groups', 'Categories & collections']], sub === 'groups' ? 'groups' : '', function (k) { go('resources', k); })];
+    if (sub === 'groups') {
+      var st = state.data.settings;
+      return top.concat([h('section', { class: 'panel' }, h('p', { class: 'muted small', style: { marginTop: 0 } }, 'Categories group resources on the website (e.g. Discipleship, Workers\' training). Collections are smaller themed sets inside a category (e.g. "Foundations of faith"): each gets its own page.'), form(S.resourceGroups, st))]);
+    }
+    var rf = state.resFilter = state.resFilter || { q: '', cat: '', only: '', sel: {} };
+    var listEl = h('div', { class: 'rows' }), bulk = h('div', { class: 'res-bulk' }), countEl = h('span', { class: 'muted small' });
+    function match(k) { var r = rs[k], q = rf.q.toLowerCase(); if (rf.cat && r.category !== rf.cat) return false; if (rf.only === 'featured' && !r.featured) return false; if (rf.only === 'draft' && !r.draft) return false; return !q || [r.title, r.summary, r.category, r.collection, (r.tags || []).join(' ')].join(' ').toLowerCase().indexOf(q) > -1; }
+    function selected() { return all.filter(function (k) { return rf.sel[k] && rs[k]; }); }
+    function bulkSet(fn, msg) { var ks = selected(); ks.forEach(function (k) { fn(rs[k]); }); markDirty(); toast(msg.replace('N', ks.length)); draw(); }
+    function draw() {
+      var keys = all.filter(match).sort(function (a, b) { return String(rs[a].category || '').localeCompare(String(rs[b].category || '')) || String(rs[a].collection || '').localeCompare(String(rs[b].collection || '')) || String(rs[a].title).localeCompare(String(rs[b].title)); });
+      listEl.innerHTML = '';
+      keys.forEach(function (k) {
+        var r = rs[k], cb = h('input', { type: 'checkbox', 'aria-label': 'Select ' + r.title, onchange: function (e) { rf.sel[k] = e.target.checked; drawBulk(); } }); cb.checked = !!rf.sel[k];
+        listEl.appendChild(h('div', { class: 'res-row' }, cb, h('button', { class: 'rowitem', onclick: function () { go('resources', k); } },
+          h('b', null, (r.featured ? '★ ' : '') + r.title),
+          h('span', { class: 'muted' }, [(r.category || 'No category') + (r.collection ? ' › ' + r.collection : ''), r.edition, (r.tags || []).length ? (r.tags || []).join(', ') : '', r.chapter && r.chapter !== 'national' && state.data.chapters[r.chapter] ? 'GBMSF ' + state.data.chapters[r.chapter].shortName : 'National'].filter(Boolean).join(' · ')),
+          r.draft ? h('span', { class: 'pill' }, 'Draft') : null)));
+      });
+      if (!keys.length) listEl.appendChild(h('div', { class: 'panel muted' }, all.length ? 'Nothing matches.' : 'No resources yet. Click "+ New resource" to add your first manual or study outline.'));
+      countEl.textContent = keys.length + ' of ' + all.length;
+      drawBulk();
+    }
+    function drawBulk() {
+      var n = selected().length; bulk.innerHTML = '';
+      if (!n) { bulk.style.display = 'none'; return; }
+      bulk.style.display = '';
+      bulk.appendChild(h('b', null, n + ' selected'));
+      [['★ Feature', function () { bulkSet(function (r) { r.featured = true; }, 'Featured N resources.'); }],
+        ['Unfeature', function () { bulkSet(function (r) { r.featured = false; }, 'N resources no longer featured.'); }],
+        ['Set category…', function () { var v = prompt('Category for the selected resources (e.g. Discipleship):\n\nExisting: ' + catsOf().join(', ')); if (v != null && v.trim()) bulkSet(function (r) { r.category = v.trim(); }, 'Moved N resources.'); }],
+        ['Set collection…', function () { var v = prompt('Collection for the selected resources (leave empty to take them out of a collection):\n\nExisting: ' + (colsOf().join(', ') || 'none yet')); if (v != null) bulkSet(function (r) { r.collection = v.trim(); if (!r.collection) delete r.collection; }, 'Updated N resources.'); }],
+        ['Add topic…', function () { var v = prompt('Topic to add (e.g. Prayer):'); if (v && v.trim()) bulkSet(function (r) { r.tags = (r.tags || []).filter(function (t) { return t.toLowerCase() !== v.trim().toLowerCase(); }).concat([v.trim()]); }, 'Added the topic to N resources.'); }],
+        ['Clear selection', function () { rf.sel = {}; draw(); }]].forEach(function (b) { bulk.appendChild(h('button', { class: 'btn-s', type: 'button', onclick: b[1] }, b[0])); });
+    }
+    var qIn = h('input', { type: 'search', placeholder: 'Search titles, topics, collections…', value: rf.q, oninput: function (e) { rf.q = e.target.value; draw(); } });
+    var catSel = h('select', { onchange: function (e) { rf.cat = e.target.value; draw(); } }, [h('option', { value: '' }, 'All categories')].concat(catsOf().map(function (c) { return h('option', { value: c }, c); }))); catSel.value = rf.cat;
+    var onlySel = h('select', { onchange: function (e) { rf.only = e.target.value; draw(); } }, h('option', { value: '' }, 'Everything'), h('option', { value: 'featured' }, 'Featured only'), h('option', { value: 'draft' }, 'Drafts only')); onlySel.value = rf.only;
+    var allBox = h('input', { type: 'checkbox', 'aria-label': 'Select all shown', onchange: function (e) { all.filter(match).forEach(function (k) { rf.sel[k] = e.target.checked; }); draw(); } });
+    draw();
+    return top.concat([h('div', { class: 'res-filter' }, allBox, qIn, catSel, onlySel, countEl), bulk, listEl]);
   }
   function markdownField(f, obj, set, lab, help) {
     if (f.tall && window.GBMSF_EDITOR && !LS.get('rawEditor', false)) return visualField(f, obj, set, lab, help);

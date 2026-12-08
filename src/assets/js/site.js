@@ -41,6 +41,43 @@
     pins.concat(rest).forEach(function (el, k) { el.hidden = k >= n; box.insertBefore(el, end); });
   });
 
+  /* Resources page: search, category filter, sort and "show more" for long lists. Works on a static page, no server. */
+  var rt = d.querySelector('[data-res-tools]');
+  if (rt) (function () {
+    var input = rt.querySelector('[data-res-q]'), sortSel = rt.querySelector('[data-res-sort]'), countEl = rt.querySelector('[data-res-count]');
+    var list = d.querySelector('[data-res-list]'), feat = d.querySelector('[data-res-featured]'), none = d.querySelector('[data-res-none]');
+    var chips = Array.prototype.slice.call(rt.querySelectorAll('[data-res-cat]')), cat = '';
+    var grids = Array.prototype.slice.call(list.querySelectorAll('.grid'));
+    grids.forEach(function (g) { Array.prototype.slice.call(g.children).forEach(function (c, i) { c.setAttribute('data-i', i); }); });
+    var norm = function (s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ''); };
+    function apply(push) {
+      var v = norm(input.value.trim()), words = v.split(/\s+/).filter(Boolean), filtering = !!(words.length || cat), shown = 0, seen = {};
+      grids.forEach(function (g) {
+        var cards = Array.prototype.slice.call(g.children), mode = sortSel ? sortSel.value : '';
+        cards.sort(function (a, b) { return mode === 'new' ? String(b.getAttribute('data-date')).localeCompare(a.getAttribute('data-date')) : mode === 'az' ? a.getAttribute('data-title').localeCompare(b.getAttribute('data-title')) : a.getAttribute('data-i') - b.getAttribute('data-i'); }).forEach(function (c) { g.appendChild(c); });
+        var lim = !filtering && g.hasAttribute('data-more') ? +g.getAttribute('data-more') : 1e9, n = 0;
+        cards.forEach(function (c) {
+          var s = norm(c.getAttribute('data-s')), ok = (!cat || c.getAttribute('data-cat') === cat) && words.every(function (w) { return s.indexOf(w) > -1; });
+          c.hidden = !ok || (ok && n >= lim && !g._open); if (ok) { n++; if (!seen[c.getAttribute('href')]) { seen[c.getAttribute('href')] = 1; shown++; } }
+        });
+        var btn = g._btn;
+        if (!filtering && n > lim && !g._open) { if (!btn) { btn = g._btn = d.createElement('div'); btn.className = 'res-more'; btn.innerHTML = '<button type="button" class="btn btn--ghost"></button>'; btn.firstChild.addEventListener('click', function () { g._open = true; apply(); }); g.parentNode.insertBefore(btn, g.nextSibling); } btn.hidden = false; btn.firstChild.textContent = 'Show all ' + n; }
+        else if (btn) btn.hidden = true;
+      });
+      Array.prototype.slice.call(list.querySelectorAll('[data-res-group]')).reverse().forEach(function (gr) { gr.hidden = !gr.querySelector('.res-card:not([hidden])'); });
+      if (feat) feat.hidden = filtering;
+      if (none) none.hidden = shown > 0;
+      if (countEl) countEl.textContent = filtering ? shown + (shown === 1 ? ' result' : ' results') : shown + ' resources';
+      if (push) { try { var u = new URL(location.href); if (input.value.trim()) u.searchParams.set('q', input.value.trim()); else u.searchParams.delete('q'); if (cat) u.searchParams.set('cat', cat); else u.searchParams.delete('cat'); history.replaceState(null, '', u); } catch (e) { /* old browser */ } }
+    }
+    function setCat(c) { cat = c; chips.forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-res-cat') === c)); }); }
+    chips.forEach(function (x) { x.addEventListener('click', function () { setCat(x.getAttribute('data-res-cat')); apply(true); }); });
+    var t; input.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { apply(true); }, 120); });
+    if (sortSel) sortSel.addEventListener('change', function () { apply(); });
+    try { var p = new URL(location.href).searchParams; if (p.get('q')) input.value = p.get('q'); if (p.get('cat')) setCat(p.get('cat')); } catch (e) { /* old browser */ }
+    apply();
+  })();
+
   /* Chapters page: search box */
   var q = d.querySelector('[data-search]');
   if (q) q.addEventListener('input', function () {

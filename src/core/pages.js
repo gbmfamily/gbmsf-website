@@ -136,6 +136,7 @@
 
       X.homeLeaders(ctx, m.nationalPresident, coord) +
 
+      (m.featuredResources.length ? '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Resources</div><h2>Grow in the Word</h2></div><a class="link-arrow" href="' + ctx.url('/resources/') + '">All resources</a></div><div class="grid grid-3 snap-m">' + m.featuredResources.slice(0, 3).map((r) => resourceCard(ctx, r)).join('') + '</div></div></section>' : '') +
       (m.posts.length ? '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'From the blog</div><h2>Stories, teachings &amp; news</h2></div><a class="link-arrow" href="' + ctx.url('/blog/') + '">All posts</a></div><div class="grid grid-3 snap-m">' + m.posts.slice(0, 3).map((p) => X.postCard(ctx, p)).join('') + '</div></div></section>' : '') +
 
       '<section class="section"><div class="container"><div class="cta-band"><div><h2>New on campus?</h2><p>Come as you are. There is a seat for you this week, and a family that will walk with you to graduation.</p></div><div class="btn-row"><a class="btn btn--white btn--lg" href="' + ctx.url('/chapters/') + '">Find your fellowship</a></div></div></div></section>';
@@ -547,19 +548,49 @@
   /* ---------- Resources: manuals, discipleship guides, Bible study outlines ---------- */
   function resourceCard(ctx, r) {
     const kind = r.hasText ? 'Read online · PDF' : (r.fileExt === 'pdf' ? 'PDF download' : r.fileExt === 'docx' || r.fileExt === 'doc' ? 'Word download' : 'Download');
-    return '<a class="res-card" href="' + ctx.url(r.path) + '"><div class="res-card__cover"><span class="res-card__cat">' + esc(r.category) + '</span>' + I.doc + '<b>' + esc(r.title) + '</b>' + (r.edition ? '<small>' + esc(r.edition) + '</small>' : '') + '</div>' +
+    const find = [r.title, r.summary, r.category, r.collection, r.tags.join(' '), r.edition, r.chapterObj ? r.chapterObj.title : 'national'].filter(Boolean).join(' ').toLowerCase();
+    return '<a class="res-card' + (r.featured ? ' res-card--star' : '') + '" href="' + ctx.url(r.path) + '" data-s="' + esc(find) + '" data-cat="' + esc(r.category) + '" data-date="' + esc(r.updated || '') + '" data-title="' + esc(r.title.toLowerCase()) + '"><div class="res-card__cover"><span class="res-card__cat">' + esc(r.collection || r.category) + '</span>' + I.doc + '<b>' + esc(r.title) + '</b>' + (r.edition ? '<small>' + esc(r.edition) + '</small>' : '') + '</div>' +
       '<div class="res-card__body">' + (r.summary ? '<p>' + esc(U.truncate(r.summary, 140)) + '</p>' : '') + '<span class="res-card__meta">' + esc(r.chapterObj ? r.chapterObj.title : 'GBMSF National') + ' · ' + kind + '</span></div></a>';
   }
   function resourcesIndex(ctx) {
-    const m = ctx.m, cats = m.resourceCategories;
+    const m = ctx.m, cats = m.resourceCategories, many = m.resources.length >= 4;
     const crumbs = [{ name: 'Resources', path: '/resources/' }];
+    const grid = (list, more) => '<div class="grid grid-3 snap-m"' + (more && list.length > 6 ? ' data-more="6"' : '') + '>' + list.map((r) => resourceCard(ctx, r)).join('') + '</div>';
+    const tools = many ? '<div class="res-tools" data-res-tools><label class="res-search">' + I.search + '<span class="sr-only">Search resources</span><input type="search" placeholder="Search manuals, topics, tags…" autocomplete="off" data-res-q></label>' +
+      (cats.length > 1 ? '<div class="chips res-chips" role="group" aria-label="Category"><button type="button" class="chip is-on" data-res-cat="">All</button>' + cats.map((c) => '<button type="button" class="chip" aria-pressed="false" data-res-cat="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' : '') +
+      '<div class="res-tools__row"><span class="res-count" data-res-count aria-live="polite">' + m.resources.length + ' resources</span><label class="res-sort">Sort <select data-res-sort><option value="">Recommended</option><option value="new">Newest</option><option value="az">A to Z</option></select></label></div></div>' : '';
+    const featured = m.featuredResources.length ? '<div class="res-featured" data-res-featured><h2>' + B.flame() + ' Featured</h2>' + grid(m.featuredResources.slice(0, 6)) + '</div>' : '';
+    const groups = cats.map((c) => {
+      const inCat = m.resources.filter((r) => r.category === c), cols = m.resourceCollections.filter((x) => x.items.some((r) => r.category === c));
+      const loose = inCat.filter((r) => !r.collectionObj || !cols.includes(r.collectionObj));
+      const info = m.resourceCategoryInfo[c] || {};
+      return '<div class="res-group" id="' + U.slugify(c) + '" data-res-group><h2>' + esc(c) + '</h2>' + (info.blurb ? '<p class="res-blurb">' + esc(info.blurb) + '</p>' : '') +
+        cols.map((x) => '<div class="res-col" data-res-group><div class="res-col__head"><div><span class="res-col__tag">Collection · ' + x.items.length + '</span><h3><a href="' + ctx.url(x.path) + '">' + esc(x.name) + '</a></h3>' + (x.blurb ? '<p>' + esc(x.blurb) + '</p>' : '') + '</div><a class="link-arrow" href="' + ctx.url(x.path) + '">Open</a></div>' + grid(x.items.filter((r) => r.category === c), true) + '</div>').join('') +
+        (loose.length ? grid(loose, true) : '') + '</div>';
+    }).join('');
     const body = X.pageHero(ctx, { crumbs, eyebrow: 'Resources', title: 'Grow in the <span class="hl">Word</span>', lead: 'Manuals, discipleship guides and Bible study outlines for every GBMSF member. Read them here or download a PDF.' }) +
       '<section class="section"><div class="container">' +
-      (cats.length > 1 ? '<div class="chips res-chips">' + cats.map((c) => '<a class="chip" href="#' + U.slugify(c) + '">' + esc(c) + '</a>').join('') + '</div>' : '') +
-      (m.resources.length ? cats.map((c) => '<div class="res-group" id="' + U.slugify(c) + '"><h2>' + esc(c) + '</h2><div class="grid grid-3 snap-m">' + m.resources.filter((r) => r.category === c).map((r) => resourceCard(ctx, r)).join('') + '</div></div>').join('') : '<div class="empty">Resources are coming soon.</div>') +
+      (m.resources.length ? tools + featured + '<div data-res-list>' + groups + '</div><div class="empty" data-res-none hidden>Nothing matches that search. Try another word.</div>' : '<div class="empty">Resources are coming soon.</div>') +
       '</div></section>';
     return { path: '/resources/', title: 'Resources: manuals, discipleship & Bible study outlines', description: 'Free GBMSF resources: workers\' training manual, discipleship guides and Bible study outlines from Grace Bible Mission Students\' Fellowship. Read online or download as PDF.', body, nav: 'resources', crumbs,
       jsonld: m.resources.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'GBMSF resources', itemListElement: m.resources.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: ctx.abs(r.path), name: r.title })) }] : [] };
+  }
+  function resourceMore(ctx, r) {
+    const m = ctx.m, col = r.collectionObj;
+    const others = (col ? col.items : m.resources.filter((x) => x.category === r.category)).filter((x) => x !== r).slice(0, 3);
+    const tags = r.tags.length ? '<div class="res-tags"><span>Topics</span>' + r.tags.map((t) => '<a class="chip" href="' + ctx.url('/resources/') + '?q=' + encodeURIComponent(t) + '">' + esc(t) + '</a>').join('') + '</div>' : '';
+    if (!others.length && !tags) return '';
+    return '<section class="section section--mist"><div class="container">' + tags +
+      (others.length ? '<div class="section-head"><div><div class="eyebrow">' + B.flame() + (col ? 'Collection' : esc(r.category)) + '</div><h2>' + (col ? esc(col.name) : 'More like this') + '</h2></div>' + (col ? '<a class="link-arrow" href="' + ctx.url(col.path) + '">Whole collection</a>' : '<a class="link-arrow" href="' + ctx.url('/resources/') + '#' + U.slugify(r.category) + '">All ' + esc(r.category.toLowerCase()) + '</a>') + '</div><div class="grid grid-3 snap-m">' + others.map((x) => resourceCard(ctx, x)).join('') + '</div>' : '') +
+      '</div></section>';
+  }
+  function collectionPage(ctx, x) {
+    const crumbs = [{ name: 'Resources', path: '/resources/' }, { name: x.name, path: x.path }];
+    const body = X.pageHero(ctx, { crumbs, eyebrow: (x.category ? x.category + ' · ' : '') + 'Collection', title: esc(x.name), lead: x.blurb ? esc(x.blurb) : x.items.length + ' resources' }) +
+      '<section class="section"><div class="container"><div class="grid grid-3">' + x.items.map((r) => resourceCard(ctx, r)).join('') + '</div>' +
+      '<p style="margin-top:2.5rem;text-align:center"><a class="link-arrow" href="' + ctx.url('/resources/') + '">All resources</a></p></div></section>';
+    return { path: x.path, title: x.name + ': GBMSF resources', description: x.blurb || ('GBMSF ' + x.name + ': ' + x.items.map((r) => r.title).join(', ') + '.'), body, nav: 'resources', crumbs,
+      jsonld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: x.name, description: x.blurb || undefined, url: ctx.abs(x.path), hasPart: x.items.map((r) => ({ '@type': 'LearningResource', name: r.title, url: ctx.abs(r.path) })) }] };
   }
   function resourcePage(ctx, r) {
     const crumbs = [{ name: 'Resources', path: '/resources/' }, { name: r.title, path: r.path }];
@@ -567,11 +598,11 @@
     const dl = r.pdf ? '<a class="btn btn--lg" href="' + ctx.url(r.pdf) + '" download="' + esc(r.downloadName) + '" data-goatcounter-click="' + esc(r.pdf) + '" data-goatcounter-title="Download: ' + esc(r.title) + '">' + I.download.replace('<svg', '<svg width="20" height="20"') + ' Download ' + (r.fileExt === 'pdf' ? 'PDF' : r.fileExt === 'docx' || r.fileExt === 'doc' ? 'Word file' : 'file') + '</a>' : '';
     const toc = r.sections.length > 1 ? '<nav class="res-toc" aria-label="Contents"><details open><summary>Contents</summary><ol>' + r.sections.map((x) => '<li><a href="#' + x.id + '">' + esc(x.title) + '</a></li>').join('') + '</ol></details></nav>' : '';
     const past = r.pastEditions.length ? '<div class="res-past"><h3>Earlier editions</h3><ul>' + r.pastEditions.map((e) => '<li><a href="' + ctx.media(e.file) + '" download>' + esc(e.edition || 'Earlier edition') + (e.date ? ' · ' + U.fmtDate(e.date, 'full') : '') + '</a></li>').join('') + '</ul></div>' : '';
-    const body = X.pageHero(ctx, { crumbs, eyebrow: r.category + (r.chapterObj ? ' · ' + r.chapterObj.shortName : ''), title: esc(r.title), lead: (r.summary ? esc(r.summary) : '') + (meta ? '<span class="res-meta">' + esc(meta) + '</span>' : ''), actions: dl ? '<div class="pagehead-actions">' + dl + '</div>' : '' }) +
+    const body = X.pageHero(ctx, { crumbs, eyebrow: (r.collection ? r.collection : r.category) + (r.chapterObj ? ' · ' + r.chapterObj.shortName : ''), title: esc(r.title), lead: (r.summary ? esc(r.summary) : '') + (meta ? '<span class="res-meta">' + esc(meta) + '</span>' : ''), actions: dl ? '<div class="pagehead-actions">' + dl + '</div>' : '' }) +
       '<section class="section"><div class="container">' +
       (r.hasText ? '<div class="res-layout' + (toc ? '' : ' res-layout--single') + '">' + toc + '<article class="prose res-body" id="read">' + ctx.md(r.body) + (dl ? '<div class="res-end">' + dl + '</div>' : '') + past + '</article></div>'
         : '<div class="container--narrow" style="margin-inline:auto">' + (r.about ? '<div class="prose">' + ctx.md(r.about) + '</div>' : '') + (dl ? '<div class="res-end">' + dl + '</div>' : '<div class="empty">The file will be available soon.</div>') + past + '</div>') +
-      '</div></section>';
+      '</div></section>' + resourceMore(ctx, r);
     const ld = [{ '@context': 'https://schema.org', '@type': 'LearningResource', name: r.title, description: r.summary || undefined, url: ctx.abs(r.path), learningResourceType: r.category, inLanguage: 'en-NG', isAccessibleForFree: true, version: r.edition || undefined, dateModified: r.updated || undefined, publisher: { '@id': ORG_ID(ctx) }, author: r.chapterObj ? { '@id': ctx.abs(r.chapterObj.path) + '#chapter' } : { '@id': ORG_ID(ctx) }, encoding: r.pdf ? { '@type': 'MediaObject', contentUrl: ctx.abs(r.pdf), encodingFormat: r.fileExt === 'pdf' ? 'application/pdf' : undefined } : undefined, hasPart: r.sections.length ? r.sections.map((x) => ({ '@type': 'CreativeWork', name: x.title, url: ctx.abs(r.path) + '#' + x.id })) : undefined }];
     return { path: r.path, title: r.title + (r.edition ? ' (' + r.edition + ')' : ''), description: r.summary || ('GBMSF ' + r.category.toLowerCase() + ': ' + r.title + '. Read online or download.'), body, nav: 'resources', crumbs, jsonld: ld, ogKey: 'resource-' + r.slug, image: r.cover || '' };
   }
@@ -610,7 +641,7 @@
     pages = pages.concat(nationalSessions(ctx), coordinatorsPages(ctx));
     m.chapters.forEach((c) => { pages.push(chapterPage(ctx, c), chapterServices(ctx, c), blogIndex(ctx, c)); pages = pages.concat(chapterExecs(ctx, c)); });
     (m.universities || []).forEach((u) => pages.push(universityPage(ctx, u)));
-    if (m.resources.length) { pages.push(resourcesIndex(ctx)); m.resources.forEach((r) => pages.push(resourcePage(ctx, r))); }
+    if (m.resources.length) { pages.push(resourcesIndex(ctx)); m.resources.forEach((r) => pages.push(resourcePage(ctx, r))); m.resourceCollections.forEach((x) => pages.push(collectionPage(ctx, x))); }
     m.events.forEach((e) => pages.push(eventPage(ctx, e)));
     m.posts.forEach((p) => pages.push(postPage(ctx, p)));
     return pages;
