@@ -40,7 +40,7 @@
     settings: [
       ['Name & motto', ['siteName', 'shortName', 'motto', 'tagline', 'annualTheme']],
       ['Home page', ['heroLead', 'homeHeroPhoto', 'homeStoryPhoto']],
-      ['Contact & social', ['email', 'phone', 'whatsapp', 'headquarters', 'social']],
+      ['Contact & social', ['email', 'phone', 'whatsapp', 'evangelismWhatsapp', 'headquarters', 'social']],
       ['Footer links', ['parentLinks']],
       ['Search & statistics', ['description', 'siteUrl', 'goatcounter']]
     ],
@@ -70,6 +70,7 @@
       { k: 'email', t: 'text', l: 'National email' },
       { k: 'phone', t: 'text', l: 'National phone' },
       { k: 'whatsapp', t: 'text', l: 'National WhatsApp number', h: 'e.g. 0803 123 4567' },
+      { k: 'evangelismWhatsapp', t: 'text', l: 'National evangelism WhatsApp (Scan & Discover)', h: 'For posters at universities without a GBMSF chapter. Empty = the national WhatsApp number.' },
       social,
       { k: 'parentLinks', t: 'list', l: 'Family links (footer)', item: 'label', fields: [{ k: 'label', t: 'text', l: 'Label' }, { k: 'url', t: 'url', l: 'Address' }] },
       { k: 'headquarters', t: 'text', l: 'Headquarters address' },
@@ -115,7 +116,7 @@
         { k: 'directions', t: 'textarea', l: 'Directions for first-timers (optional)' },
         { k: 'photo', t: 'image', l: 'Photo of the venue entrance', shot: 'chapter-venue', ratio: 1.33 }] },
       { k: 'meetings', t: 'list', l: 'Weekly meetings', item: 'title', fields: [{ k: 'title', t: 'text', l: 'Meeting' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Time', half: true }, { k: 'link', t: 'url', l: 'Online link (optional)', h: 'Only if people can join this meeting online.' }] },
-      { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }] },
+      { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'evangelism', t: 'text', l: 'Evangelism WhatsApp (Scan & Discover)', half: true, h: 'Students who scan a poster here message this number. Empty = the WhatsApp number above.' }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }] },
       { k: 'advisers', t: 'list', l: 'Patrons & staff advisers', add: '+ Add a patron or staff adviser', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session: update them only when they change.', fields: [
         { k: 'name', t: 'text', l: 'Name with title', ph: 'e.g. Dr. Funmi Adeyemi or Pastor John Ojo', half: true },
         { k: 'role', t: 'select', l: 'Role', half: true, options: [['patron', 'Patron'], ['grand', 'Grand Patron (GBM pastor in the town)'], ['staff', 'Staff Adviser']] },
@@ -186,8 +187,6 @@
     scanSettings: [
       { k: 'steps', t: 'list', l: 'Gospel path (four screens)', item: 'title', h: 'The same for every question.', fields: [{ k: 'title', t: 'text', l: 'Title', half: true }, { k: 'button', t: 'text', l: 'Button', half: true }, { k: 'text', t: 'textarea', l: 'Text' }, { k: 'verseRef', t: 'text', l: 'Verse reference', half: true }, { k: 'verseText', t: 'textarea', l: 'Verse text (WEB)' }] },
       { k: 'prayer', t: 'textarea', l: 'Prayer (Receive Jesus)' },
-      { k: 'consent', t: 'textarea', l: 'Consent line', h: 'Shown beside the tick box when a student leaves contact details.' },
-      { k: 'thanks', t: 'text', l: 'After sending' },
       { k: 'notYet', t: 'text', l: 'Not yet' },
       { k: 'footer', t: 'text', l: 'Footer name', ph: 'Scan & Discover', half: true }
     ],

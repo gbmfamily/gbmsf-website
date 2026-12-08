@@ -39,7 +39,7 @@
   const STEPS = ['scan', 'reveal', 'bridge', 'g1', 'g2', 'g3', 'g4', 'respond'];
   function prepare(raw, m, opts) {
     raw = raw || {};
-    const cfg = Object.assign({ endpoint: '', steps: [], prayer: '', consent: '', thanks: '', notYet: '' }, raw.settings || {});
+    const cfg = Object.assign({ steps: [], prayer: '', notYet: '' }, raw.settings || {});
     const questions = (raw.questions || []).filter((q) => q && q.slug && q.line && (!q.draft || (opts && opts.preview)))
       .map((q) => Object.assign({ kind: 'general' }, q)).sort((a, b) => a.slug.localeCompare(b.slug));
     const campuses = (raw.campuses || []).filter((c) => c && c.slug && (c.short || c.name)).map((c0) => {
@@ -56,8 +56,9 @@
   function meetLine(c) { return (c.meetings || []).filter((x) => x.title && x.day).slice(0, 3).map((x) => x.title + ': ' + x.day + 's' + (x.time ? ' ' + U.fmtTime(x.time) : '')).join(' · '); }
   function chapterBrief(ctx, c) {
     const v = c.venue || {};
-    return { t: c.title, p: ctx.url(c.path), st: c.state || '', u: c.university || c.name || '', m: meetLine(c), v: v.name && !/to be confirmed/i.test(v.name) ? v.name : '', w: (c.contact && c.contact.whatsapp) || '' };
+    return { t: c.title, p: ctx.url(c.path), st: c.state || '', u: c.university || c.name || '', m: meetLine(c), v: v.name && !/to be confirmed/i.test(v.name) ? v.name : '', w: (c.contact && (c.contact.evangelism || c.contact.whatsapp)) || '' };
   }
+  function gcCode(st) { const m = String(st.goatcounter || '').trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]+)(?:\.goatcounter\.com)?\/?/); return m ? m[1] : ''; }
   function siteData(ctx, S) {
     const m = ctx.m;
     const chapters = m.chapters.map((c) => Object.assign({ k: c.slug }, chapterBrief(ctx, c)));
@@ -66,7 +67,7 @@
     // chapters are campuses too, so a poster tagged lautech-... suggests GBMSF LAUTECH without a theme file
     m.chapters.forEach((c) => { if (!campuses[c.slug]) campuses[c.slug] = { n: c.name, s: c.shortName + (c.campus ? ' ' + c.campus : ''), st: c.state || '', ch: c.slug }; });
     const st = m.settings;
-    return { chapters, campuses, nat: { wa: st.whatsapp || '', ph: st.phone || '', em: st.email || '' } };
+    return { chapters, campuses, nat: { wa: st.evangelismWhatsapp || st.whatsapp || '' } };
   }
 
   /* ---------- page ---------- */
@@ -82,8 +83,6 @@
     '.hide{display:none!important}.rv{transition:opacity .5s ease,transform .5s ease}.rv.pre{opacity:0;transform:translateY(12px)}' +
     '.card{background:#fff;color:var(--ink);border-radius:20px;padding:1.25rem;margin:0 0 1rem}.card h3{margin:0 0 .5rem;font-size:1.25rem;line-height:1.2}.card p{font-size:1.05rem}.card .b{background:var(--ink);color:#fff}.card .b2{background:transparent;color:var(--ink)}' +
     '.who{font-size:1rem;background:var(--tint);border-radius:14px;padding:.8rem 1rem;margin:0 0 1.25rem}.choices{display:grid;gap:.75rem}[data-join]{margin-top:1.5rem}' +
-    'label{display:block;font-weight:700;font-size:1rem;margin:.9rem 0 .35rem}.opt{font-weight:500;opacity:.75}input,textarea,select{width:100%;font:inherit;font-size:1.05rem;padding:.8rem .9rem;border:2px solid #c9c7dd;border-radius:12px;background:#fff;color:var(--ink)}textarea{min-height:7rem}' +
-    '.consent{display:flex;gap:.7rem;align-items:flex-start;font-weight:500;font-size:.98rem;margin-top:1rem}.consent input{width:26px;height:26px;flex:none;margin:0}.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}.err{color:#B42318;font-weight:700;font-size:1rem}' +
     '.list{margin:.25rem 0 0;padding:0;list-style:none}.list li{padding:.6rem 0;border-top:1px solid #e3e2f0}.list a{font-weight:700}.small{font-size:.9rem;opacity:.85}' +
     'footer{padding:1rem 1.25rem max(1.25rem,env(safe-area-inset-bottom));text-align:center;font-size:.9rem;opacity:.9}footer a{font-weight:700}footer .fw{display:block;margin-bottom:.35rem}' +
     '@media (prefers-reduced-motion:reduce){.rv{transition:none}.rv.pre{opacity:1;transform:none}}';
@@ -117,32 +116,24 @@
       body += sec(id, '<p class="kick">' + (i + 1) + ' of ' + steps.length + '</p><h2 id="' + id + '-h">' + esc(st.title) + '</h2><p class="lead">' + esc(st.text) + '</p>' + verse(st.verseRef, st.verseText) +
         '<div class="bar"><a class="b" href="#' + next + '" data-go="' + next + '">' + esc(st.button || 'Next') + '</a></div>');
     });
-    // 5: response
-    const form = (kind) => '<form class="card hide" data-form="' + kind + '" novalidate>' +
-      (kind === 'ask' ? '<label for="k-' + kind + '">I want to</label><select id="k-' + kind + '" name="kind"><option value="question">Ask a question</option><option value="prayer">Ask for prayer</option></select>' : '<input type="hidden" name="kind" value="' + kind + '">') +
-      '<label for="msg-' + kind + '">' + ({ prayed: 'Anything you want to tell us?', follower: 'Anything you want to tell us?', ask: 'Your question or prayer request' }[kind]) + (kind === 'ask' ? '' : ' <span class="opt">(optional)</span>') + '</label><textarea id="msg-' + kind + '" name="message" maxlength="1500"></textarea>' +
-      '<p class="small" style="margin:.9rem 0 0">Want a reply? Leave one way to reach you. All optional.</p>' +
-      '<label for="n-' + kind + '">First name <span class="opt">(optional)</span></label><input id="n-' + kind + '" name="name" autocomplete="given-name" maxlength="60">' +
-      '<label for="p-' + kind + '">WhatsApp or phone <span class="opt">(optional)</span></label><input id="p-' + kind + '" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30">' +
-      '<label for="e-' + kind + '">Email <span class="opt">(optional)</span></label><input id="e-' + kind + '" name="email" type="email" autocomplete="email" maxlength="100">' +
-      '<label class="consent"><input type="checkbox" name="consent" value="yes"><span>' + esc(cfg.consent || 'You may contact me. The follow-up team keeps my details private.') + '</span></label>' +
-      '<div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>' +
-      '<p class="err hide" role="alert"></p><div class="bar"><button class="b" type="submit">Send</button></div></form>';
+    // 5: response (WhatsApp to the evangelism contact, message pre-filled)
+    const wa = (kind, label, cls) => '<a class="b' + (cls || '') + '" href="' + ctx.url('/contact/') + '" data-wa="' + kind + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
+    const note = '<p class="small" style="margin:.75rem 0 0">Opens WhatsApp. Only our evangelism team sees your message.</p>';
     body += sec('respond', '<h2 id="respond-h">What will you do?</h2>' +
-      '<p class="who"><b>From ' + esc(s.siteName || 'GBMSF') + '<span data-wch>' + (ch ? ', ' + esc(ch.title.replace(/^GBMSF /, '')) : '') + '</span>.</b> Anything you send goes only to our follow-up team.</p>' +
+      '<p class="who"><b>From ' + esc(s.siteName || 'GBMSF') + '<span data-wch>' + (ch ? ', ' + esc(ch.title.replace(/^GBMSF /, '')) : '') + '</span>.</b></p>' +
       '<div class="choices" data-choices>' +
       '<button class="b" type="button" data-choice="prayed">Receive Jesus</button>' +
       '<button class="b" type="button" data-choice="follower">I already follow Jesus</button>' +
       '<button class="b" type="button" data-choice="ask">Ask a question or ask for prayer</button>' +
       '<button class="b b2" type="button" data-choice="notyet">Not yet</button></div>' +
-      '<div class="hide" data-panel="prayed"><div class="card"><h3>Pray this to God</h3><p>' + esc(cfg.prayer || '') + '</p><button class="b" type="button" data-open="prayed">I prayed this</button></div></div>' +
-      form('prayed') + form('follower') + form('ask') +
+      '<div class="card hide" data-panel="prayed"><h3>Pray this to God</h3><p>' + esc(cfg.prayer || '') + '</p><p><b>Prayed it? Tell us. We will help you take the next step.</b></p>' + wa('prayed', 'I prayed: tell GBMSF') + note + '</div>' +
+      '<div class="card hide" data-panel="follower"><h3>Welcome, family</h3><p>Join a fellowship near you and grow with others.</p>' + wa('follower', 'Chat with us on WhatsApp') + note + '</div>' +
+      '<div class="card hide" data-panel="ask"><h3>Ask us anything</h3><p>No question is too small. We can also pray with you.</p><div class="bar" style="margin-top:0">' + wa('question', 'Ask a question') + wa('prayer', 'Ask for prayer', ' b2') + '</div>' + note + '</div>' +
       '<div class="card hide" data-panel="notyet"><p>' + esc(cfg.notYet || 'No pressure.') + '</p>' + (others.length ? '<a class="b" href="' + esc(nextNoJs) + '" data-more>Another question</a>' : '') + '</div>' +
-      '<div class="card hide" data-panel="sent" tabindex="-1"><h3>Sent</h3><p>' + esc(cfg.thanks || 'Thank you.') + '</p></div>' +
-      '<div class="card" data-join><h3>Join a fellowship</h3><div data-join-body><p>Find a GBMSF fellowship near you.</p><a class="b" href="' + ctx.url('/chapters/') + '">See our chapters</a></div></div>' +
-      '<div class="bar"><button class="b b2 hide" type="button" data-back>Back to the choices</button></div>');
+      '<div class="bar" style="margin-top:0"><button class="b b2 hide" type="button" data-back>Back to the choices</button></div>' +
+      '<div class="card" data-join><h3>Join a fellowship</h3><div data-join-body><p>Find a GBMSF fellowship near you.</p><a class="b" href="' + ctx.url('/chapters/') + '">See our chapters</a></div></div>');
 
-    const data = Object.assign(siteData(ctx, S), { key, ep: String(cfg.endpoint || '').trim(), more: others.map((x) => ctx.url('/ask/' + x + '/')), fixed: campus ? campus.slug : '', site: ctx.url('/'), name: s.shortName || 'GBMSF' });
+    const data = Object.assign(siteData(ctx, S), { key, gc: gcCode(s), more: others.map((x) => ctx.url('/ask/' + x + '/')), fixed: campus ? campus.slug : '', site: ctx.url('/'), name: s.shortName || 'GBMSF' });
     const foot = '<footer><span class="fw' + (gospel ? '' : ' hide') + '" data-fw>' + esc(cfg.footer || 'Scan & Discover') + ' · from <span data-fname>' + esc(fellowName) + '</span></span><a href="' + ctx.url('/') + '">' + esc(String(s.siteUrl || 'gbmsf.org').replace(/^https?:\/\//, '')) + '</a></footer>';
     const html = '<!doctype html><html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
       '<title>' + esc(q.line) + '</title><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="' + t.bg + '"><meta name="referrer" content="no-referrer">' +
@@ -168,11 +159,11 @@
     if (chap) { $$('[data-fname]').forEach(function (e) { e.textContent = chap.t; }); var wch = $('[data-wch]'); if (wch) wch.textContent = ', ' + chap.t.replace(/^GBMSF /, ''); }
     /* counting: one ping per screen per visit, no cookies, no ids */
     var seen = ss.get('steps') || {};
+    function hit(path) { try { new Image().src = 'https://' + D.gc + '.goatcounter.com/count?e=true&p=' + encodeURIComponent(path) + '&rnd=' + Math.random().toString(36).slice(2); } catch (e) { /* offline */ } }
     function count(step) {
-      var k = D.key + '|' + step; if (seen[k] || !D.ep) return; seen[k] = 1; ss.set('steps', seen);
-      var body = JSON.stringify({ t: 'step', page: D.key, s: src, campus: camp, step: step });
-      try { if (navigator.sendBeacon && navigator.sendBeacon(D.ep, new Blob([body], { type: 'text/plain' }))) return; } catch (e) { /* fall through */ }
-      try { fetch(D.ep, { method: 'POST', mode: 'no-cors', body: body, keepalive: true }); } catch (e) { /* offline */ }
+      var k = D.key + '|' + step; if (seen[k] || !D.gc) return; seen[k] = 1; ss.set('steps', seen);
+      hit('/sd/' + D.key + '/' + step);
+      if (step === 'scan') hit('/sd/poster/' + (src || 'no-tag'));
     }
     count(qs.v ? 'next' : 'scan');
     /* "Another question": one not seen in this visit, then loop back */
@@ -222,39 +213,24 @@
           '<div class="bar"><a class="b b2" href="' + esc(D.site) + 'chapters/">All chapters</a></div>';
       }
     }
-    /* responses */
-    var choices = $('[data-choices]'), back = $('[data-back]'), panels = $$('[data-panel],[data-form]');
+    /* responses: WhatsApp with a pre-filled message that names the poster */
+    var choices = $('[data-choices]'), back = $('[data-back]'), panels = $$('[data-panel]');
+    var num = String((chap && chap.w) || D.nat.wa || '').replace(/[^0-9]/g, ''); if (num.charAt(0) === '0') num = '234' + num.slice(1);
+    var hi = 'Hi ' + D.name + ' (' + (src || D.key) + '), ';
+    var TEXT = { prayed: hi + 'I just prayed to receive Jesus.', follower: hi + 'I already follow Jesus. I would like to join a fellowship.', question: hi + 'I have a question: ', prayer: hi + 'please pray for me about: ' };
+    $$('[data-wa]').forEach(function (a) {
+      var kind = a.getAttribute('data-wa');
+      if (num) a.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(TEXT[kind]);
+      a.addEventListener('click', function () { count('wa-' + kind); });
+    });
     function reset() { panels.forEach(function (p) { p.classList.add('hide'); }); choices.classList.remove('hide'); back.classList.add('hide'); }
     function open(kind) {
       panels.forEach(function (p) { p.classList.add('hide'); }); choices.classList.add('hide'); back.classList.remove('hide');
-      var p = $('[data-panel="' + kind + '"]') || $('[data-form="' + kind + '"]');
-      if (!D.ep && p && p.tagName === 'FORM') { p = $('[data-panel="sent"]'); p.querySelector('h3').textContent = 'Talk to us'; p.querySelector('p').innerHTML = contactHtml(); }
-      if (p) { p.classList.remove('hide'); var f = p.querySelector('h3,textarea,select,input:not([type=hidden])'); if (f) f.focus(); }
+      var p = $('[data-panel="' + kind + '"]'); if (p) { p.classList.remove('hide'); var f = p.querySelector('h3,p'); if (f) { f.setAttribute('tabindex', '-1'); f.focus(); } }
       count('choice-' + kind);
     }
-    function contactHtml() { var w = (chap && chap.w) || D.nat.wa, ph = D.nat.ph, em = D.nat.em; return [w ? '<a href="https://wa.me/' + esc(String(w).replace(/[^0-9]/g, '')) + '">WhatsApp us</a>' : '', ph ? '<a href="tel:' + esc(ph) + '">' + esc(ph) + '</a>' : '', em ? '<a href="mailto:' + esc(em) + '">' + esc(em) + '</a>' : ''].filter(Boolean).join('<br>') || 'Visit <a href="' + esc(D.site) + 'contact/">our contact page</a>.'; }
     $$('[data-choice]').forEach(function (b) { b.addEventListener('click', function () { open(b.getAttribute('data-choice')); }); });
-    $$('[data-open]').forEach(function (b) { b.addEventListener('click', function () { open(b.getAttribute('data-open')); }); });
     back.addEventListener('click', reset);
-    var started = Date.now();
-    $$('[data-form]').forEach(function (f) {
-      f.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var v = function (n) { var x = f.elements[n]; return x ? String(x.value || '').trim() : ''; };
-        var err = f.querySelector('.err'), btn = f.querySelector('button[type=submit]');
-        var contact = v('name') || v('phone') || v('email');
-        var fail = function (msg) { err.textContent = msg; err.classList.remove('hide'); };
-        err.classList.add('hide');
-        if (f.getAttribute('data-form') === 'ask' && !v('message')) return fail('Please write your question or prayer request.');
-        if ((v('phone') || v('email')) && !f.elements.consent.checked) return fail('Tick the box so we may contact you, or clear your contact details.');
-        if (v('email') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))) return fail('That email does not look right.');
-        btn.disabled = true; btn.textContent = 'Sending…';
-        var body = JSON.stringify({ t: 'response', page: D.key, s: src, campus: camp, kind: v('kind'), message: v('message'), name: v('name'), phone: v('phone'), email: v('email'), consent: f.elements.consent.checked && contact ? 'yes' : 'no', website: v('website'), ms: Date.now() - started });
-        fetch(D.ep, { method: 'POST', mode: 'no-cors', body: body }).then(function () {
-          f.classList.add('hide'); back.classList.add('hide'); var s = $('[data-panel="sent"]'); s.classList.remove('hide'); s.focus(); count('sent-' + v('kind'));
-        }).catch(function () { btn.disabled = false; btn.textContent = 'Send'; fail('Could not send. Check your data connection and try again.'); });
-      });
-    });
   }.toString() + ')();';
 
   function build(ctx, rawScan) {

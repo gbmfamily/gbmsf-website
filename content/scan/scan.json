@@ -1,5 +1,4 @@
 {
-  "endpoint": "",
   "footer": "Scan & Discover",
   "steps": [
     {
@@ -32,7 +31,5 @@
     }
   ],
   "prayer": "Lord Jesus, I know I have sinned and I cannot save myself. Thank you for dying for me and rising again. I turn from my sin and I trust you. Come into my life and be my Lord. Amen.",
-  "consent": "You may contact me. The GBMSF follow-up team keeps my details private and uses them only to reply to me.",
-  "thanks": "Thank you. Someone from our team will read this soon.",
   "notYet": "That is okay. No pressure. Keep asking questions: God is not afraid of them."
 }

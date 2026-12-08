@@ -803,7 +803,7 @@
     Object.keys(d.resources || {}).forEach(function (k) { var r = d.resources[k]; add(r.title || k, 'Resource' + (r.category ? ' · ' + r.category : ''), function () { go('resources', k); }, 'doc'); });
     var sd = d.scan || {}; Object.keys(sd.questions || {}).forEach(function (k) { var q = sd.questions[k]; add(q.line || k, 'Scan & Discover · ' + (q.kind === 'gospel' ? 'gospel page' : 'question'), function () { go('scan', 'q:' + k); }, 'qr'); });
     Object.keys(sd.campuses || {}).forEach(function (k) { var c = sd.campuses[k]; add((c.short || k) + ' campus theme', 'Scan & Discover · ' + (c.name || ''), function () { go('scan', 'c:' + k); }, 'qr'); });
-    ['Posters', 'Statistics', 'Gospel path', 'Setup'].forEach(function (t) { add('Scan & Discover ' + t, 'Outreach', function () { go('scan', t.toLowerCase().split(' ')[0]); }, 'qr'); });
+    ['Posters', 'Statistics', 'Gospel path', 'Setup', 'WhatsApp numbers'].forEach(function (t) { add('Scan & Discover ' + t, 'Outreach', function () { go('scan', t === 'WhatsApp numbers' ? 'setup' : t.toLowerCase().split(' ')[0]); }, 'qr'); });
     ((d.settings && d.settings.universities) || []).forEach(function (u) { add(u.short + (u.name ? ' · ' + u.name : ''), 'University', function () { go('universities'); }, 'school'); });
     [['settings', 'Site settings'], ['about', 'About & Articles of Faith']].forEach(function (pair) {
       sectionsOf(pair[0]).forEach(function (sec) {
@@ -1080,7 +1080,8 @@
     var sd = scanData(), sub = state.sub || 'questions', m;
     var tabsEl = tabs([['questions', 'Questions'], ['path', 'Gospel path'], ['campuses', 'Campuses'], ['posters', 'Posters'], ['stats', 'Statistics'], ['setup', 'Setup']], sub.replace(/^q:.*/, 'questions').replace(/^c:.*/, 'campuses'), function (k) { go('scan', k); });
     var out = [head('Scan & Discover', 'Poster QR codes open a question, a verse and the gospel. Not in the website menu, not on Google.', [h('button', { class: 'btn-g', onclick: function () { preview(scanPreviewPath()); } }, 'Preview')]), tabsEl];
-    if (!sd.settings.endpoint && sub !== 'setup') out.push(h('div', { class: 'alert' }, 'Responses and counting are off until the Google Sheet is connected. ', h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('scan', 'setup'); } }, 'Set it up')));
+    var st0 = state.data.settings || {}, missing = [!(st0.evangelismWhatsapp || st0.whatsapp) && 'a national evangelism WhatsApp number', !st0.goatcounter && 'GoatCounter (for counting)'].filter(Boolean);
+    if (missing.length && sub !== 'setup') out.push(h('div', { class: 'alert' }, 'Still needed: ' + missing.join(' and ') + '. ', h('a', { href: '#', onclick: function (e) { e.preventDefault(); go('scan', 'setup'); } }, 'Set it up')));
     if ((m = sub.match(/^q:(.+)$/)) && sd.questions[m[1]]) {
       var id = m[1], q = sd.questions[id];
       var url = q.kind === 'gospel' ? siteHost() + '/go/<campus>/' + id + '/' : siteHost() + '/ask/' + id + '/';
@@ -1197,52 +1198,36 @@
       h('p', { class: 'muted small' }, 'Print in colour on A4 or larger. Test one poster with a phone before printing many.')),
       grid];
   }
-  /* Statistics: counts only, read from the Google Sheet with the key. */
+  /* Statistics: GoatCounter (free, no cookies). Paths: /sd/poster/<tag> = scans per poster; /sd/<page>/<screen> = how far visitors got. */
+  function gcHost() { var m = String((state.data.settings || {}).goatcounter || '').trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]+)(?:\.goatcounter\.com)?\/?/); return m ? 'https://' + m[1] + '.goatcounter.com' : ''; }
   function statsPanel() {
-    var sd = scanData(), ep = String(sd.settings.endpoint || '').trim(), box = h('div');
-    var key = h('input', { type: 'password', placeholder: 'The STATS_KEY words from the script', autocomplete: 'off' }); key.value = LS.get('scanKey', '');
-    var days = h('select', null, [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['3650', 'All time']].map(function (o) { return h('option', { value: o[0] }, o[1]); })); days.value = LS.get('scanDays', '30');
-    function bar(n, max, label) { return h('div', { class: 'sd-bar' }, h('span', { class: 'sd-bar__l' }, label), h('span', { class: 'sd-bar__t' }, h('span', { style: { width: (max ? Math.max(2, n / max * 100) : 0) + '%' } })), h('b', null, String(n))); }
-    function load() {
-      if (!ep) { box.textContent = 'Connect the Google Sheet first (Setup).'; return; }
-      LS.set('scanKey', key.value.trim()); LS.set('scanDays', days.value);
-      box.innerHTML = ''; box.appendChild(h('p', { class: 'muted' }, 'Loading…'));
-      fetch(ep + (ep.indexOf('?') > -1 ? '&' : '?') + 'key=' + encodeURIComponent(key.value.trim()) + '&days=' + days.value).then(function (r) { return r.json(); }).then(function (d) {
-        box.innerHTML = '';
-        if (d.error) { box.appendChild(h('p', { class: 'alert' }, 'The key was not accepted. Type the same words as STATS_KEY in the script.')); return; }
-        box.appendChild(h('div', { class: 'quick' }, h('div', { class: 'sd-big' }, h('b', null, String(d.total || 0)), h('small', null, 'scans')), Object.keys(d.responses || {}).map(function (k) { return h('div', { class: 'sd-big' }, h('b', null, String(d.responses[k])), h('small', null, k)); })));
-        var tags = Object.keys(d.tags || {}).sort(function (a, b) { return d.tags[b] - d.tags[a]; }), tmax = tags.length ? d.tags[tags[0]] : 0;
-        box.appendChild(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Scans by poster'), tags.length ? tags.map(function (t) { return bar(d.tags[t], tmax, t); }) : h('p', { class: 'muted' }, 'No scans yet.')));
-        var LABELS = [['scan', 'Opened'], ['reveal', 'Revealed'], ['bridge', 'Went deeper'], ['g1', 'The problem'], ['g2', 'The rescue'], ['g3', 'The gift'], ['g4', 'Your move'], ['respond', 'Response screen'], ['sent', 'Sent a response']];
-        Object.keys(d.pages || {}).sort().forEach(function (pg) {
-          var c = d.pages[pg], val = function (k) { if (k === 'sent') return Object.keys(c).filter(function (x) { return x.indexOf('sent-') === 0; }).reduce(function (s, x) { return s + c[x]; }, 0); return (c[k] || 0) + (k === 'scan' ? (c.next || 0) : 0); };
-          var max = Math.max.apply(null, LABELS.map(function (l) { return val(l[0]); }).concat([1]));
-          var q = sd.questions[pg.split('/').pop()];
-          box.appendChild(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, q ? q.line : pg), h('p', { class: 'muted small' }, '/' + pg + '/ · how far visitors got'), LABELS.map(function (l) { return bar(val(l[0]), max, l[1]); })));
-        });
-      }).catch(function () { box.innerHTML = ''; box.appendChild(h('p', { class: 'alert' }, 'Could not reach the Google Sheet. Check the web app address under Setup.')); });
-    }
-    return [h('section', { class: 'panel' }, h('div', { class: 'form grid2' }, h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Statistics key'), key), h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Period'), days)), h('div', { class: 'row', style: { marginTop: '.75rem' } }, h('button', { class: 'btn-p', onclick: load }, 'Show')), h('p', { class: 'muted small' }, 'Counts only. Names and messages stay in the Google Sheet.' + (sd.settings.sheetUrl ? ' ' : '')), sd.settings.sheetUrl ? h('a', { href: sd.settings.sheetUrl, target: '_blank', rel: 'noopener' }, 'Open the Google Sheet') : null), box];
+    var gc = gcHost();
+    if (!gc) return [h('div', { class: 'panel' }, h('p', null, 'Counting is off. Connect GoatCounter under Setup.'), h('button', { class: 'btn-p', onclick: function () { go('scan', 'setup'); } }, 'Go to Setup'))];
+    var open = function (filter) { return h('a', { class: 'btn-g', href: gc + '/?filter=' + encodeURIComponent(filter) + '&period-start=' + new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10), target: '_blank', rel: 'noopener' }, 'Open'); };
+    var row = function (title, filter, hint) { return h('div', { class: 'rowitem', style: { cursor: 'default' } }, h('b', null, title), h('span', { class: 'muted' }, hint), open(filter)); };
+    return [h('section', { class: 'panel' }, h('p', { style: { marginTop: 0 } }, 'Counts live in GoatCounter: no cookies, no names. Sign in there to see them.'),
+      h('div', { class: 'rows' },
+        row('Scans per poster', '/sd/poster/', 'One line per poster tag, e.g. /sd/poster/fuadsi-library'),
+        row('How far visitors got', '/sd/ask/', '/sd/ask/hungry/scan → reveal → bridge → g1…g4 → respond'),
+        row('WhatsApp taps', '/wa-', 'Students who opened WhatsApp: wa-prayed, wa-follower, wa-question, wa-prayer'),
+        row('Gospel pages', '/sd/go/', 'Same, for the branded pages'))),
+      h('p', { class: 'muted small' }, 'Each line counts each visitor once per screen.')];
   }
   function setupPanel() {
-    var sd = scanData(), code = window.GBMSF_SCAN_SCRIPT || '';
-    var ta = h('textarea', { class: 'sd-code', rows: 12, readonly: true }); ta.value = code;
-    return [h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Connect a Google Sheet (once, about 10 minutes)'),
-      h('ol', { class: 'prose' },
-        h('li', null, 'In Google Drive, make a new Google Sheet. Name it "Scan & Discover responses". Share it only with the follow-up team.'),
-        h('li', null, 'In the sheet: Extensions → Apps Script. Delete what is there, then paste the script below (use Copy).'),
-        h('li', null, 'In the script, change change-this-to-a-long-secret to your own long words (keep the quotes). Optional: put an email in NOTIFY_EMAIL to hear about each new response. Press Save.'),
-        h('li', null, 'Deploy → New deployment → gear → Web app. Execute as: Me. Who has access: Anyone. Press Deploy and allow access (Advanced → Go to project, if Google warns).'),
-        h('li', null, 'Copy the Web app URL (ends in /exec), paste it below, then Publish.'),
-        h('li', null, 'Open a question page on your phone, go to the end and send a test. A row appears in the sheet.')),
-      h('div', { class: 'row' }, h('button', { class: 'btn-p', onclick: function () { ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(function () { toast('Script copied.'); }, function () { document.execCommand('copy'); toast('Script copied.'); }); } }, 'Copy the script')),
-      ta,
+    var st = state.data.settings;
+    var chs = Object.keys(state.data.chapters || {}).sort();
+    return [h('section', { class: 'panel' }, h('h2', { class: 'h3' }, '1. Evangelism WhatsApp numbers'),
+      h('p', { class: 'muted small' }, 'Students tap a button and WhatsApp opens with their message ready, e.g. "I just prayed to receive Jesus (fuadsi-library)". The tag shows which poster they scanned.'),
       h('div', { class: 'form grid2' },
-        field({ k: 'endpoint', t: 'url', l: 'Web app URL', ph: 'https://script.google.com/macros/s/…/exec', h: 'The pages send responses and counts here.' }, sd.settings),
-        field({ k: 'sheetUrl', t: 'url', l: 'Google Sheet link (for the team)', h: 'Only people the sheet is shared with can open it.' }, sd.settings)),
-      h('p', { class: 'muted small' }, 'Changed the script later? Deploy → Manage deployments → edit → New version, so the URL stays the same.'))];
+        field({ k: 'evangelismWhatsapp', t: 'text', l: 'National (universities without a chapter)', ph: st.whatsapp || '0803 123 4567', h: st.whatsapp ? 'Empty = the national WhatsApp ' + st.whatsapp : '' }, st),
+        chs.map(function (k) { var c = state.data.chapters[k]; c.contact = c.contact || {}; return field({ k: 'evangelism', t: 'text', l: 'GBMSF ' + c.shortName + (c.campus ? ' ' + c.campus : ''), half: true, ph: c.contact.whatsapp || 'Empty = national', h: c.contact.whatsapp ? 'Empty = ' + c.contact.whatsapp : 'Empty = national number' }, c.contact); }))),
+      h('section', { class: 'panel' }, h('h2', { class: 'h3' }, '2. Counting (GoatCounter, free)'),
+        h('ol', { class: 'prose' },
+          h('li', null, 'Go to goatcounter.com → Sign up. Choose a code, e.g. gbmsf. Confirm your email.'),
+          h('li', null, 'Type the code below, then Publish.')),
+        h('div', { class: 'form grid2' }, field({ k: 'goatcounter', t: 'text', l: 'GoatCounter code', ph: 'gbmsf', h: 'The same code also counts visits to the main website.' }, st))),
+      h('p', { class: 'muted small' }, 'Test: scan one poster with your phone, tap through to the end and press a WhatsApp button.')];
   }
-
   /* ---------- letterheads ---------- */
   function lettersView() {
     var LH = window.GBMSF_LETTERHEAD;

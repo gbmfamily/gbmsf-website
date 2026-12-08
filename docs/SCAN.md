@@ -8,17 +8,30 @@ Posters with a question and a QR code. The QR code opens a phone page: the quest
 
 Everything is in the console: **Outreach → Scan & Discover**.
 
-## Once: connect the Google Sheet
+## Once: numbers and counting
 
-Console → Scan & Discover → **Setup**. Follow the six steps there (about 10 minutes). Until then, pages work but responses and counting are off.
+Console → Scan & Discover → **Setup**.
 
-Responses land in the sheet's **Responses** tab. Use the last two columns ("Followed up by", "Notes"). Share the sheet only with the follow-up team.
+1. **Evangelism WhatsApp numbers.** One national number (for universities without a chapter), and one per chapter. Empty = the normal WhatsApp number.
+2. **GoatCounter code** for counting (free, goatcounter.com).
+
+Publish.
+
+## How students respond
+
+Last screen: Receive Jesus, I already follow Jesus, Ask a question or ask for prayer, Not yet.
+
+Each button opens WhatsApp with a message ready, for example:
+
+> Hi GBMSF (fuadsi-library), I just prayed to receive Jesus.
+
+The part in brackets is the poster tag: it tells you where they scanned. Reply within a day.
 
 ## Make posters
 
 1. **Posters** tab.
 2. Tick the questions.
-3. Pick the campus. No chapter there? Add it under **Campuses** first.
+3. Pick the campus. Not listed? Add it under **Campuses** first.
 4. Type the places, one per line (Hostel A, Library, Main gate…).
 5. **Print / save as PDF**, or download PNG files for a print shop.
 6. Scan one test poster with a phone before printing many.
@@ -37,10 +50,13 @@ Do not delete or rename a question that is on printed posters.
 
 ## See the numbers
 
-**Statistics.** Type the key from the script, press **Show**. You see scans per poster and how far visitors got. Names and messages stay in the sheet.
+**Statistics** → Open. In GoatCounter:
+
+- `/sd/poster/<tag>`: scans per poster
+- `/sd/ask/<question>/<screen>`: how far visitors got
+- `…/wa-…`: WhatsApp taps
 
 ## Rules
 
-- The fellowship is always named before a student gives contact details.
-- Contact details are optional. Never share them outside the follow-up team.
-- Never show one student's response to another.
+- The fellowship is always named before a student messages us.
+- Keep students' numbers and messages inside the evangelism team.
