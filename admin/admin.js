@@ -1177,14 +1177,24 @@
         if (items.length > 24) grid.appendChild(h('p', { class: 'muted' }, '+ ' + (items.length - 24) + ' more in the download'));
       });
     }
-    var qBox = h('div', { class: 'sd-checks' }, gen.map(function (k) { var q = sd.questions[k], cb = h('input', { type: 'checkbox', onchange: function (e) { ps.qs[k] = e.target.checked; draw(); } }); cb.checked = !!ps.qs[k]; return h('label', { class: 'field--bool sd-check' }, cb, h('span', null, q.line, h('small', { class: 'muted' }, q.kind === 'gospel' ? ' (gospel page)' : ''))); }));
+    var boxes = {}, selInfo = h('span', { class: 'muted small' });
+    function selCount() { var n = gen.filter(function (k) { return ps.qs[k]; }).length; selInfo.textContent = n + ' of ' + gen.length + ' selected'; }
+    function pick(fn) { gen.forEach(function (k) { ps.qs[k] = !!fn(sd.questions[k]); boxes[k].checked = ps.qs[k]; }); selCount(); draw(); }
+    var quick = h('div', { class: 'sd-quick' },
+      h('button', { type: 'button', class: 'btn-s', onclick: function () { pick(function () { return true; }); } }, 'Select all'),
+      h('button', { type: 'button', class: 'btn-s', onclick: function () { pick(function () { return false; }); } }, 'Deselect all'),
+      h('button', { type: 'button', class: 'btn-s', onclick: function () { pick(function (q) { return q.kind === 'gospel'; }); } }, 'Gospel pages only'),
+      h('button', { type: 'button', class: 'btn-s', onclick: function () { pick(function (q) { return q.kind !== 'gospel'; }); } }, 'Riddles only'),
+      selInfo);
+    var qBox = h('div', { class: 'sd-checks' }, gen.map(function (k) { var q = sd.questions[k], cb = h('input', { type: 'checkbox', onchange: function (e) { ps.qs[k] = e.target.checked; selCount(); draw(); } }); cb.checked = !!ps.qs[k]; boxes[k] = cb; return h('label', { class: 'field--bool sd-check' }, cb, h('span', null, q.line, h('small', { class: 'muted' }, q.kind === 'gospel' ? ' (gospel page)' : ''))); }));
+    selCount();
     var campSel = h('select', { onchange: function (e) { ps.campus = e.target.value; draw(); } }, scanCampusOptions().map(function (o) { return h('option', { value: o[0] }, o[1]); })); campSel.value = ps.campus;
     var sizeSel = h('select', { onchange: function (e) { ps.size = e.target.value; draw(); } }, Object.keys(P.SIZES).map(function (k) { return h('option', { value: k }, k + ' (' + P.SIZES[k][0] + ' × ' + P.SIZES[k][1] + ' mm)'); })); sizeSel.value = ps.size;
     var places = h('textarea', { rows: 4, placeholder: 'Hostel A\nLibrary\nCafeteria', oninput: function (e) { ps.places = e.target.value; clearTimeout(places._t); places._t = setTimeout(draw, 400); } }); places.value = ps.places;
     draw();
     return [h('section', { class: 'panel' },
       h('div', { class: 'form grid2' },
-        h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'Questions'), qBox),
+        h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'Questions'), quick, qBox),
         h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Campus'), campSel, h('span', { class: 'field__help' }, 'Picks the fellowship we suggest. Gospel posters always use the GBMSF brand look.')),
         h('label', { class: 'field field--half' }, h('span', { class: 'field__label' }, 'Paper size'), sizeSel),
         h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Places (one per line)'), places, h('span', { class: 'field__help' }, 'Each place gets its own poster tag, so the statistics show which spot gets scanned. Leave empty for one poster per question.'))),
