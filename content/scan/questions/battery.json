@@ -1,0 +1,20 @@
+{
+  "kind": "general",
+  "line": "Phone: 100%. You: 2%.",
+  "need": "",
+  "colour": "yellow",
+  "verses": [
+    {
+      "ref": "Isaiah 40:31",
+      "text": "but those who wait for Yahweh will renew their strength. They will mount up with wings like eagles. They will run, and not be weary. They will walk, and not faint."
+    },
+    {
+      "ref": "Matthew 11:28",
+      "text": "“Come to me, all you who labor and are heavily burdened, and I will give you rest.”"
+    }
+  ],
+  "reveal": "We never let our phones die, but we run ourselves empty. Our strength is renewed when we wait on God and come to him.",
+  "bridgeLabel": "How do I recharge?",
+  "bridgeText": "The deepest tiredness is not our workload. It is the distance between us and God.",
+  "order": 9
+}

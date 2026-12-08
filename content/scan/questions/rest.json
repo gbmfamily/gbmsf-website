@@ -1,11 +1,17 @@
 {
   "kind": "gospel",
   "line": "I will give you rest.",
-  "need": "Rest",
+  "sub": "You don't have to figure everything out alone.",
+  "need": "",
   "colour": "navy",
-  "verseRef": "Matthew 11:28–29",
-  "verseText": "“Come to me, all you who labor and are heavily burdened, and I will give you rest. Take my yoke upon you, and learn from me, for I am gentle and humble in heart; and you will find rest for your souls.”",
-  "reveal": "Jesus is gentle. He does not add to your load. He takes the heaviest part of it.",
-  "bridgeLabel": "What is the heaviest part?",
-  "bridgeText": "The weight no one can carry for us is our sin. Jesus came to carry it."
+  "verses": [
+    {
+      "ref": "Matthew 11:28–30",
+      "text": "“Come to me, all you who labor and are heavily burdened, and I will give you rest. Take my yoke upon you, and learn from me, for I am gentle and humble in heart; and you will find rest for your souls. For my yoke is easy, and my burden is light.”"
+    }
+  ],
+  "reveal": "Life can be exhausting. The pressure to succeed, academic demands, expectations, personal struggles and uncertainty can leave you overwhelmed.\n\nJesus invites everyone who is weary and burdened. He offers rest that goes beyond sleep: rest for your soul.\n\nYou don't have to carry every burden by yourself. Come to him.",
+  "bridgeLabel": "How do I come?",
+  "bridgeText": "Coming to Jesus starts with seeing why we need him.",
+  "order": 2
 }

@@ -1,11 +1,16 @@
 {
   "kind": "general",
-  "line": "God’s pass mark is 100%. What’s your score?",
-  "need": "Falling short",
+  "line": "Pass mark: 100%. Your score?",
+  "need": "",
   "colour": "yellow",
-  "verseRef": "Romans 3:23",
-  "verseText": "For all have sinned, and fall short of the glory of God;",
-  "reveal": "Nobody scores 100%. Not the best student, not the most religious person. We all fall short. That sounds like bad news, but it is where good news starts.",
+  "verses": [
+    {
+      "ref": "Romans 3:23",
+      "text": "for all have sinned, and fall short of the glory of God…"
+    }
+  ],
+  "reveal": "Nobody scores 100%. Not the best student, not the most religious person. We all fall short. That is where good news starts.",
   "bridgeLabel": "So what now?",
-  "bridgeText": "If no one can pass on their own, there has to be another way. God made one."
+  "bridgeText": "If no one can pass on their own, there has to be another way. God made one.",
+  "order": 15
 }

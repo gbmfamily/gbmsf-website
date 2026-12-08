@@ -40,7 +40,7 @@ Each place gets its own tag (for example `fuadsi-library`), printed small in the
 
 ## Add a question
 
-**Questions → + New question.** Fill the verse (WEB), the reveal text (about 40 words), the go-deeper button and the bridge screen. Untick **Draft**, then Publish.
+**Questions → + New question.** Fill the subtext (optional), the verses (WEB), the reveal text, the go-deeper button and the bridge screen. Untick **Draft**, then Publish.
 
 Do not delete or rename a question that is on printed posters.
 

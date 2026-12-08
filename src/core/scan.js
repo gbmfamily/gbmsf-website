@@ -31,7 +31,7 @@
     return { bg, fg: ink(bg), btn, btnFg: ink(btn) };
   }
   function themeOf(q, campus) {
-    if (q.kind === 'gospel' && campus) return campusColours(campus);
+    if (q.kind === 'gospel' && campus && okHex(campus.colour)) return campusColours(campus);
     return COLOURS[q.colour] || COLOURS.navy;
   }
 
@@ -41,14 +41,18 @@
     raw = raw || {};
     const cfg = Object.assign({ steps: [], prayer: '', notYet: '' }, raw.settings || {});
     const questions = (raw.questions || []).filter((q) => q && q.slug && q.line && (!q.draft || (opts && opts.preview)))
-      .map((q) => Object.assign({ kind: 'general' }, q)).sort((a, b) => a.slug.localeCompare(b.slug));
+      .map((q) => Object.assign({ kind: 'general' }, q, { verses: versesOf(q) })).sort((a, b) => (a.order || 99) - (b.order || 99) || a.slug.localeCompare(b.slug));
     const campuses = (raw.campuses || []).filter((c) => c && c.slug && (c.short || c.name)).map((c0) => {
       const c = Object.assign({}, c0);
       c.chapterObj = c.chapter ? m.chapterBySlug[c.chapter] || null : null;
       return c;
-    }).sort((a, b) => a.slug.localeCompare(b.slug));
+    });
+    m.chapters.forEach((ch) => { if (!campuses.some((c) => c.slug === ch.slug)) campuses.push({ slug: ch.slug, short: ch.shortName + (ch.campus ? ' ' + ch.campus : ''), name: ch.name, state: ch.state, chapter: ch.slug, chapterObj: ch, auto: true }); });
+    campuses.sort((a, b) => a.slug.localeCompare(b.slug));
     return { cfg, questions, campuses, general: questions.filter((q) => q.kind !== 'gospel'), gospel: questions.filter((q) => q.kind === 'gospel') };
   }
+  function versesOf(q) { const v = (q.verses || []).filter((x) => x && x.text); return v.length ? v : (q.verseText ? [{ ref: q.verseRef || '', text: q.verseText }] : []); }
+  const paras = (t, cls) => String(t || '').split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(x) + '</p>').join('');
   const askPath = (q) => '/ask/' + q.slug + '/';
   const goPath = (c, q) => '/go/' + c.slug + '/' + q.slug + '/';
 
@@ -63,7 +67,7 @@
     const m = ctx.m;
     const chapters = m.chapters.map((c) => Object.assign({ k: c.slug }, chapterBrief(ctx, c)));
     const campuses = {};
-    S.campuses.forEach((c) => { campuses[c.slug] = { n: c.name || c.short, s: c.short || c.name, st: c.state || '', ch: c.chapterObj ? c.chapterObj.slug : '' }; });
+    S.campuses.filter((c) => !c.auto).forEach((c) => { campuses[c.slug] = { n: c.name || c.short, s: c.short || c.name, st: c.state || '', ch: c.chapterObj ? c.chapterObj.slug : '' }; });
     // chapters are campuses too, so a poster tagged lautech-... suggests GBMSF LAUTECH without a theme file
     m.chapters.forEach((c) => { if (!campuses[c.slug]) campuses[c.slug] = { n: c.name, s: c.shortName + (c.campus ? ' ' + c.campus : ''), st: c.state || '', ch: c.slug }; });
     const st = m.settings;
@@ -74,7 +78,7 @@
   const CSS = (t) => ':root{--tint:' + (t.fg === '#FFFFFF' || t.fg === '#ffffff' ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.3)') + ';--bg:' + t.bg + ';--fg:' + t.fg + ';--btn:' + t.btn + ';--btnfg:' + t.btnFg + ';--ink:#120E3A}' +
     '*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--fg);font:400 1.125rem/1.55 "Outfit Variable",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}' +
     'a{color:inherit}main{flex:1;display:flex;flex-direction:column;width:100%;max-width:34rem;margin:0 auto;padding:max(1.25rem,env(safe-area-inset-top)) 1.25rem 1rem}' +
-    '.top{display:flex;align-items:center;gap:.75rem;padding:.25rem 0 1rem;font-weight:700;font-size:.95rem;line-height:1.25}.top img{width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff;padding:3px}.top small{display:block;font-weight:500;opacity:.85}' +
+    '.top{display:flex;align-items:center;gap:.75rem;padding:.25rem 0 1rem;font-weight:700;font-size:.95rem;line-height:1.25}.top img,.top .mk{width:44px;height:44px;flex:none;object-fit:contain;border-radius:10px;background:#fff;padding:4px;display:grid;place-items:center}.top .mk svg{width:100%;height:100%}.sub{font-size:1.25rem;font-weight:600;opacity:.92;margin:-.25rem 0 1rem}.invite{background:var(--tint);border-radius:14px;padding:.9rem 1rem;margin:0 0 1rem;font-size:1rem}.invite a{font-weight:700}.top small{display:block;font-weight:500;opacity:.85}' +
     '.sc{flex:1;display:flex;flex-direction:column;justify-content:center;padding:1rem 0 1.5rem}.js .sc{display:none}.js .sc.on{display:flex}.nojs-sep{border:0;border-top:2px solid currentColor;opacity:.25;margin:2rem 0}.js .nojs-sep{display:none}' +
     'h1,h2{font-weight:800;letter-spacing:-.02em;margin:0 0 1rem;line-height:1.08}h1{font-size:clamp(2.25rem,10vw,3.4rem)}h2{font-size:clamp(1.9rem,8vw,2.6rem)}.kick{font-size:.85rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.85;margin:0 0 .6rem}' +
     'p{margin:0 0 1rem}.lead{font-size:1.2rem}blockquote{margin:0 0 1.25rem;padding:1rem 1.1rem;border-left:5px solid var(--btn);background:var(--tint);border-radius:0 14px 14px 0;font-size:1.2rem;line-height:1.5}blockquote cite{display:block;margin-top:.5rem;font-style:normal;font-weight:700;font-size:1rem}' +
@@ -100,16 +104,19 @@
     const topName = ch ? ch.title : (s.siteName || fellowName);
     const others = gospel ? [] : S.general.filter((x) => x.slug !== q.slug).map((x) => x.slug);
     const nextNoJs = others.length ? ctx.url('/ask/' + others[0] + '/') : '';
-    const top = gospel ? '<header class="top">' + (campus.logo ? '<img src="' + esc(ctx.media(campus.logo)) + '" alt="">' : '') + '<span>' + esc(topName) + '<small>For students of ' + esc(campus.short || campus.name) + '</small></span></header>' : '';
+    const top = gospel ? '<header class="top"><span class="mk" aria-hidden="true">' + G.brand.mark('color') + '</span>' + (campus.logo ? '<img src="' + esc(ctx.media(campus.logo)) + '" alt="">' : '') + '<span>' + esc(topName) + '<small>For students of ' + esc(campus.short || campus.name) + '</small></span></header>' : '';
     const sec = (id, inner, extra) => '<section class="sc' + (extra || '') + '" id="' + id + '" data-step="' + id + '" aria-labelledby="' + id + '-h">' + inner + '</section><hr class="nojs-sep">';
+    const invite = !gospel ? '' : ch
+      ? '<p class="invite">You are welcome at <b>' + esc(ch.title) + '</b>.' + (meetLine(ch) ? ' ' + esc(meetLine(ch)) + '.' : '') + ' <a href="' + ctx.url(ch.path) + '">Join us</a></p>'
+      : '<p class="invite">No GBMSF fellowship at ' + esc(campus.short || campus.name) + ' yet. Join a Bible-believing fellowship on campus. We will help you find one.</p>';
     let body = '';
     // 1-2: question + reveal
-    body += sec('scan', (gospel ? '' : '') + '<h1 id="scan-h">' + esc(q.line) + '</h1>' +
+    body += sec('scan', (gospel ? '' : '') + '<h1 id="scan-h">' + esc(q.line) + '</h1>' + (q.sub ? '<p class="sub">' + esc(q.sub) + '</p>' : '') +
       '<div class="bar" data-before><button class="b" type="button" data-reveal>Reveal</button></div>' +
-      '<div class="rv" data-after>' + verse(q.verseRef, q.verseText) + (q.reveal ? '<p class="lead">' + esc(q.reveal) + '</p>' : '') +
+      '<div class="rv" data-after>' + (q.verses[0] ? verse(q.verses[0].ref, q.verses[0].text) : '') + paras(q.reveal, 'lead') + invite +
       '<div class="bar"><a class="b" href="#bridge" data-go="bridge">' + esc(q.bridgeLabel || 'Go deeper') + '</a>' + (others.length ? '<a class="b b2" href="' + esc(nextNoJs) + '" data-more>Another question</a>' : '') + '</div></div>', ' on');
     // 3: bridge
-    body += sec('bridge', '<p class="kick">' + esc(q.bridgeLabel || 'Go deeper') + '</p><h2 id="bridge-h">' + esc(q.bridgeText || '') + '</h2><div class="bar"><a class="b" href="#g1" data-go="g1">Keep going</a></div>');
+    body += sec('bridge', '<p class="kick">' + esc(q.bridgeLabel || 'Go deeper') + '</p><h2 id="bridge-h">' + esc(q.bridgeText || '') + '</h2>' + q.verses.slice(1).map((v) => verse(v.ref, v.text)).join('') + '<div class="bar"><a class="b" href="#g1" data-go="g1">Keep going</a></div>');
     // 4: gospel path
     steps.forEach((st, i) => {
       const id = 'g' + (i + 1), next = i + 1 < steps.length ? 'g' + (i + 2) : 'respond';

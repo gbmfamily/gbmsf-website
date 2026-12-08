@@ -1,0 +1,25 @@
+{
+  "kind": "gospel",
+  "line": "Do you love me?",
+  "sub": "It's more than just saying the words.",
+  "need": "",
+  "colour": "orange",
+  "verses": [
+    {
+      "ref": "John 21:15–17",
+      "text": "So when they had eaten their breakfast, Jesus said to Simon Peter, “Simon, son of Jonah, do you love me more than these?” He said to him, “Yes, Lord; you know that I have affection for you.” He said to him, “Feed my lambs.” He said to him again a second time, “Simon, son of Jonah, do you love me?” He said to him, “Yes, Lord; you know that I have affection for you.” He said to him, “Tend my sheep.” He said to him the third time, “Simon, son of Jonah, do you have affection for me?” Peter was grieved because he asked him the third time, “Do you have affection for me?” He said to him, “Lord, you know everything. You know that I have affection for you.” Jesus said to him, “Feed my sheep.”"
+    },
+    {
+      "ref": "John 14:15",
+      "text": "If you love me, keep my commandments."
+    },
+    {
+      "ref": "1 John 4:19",
+      "text": "We love him, because he first loved us."
+    }
+  ],
+  "reveal": "Love is more than a feeling or a beautiful statement. It shows in our choices, priorities and actions.\n\nJesus asked Peter a question that went beyond words: “Do you love me?”\n\nDo you love Jesus? Does that love show in the way you live?",
+  "bridgeLabel": "Where does love start?",
+  "bridgeText": "Coming to Jesus starts with seeing why we need him.",
+  "order": 5
+}

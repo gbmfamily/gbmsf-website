@@ -1103,7 +1103,7 @@
     if (sub === 'questions') {
       var keys = Object.keys(sd.questions).sort(function (a, b) { return (sd.questions[a].kind === 'gospel') - (sd.questions[b].kind === 'gospel') || a.localeCompare(b); });
       out.push(h('div', { class: 'row', style: { margin: '0 0 1rem' } }, h('button', { class: 'btn-p', onclick: function () { newScanQuestion(); } }, '+ New question')));
-      out.push(h('div', { class: 'rows' }, keys.map(function (k) { var q = sd.questions[k], t = scanTheme(q, null); return h('button', { class: 'rowitem', onclick: function () { go('scan', 'q:' + k); } }, h('span', { class: 'sd-dot', style: { background: q.kind === 'gospel' ? 'linear-gradient(135deg,#1B1464,#FFD35D)' : t.bg } }), h('b', null, q.line || k), h('span', { class: 'muted' }, (q.kind === 'gospel' ? 'Gospel page · /go/…/' : '/ask/') + k + '/' + (q.verseRef ? ' · ' + q.verseRef : '')), q.draft ? h('span', { class: 'pill' }, 'Draft') : null); })));
+      out.push(h('div', { class: 'rows' }, keys.map(function (k) { var q = sd.questions[k], t = scanTheme(q, null); return h('button', { class: 'rowitem', onclick: function () { go('scan', 'q:' + k); } }, h('span', { class: 'sd-dot', style: { background: q.kind === 'gospel' ? 'linear-gradient(135deg,#1B1464,#FFD35D)' : t.bg } }), h('b', null, q.line || k), h('span', { class: 'muted' }, (q.kind === 'gospel' ? 'Gospel page · /go/…/' : '/ask/') + k + '/' + (q.verses && q.verses[0] ? ' · ' + q.verses[0].ref : q.verseRef ? ' · ' + q.verseRef : '')), q.draft ? h('span', { class: 'pill' }, 'Draft') : null); })));
       return out;
     }
     if (sub === 'campuses') {
@@ -1147,13 +1147,13 @@
       var out = [];
       Object.keys(ps.qs).filter(function (k) { return ps.qs[k] && sd.questions[k]; }).forEach(function (k) {
         var q = sd.questions[k], gospel = q.kind === 'gospel';
-        if (gospel && !theme) return;
+        if (gospel && !camp) return;
         places.forEach(function (pl) {
           var tag = [camp, U.slugify(pl)].filter(Boolean).join('-').slice(0, 40).replace(/-+$/, '');
           var path = gospel ? '/go/' + camp + '/' + k + '/' : '/ask/' + k + '/';
-          var ch = theme && theme.chapter && state.data.chapters[theme.chapter];
-          out.push({ id: k, place: pl, tag: tag, line: q.line, cta: gospel ? 'Scan to read more' : 'Scan for the answer', theme: scanTheme(q, theme || null), url: siteHost() + path + (tag ? '?s=' + tag : ''), shortUrl: siteHost().replace(/^https?:\/\//, '') + path.replace(/\/$/, ''), size: ps.size,
-            branded: gospel ? { logo: theme.logo ? mediaUrl(theme.logo) : '', title: ch ? 'GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') : (state.data.settings.siteName || 'GBMSF'), sub: 'For students of ' + (theme.short || theme.name) } : null });
+          var ch = (theme && theme.chapter && state.data.chapters[theme.chapter]) || (!theme && camp && state.data.chapters[camp]);
+          out.push({ id: k, place: pl, tag: tag, line: q.line, cta: 'Scan here', theme: scanTheme(q, theme && /^#[0-9a-f]{6}$/i.test(theme.colour || '') ? theme : null), url: siteHost() + path + (tag ? '?s=' + tag : ''), shortUrl: siteHost().replace(/^https?:\/\//, '') + path.replace(/\/$/, ''), size: ps.size,
+            sub: q.sub || '', invite: gospel && ch ? 'You are welcome at GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') + '.' : '', branded: gospel ? { logo: theme && theme.logo ? mediaUrl(theme.logo) : '', title: ch ? 'GBMSF ' + ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter') : (state.data.settings.siteName || 'GBMSF'), sub: 'For students of ' + (theme ? theme.short || theme.name : ch.shortName + (ch.campus ? ' ' + ch.campus : '')) } : null });
         });
       });
       return out;
@@ -1172,7 +1172,7 @@
     function batchName() { return 'Scan posters' + (ps.campus ? ' - ' + ps.campus.toUpperCase() : '') + ' - ' + ps.size; }
     function draw() {
       var items = list(); grid.innerHTML = '';
-      info.textContent = items.length + ' poster' + (items.length === 1 ? '' : 's') + ' · ' + ps.size + (ps.campus && !sd.campuses[ps.campus] ? '' : '') + (Object.keys(ps.qs).some(function (k) { return ps.qs[k] && sd.questions[k] && sd.questions[k].kind === 'gospel'; }) && !sd.campuses[ps.campus] ? ' · Gospel pages need a campus theme, so they are left out.' : '');
+      info.textContent = items.length + ' poster' + (items.length === 1 ? '' : 's') + ' · ' + ps.size + (ps.campus && !sd.campuses[ps.campus] ? '' : '') + (Object.keys(ps.qs).some(function (k) { return ps.qs[k] && sd.questions[k] && sd.questions[k].kind === 'gospel'; }) && !ps.campus ? ' · Gospel pages need a campus, so they are left out.' : '');
       P.loadFont().then(function () {
         items.slice(0, 24).forEach(function (x) { var it = Object.assign({}, x, { branded: x.branded ? Object.assign({}, x.branded) : null }); grid.appendChild(h('figure', { class: 'sd-poster' }, h('div', { class: 'sd-poster__art', html: P.svg(it) }), h('figcaption', null, h('b', null, x.tag || '(no tag)'), h('small', null, x.url)))); });
         if (items.length > 24) grid.appendChild(h('p', { class: 'muted' }, '+ ' + (items.length - 24) + ' more in the download'));

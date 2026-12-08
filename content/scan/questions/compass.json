@@ -1,0 +1,20 @@
+{
+  "kind": "general",
+  "line": "Lost your compass?",
+  "need": "",
+  "colour": "red",
+  "verses": [
+    {
+      "ref": "Proverbs 3:5–6",
+      "text": "Trust in Yahweh with all your heart, and don’t lean on your own understanding. In all your ways acknowledge him, and he will make your paths straight."
+    },
+    {
+      "ref": "John 14:6",
+      "text": "Jesus said to him, “I am the way, the truth, and the life. No one comes to the Father, except through me.”"
+    }
+  ],
+  "reveal": "Without direction, we lose our way. Jesus didn't just show the way: he said he is the way.",
+  "bridgeLabel": "Where does the way lead?",
+  "bridgeText": "Jesus said no one comes to the Father except through him. Why do we need a way back?",
+  "order": 13
+}

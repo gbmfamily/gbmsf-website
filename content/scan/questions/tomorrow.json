@@ -1,0 +1,20 @@
+{
+  "kind": "general",
+  "line": "Can you outrun tomorrow?",
+  "need": "",
+  "colour": "orange",
+  "verses": [
+    {
+      "ref": "Matthew 6:34",
+      "text": "Therefore don’t be anxious for tomorrow, for tomorrow will be anxious for itself. Each day’s own evil is sufficient."
+    },
+    {
+      "ref": "James 4:13–14",
+      "text": "Come now, you who say, “Today or tomorrow let’s go into this city, and spend a year there, trade, and make a profit.” Whereas you don’t know what your life will be like tomorrow. For what is your life? For you are a vapor that appears for a little time, and then vanishes away."
+    }
+  ],
+  "reveal": "Tomorrow comes whether we're ready or not, and none of us knows what it holds. God calls us to trust him today.",
+  "bridgeLabel": "What if tomorrow never comes?",
+  "bridgeText": "Life is short. The most important question is where we stand with God today.",
+  "order": 11
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "general",
+  "line": "Lost. Still moving?",
+  "need": "",
+  "colour": "blue",
+  "verses": [
+    {
+      "ref": "Luke 15:4–7",
+      "text": "“Which of you men, if you had one hundred sheep, and lost one of them, wouldn’t leave the ninety-nine in the wilderness, and go after the one that was lost, until he found it? When he has found it, he carries it on his shoulders, rejoicing. When he comes home, he calls together his friends and his neighbors, saying to them, ‘Rejoice with me, for I have found my sheep which was lost!’ I tell you that even so there will be more joy in heaven over one sinner who repents, than over ninety-nine righteous people who need no repentance.”"
+    },
+    {
+      "ref": "John 14:6",
+      "text": "Jesus said to him, “I am the way, the truth, and the life. No one comes to the Father, except through me.”"
+    }
+  ],
+  "reveal": "You can be busy and still be lost. Jesus came looking for the lost, and he is the way.",
+  "bridgeLabel": "How did we get lost?",
+  "bridgeText": "We all wandered from God, each in our own direction.",
+  "order": 10
+}

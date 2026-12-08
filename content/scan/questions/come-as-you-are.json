@@ -1,11 +1,21 @@
 {
   "kind": "gospel",
   "line": "Come as you are.",
-  "need": "Invitation",
-  "colour": "deep",
-  "verseRef": "John 6:37",
-  "verseText": "All those whom the Father gives me will come to me. He who comes to me I will in no way throw out.",
-  "reveal": "You do not have to clean up first. Jesus does not turn away anyone who comes to him. Not your past, not your questions, not your doubts.",
+  "sub": "You don't have to be perfect to come to me.",
+  "need": "",
+  "colour": "blue",
+  "verses": [
+    {
+      "ref": "Matthew 11:28",
+      "text": "“Come to me, all you who labor and are heavily burdened, and I will give you rest.”"
+    },
+    {
+      "ref": "John 6:37",
+      "text": "All those whom the Father gives me will come to me. He who comes to me I will in no way throw out."
+    }
+  ],
+  "reveal": "You don't have to have everything figured out before coming to Jesus.\n\nBring your questions, burdens, weaknesses and struggles. His invitation is not for perfect people, but for people who know they need him.\n\nYou can come to him today.",
   "bridgeLabel": "How do I come?",
-  "bridgeText": "Coming to Jesus starts with seeing why we need him."
+  "bridgeText": "Coming to Jesus starts with seeing why we need him.",
+  "order": 10
 }

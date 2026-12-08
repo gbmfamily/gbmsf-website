@@ -1,0 +1,20 @@
+{
+  "kind": "general",
+  "line": "Run from your reflection?",
+  "need": "",
+  "colour": "blue",
+  "verses": [
+    {
+      "ref": "James 1:22–25",
+      "text": "But be doers of the word, and not only hearers, deluding your own selves. For if anyone is a hearer of the word and not a doer, he is like a man looking at his natural face in a mirror; for he sees himself, and goes away, and immediately forgets what kind of man he was. But he who looks into the perfect law of freedom and continues, not being a hearer who forgets, but a doer of the work, this man will be blessed in what he does."
+    },
+    {
+      "ref": "Psalm 139:23–24",
+      "text": "Search me, God, and know my heart. Try me, and know my thoughts. See if there is any wicked way in me, and lead me in the everlasting way."
+    }
+  ],
+  "reveal": "God's Word is a mirror. It shows us who we really are, not who we pretend to be. The question is what we do after we look.",
+  "bridgeLabel": "What does the mirror show?",
+  "bridgeText": "When we look honestly, we see more than flaws. We see our need for God.",
+  "order": 4
+}

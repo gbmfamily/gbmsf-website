@@ -1,0 +1,21 @@
+{
+  "kind": "gospel",
+  "line": "I know your name.",
+  "sub": "You are not just another face in the crowd.",
+  "need": "",
+  "colour": "navy",
+  "verses": [
+    {
+      "ref": "Isaiah 43:1",
+      "text": "But now Yahweh who created you, Jacob, and he who formed you, Israel, says: “Don’t be afraid, for I have redeemed you. I have called you by your name. You are mine.”"
+    },
+    {
+      "ref": "John 10:3",
+      "text": "The gatekeeper opens the gate for him, and the sheep listen to his voice. He calls his own sheep by name, and leads them out."
+    }
+  ],
+  "reveal": "When you feel unnoticed or forgotten, remember: God knows you personally.\n\nYou are known by your Creator, and he calls you his own. Your worth is not measured by attention or performance.\n\nYou are seen. You are known.",
+  "bridgeLabel": "Why does he call me?",
+  "bridgeText": "Coming to Jesus starts with seeing why we need him.",
+  "order": 8
+}

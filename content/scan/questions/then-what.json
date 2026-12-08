@@ -1,11 +1,16 @@
 {
   "kind": "general",
   "line": "Degree. Job. Money. Then what?",
-  "need": "Purpose",
-  "colour": "orange",
-  "verseRef": "Mark 8:36",
-  "verseText": "For what does it profit a man, to gain the whole world, and forfeit his life?",
+  "need": "",
+  "colour": "blue",
+  "verses": [
+    {
+      "ref": "Mark 8:36",
+      "text": "For what does it profit a man, to gain the whole world, and forfeit his life?"
+    }
+  ],
   "reveal": "Good plans are good. But a life can tick every box and still miss the point. Jesus asks what your life is for, not just what it will get.",
   "bridgeLabel": "What is worth living for?",
-  "bridgeText": "You were made by God and for God. Life makes sense when we come back to him."
+  "bridgeText": "You were made by God and for God. Life makes sense when we come back to him.",
+  "order": 16
 }

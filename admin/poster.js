@@ -53,8 +53,10 @@
     var top = m;
     if (p.branded) {
       var lh = 20 * k;
-      if (p.branded.logo) { out += '<rect x="' + m + '" y="' + top + '" width="' + lh + '" height="' + lh + '" rx="' + 3 * k + '" fill="#fff"/><image x="' + (m + 1.2 * k) + '" y="' + (top + 1.2 * k) + '" width="' + (lh - 2.4 * k) + '" height="' + (lh - 2.4 * k) + '" preserveAspectRatio="xMidYMid meet" href="' + p.branded.logo + '" xlink:href="' + p.branded.logo + '"/>'; }
-      var tx = p.branded.logo ? m + lh + 5 * k : m;
+      var tile = function (x) { return '<rect x="' + x + '" y="' + top + '" width="' + lh + '" height="' + lh + '" rx="' + 3 * k + '" fill="#fff"/>'; };
+      out += tile(m) + G.brand.mark('color').replace(/^<svg/, '<svg x="' + (m + 2 * k) + '" y="' + (top + 2 * k) + '" width="' + (lh - 4 * k) + '" height="' + (lh - 4 * k) + '"');
+      var tx = m + lh + 5 * k;
+      if (p.branded.logo) { var lx = m + lh + 3 * k; out += tile(lx) + '<image x="' + (lx + 1.2 * k) + '" y="' + (top + 1.2 * k) + '" width="' + (lh - 2.4 * k) + '" height="' + (lh - 2.4 * k) + '" preserveAspectRatio="xMidYMid meet" href="' + p.branded.logo + '" xlink:href="' + p.branded.logo + '"/>'; tx = lx + lh + 5 * k; }
       out += textBlock([p.branded.title], tx, top + 8.5 * k, 7 * k, 1, t.fg, 800) + textBlock([p.branded.sub], tx, top + 16 * k, 5 * k, 1, t.fg, 500);
       top += lh + 8 * k;
     }
@@ -65,17 +67,22 @@
     out += '<rect x="' + m + '" y="' + cardY + '" width="' + cardW + '" height="' + cardH + '" rx="' + 7 * k + '" fill="#FFFFFF"/>';
     out += '<path d="' + qrPath(q, qx + quiet * mod, qy + quiet * mod, mod) + '" fill="#000000"/>';
     var ctaX = qx + qBox + 5 * k, ctaW = m + cardW - 6 * k - ctaX;
-    var cta = fit(p.cta || 'Scan for the answer', 800, ctaW, 26 * k, 1.05, 13 * k);
+    var cta = fit(p.cta || 'Scan here', 800, ctaW, 26 * k, 1.05, 13 * k);
     out += textBlock(cta.lines, ctaX, cardY + 12 * k + cta.size * 0.8, cta.size, 1.05, '#120E3A', 800);
     var urlFit = fit(p.shortUrl, 600, ctaW, 13 * k, 1.15, 5.2 * k);
     out += textBlock(urlFit.lines, ctaX, cardY + cardH - 9 * k - (urlFit.lines.length - 1) * urlFit.size * 1.15, urlFit.size, 1.15, '#3B3863', 600);
     out += '<rect x="' + ctaX + '" y="' + (cardY + 12 * k + cta.lines.length * cta.size * 1.05 + 2 * k) + '" width="' + 16 * k + '" height="' + 1.6 * k + '" rx="' + 0.8 * k + '" fill="' + (t.bg === '#FFFFFF' ? '#120E3A' : t.bg) + '"/>';
+    // gentle invitation above the card (gospel posters at a campus with a fellowship)
+    var inv = 0;
+    if (p.invite) { var iv = fit(p.invite, 600, W - 2 * m, 12 * k, 1.2, 5.5 * k); inv = iv.lines.length * iv.size * 1.2 + 4 * k; out += textBlock(iv.lines, m, cardY - 5 * k - (iv.lines.length - 1) * iv.size * 1.2, iv.size, 1.2, t.fg, 600); }
     // the question, as big as it fits
-    var boxTop = top + 4 * k, boxH = cardY - boxTop - 12 * k;
-    var f = fit(p.line, 800, W - 2 * m, boxH, 1.04, 40 * k);
-    var blockH = f.lines.length * f.size * 1.04;
+    var boxTop = top + 4 * k, boxH = cardY - boxTop - 12 * k - inv;
+    var subF = p.sub ? fit(p.sub, 600, W - 2 * m, 30 * k, 1.2, 11 * k) : null, subH = subF ? subF.lines.length * subF.size * 1.2 + 6 * k : 0;
+    var f = fit(p.line, 800, W - 2 * m, boxH - subH, 1.04, 40 * k);
+    var blockH = f.lines.length * f.size * 1.04 + subH;
     var y0 = boxTop + Math.max(0, (boxH - blockH) / 2) + f.size * 0.82;
     out += textBlock(f.lines, m, y0, f.size, 1.04, t.fg, 800);
+    if (subF) out += textBlock(subF.lines, m, y0 + (f.lines.length - 1) * f.size * 1.04 + f.size * 0.3 + 6 * k + subF.size, subF.size, 1.2, t.fg, 600);
     // tiny tag so the team knows where each poster goes
     if (p.tag) out += textBlock([p.tag], W - m, H - 5 * k, 3 * k, 1, t.fg, 500, 'end').replace('<text ', '<text opacity="0.7" ');
     return out + '</svg>';

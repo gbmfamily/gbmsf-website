@@ -1,0 +1,16 @@
+{
+  "kind": "general",
+  "line": "Plant maize. Harvest beans?",
+  "need": "",
+  "colour": "navy",
+  "verses": [
+    {
+      "ref": "Galatians 6:7–8",
+      "text": "Don’t be deceived. God is not mocked, for whatever a man sows, that he will also reap. For he who sows to his own flesh will from the flesh reap corruption. But he who sows to the Spirit will from the Spirit reap eternal life."
+    }
+  ],
+  "reveal": "No farmer expects that. Whatever we sow, we reap. Our choices today grow into our life tomorrow.",
+  "bridgeLabel": "What have I been sowing?",
+  "bridgeText": "We have all sown things we wouldn't want to harvest. Is there a way out?",
+  "order": 8
+}

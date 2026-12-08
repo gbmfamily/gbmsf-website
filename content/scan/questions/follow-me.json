@@ -1,0 +1,21 @@
+{
+  "kind": "gospel",
+  "line": "Follow me.",
+  "sub": "There's more to life than where you are going.",
+  "need": "",
+  "colour": "red",
+  "verses": [
+    {
+      "ref": "Matthew 4:19",
+      "text": "He said to them, “Come after me, and I will make you fishers for men.”"
+    },
+    {
+      "ref": "John 10:27",
+      "text": "My sheep hear my voice, and I know them, and they follow me."
+    }
+  ],
+  "reveal": "We spend so much of our lives following different paths, trends, ambitions and people. But have you ever considered following the One who knows the way?\n\nJesus invites you into a relationship with him. Not only to follow his teachings, but to know him personally and live the life he offers.\n\nWho are you following?",
+  "bridgeLabel": "How do I follow him?",
+  "bridgeText": "Coming to Jesus starts with seeing why we need him.",
+  "order": 1
+}
