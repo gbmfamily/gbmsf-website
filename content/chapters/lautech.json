@@ -16,7 +16,7 @@
   "heroPhoto": "",
   "founded": "",
   "venue": {
-    "name": "Venue to be confirmed",
+    "name": "300 Level Statistics Lecture Hall, behind the Lab Complex Building",
     "address": "Ladoke Akintola University of Technology, Ogbomoso, Oyo State",
     "lat": 8.169,
     "lng": 4.266,
@@ -26,24 +26,29 @@
   },
   "meetings": [
     {
-      "title": "Sunday Worship Service",
+      "title": "Sunday School",
       "day": "Sunday",
-      "time": ""
+      "time": "08:00"
     },
     {
-      "title": "Mid-week Bible Study",
-      "day": "Wednesday",
-      "time": ""
+      "title": "Sunday Worship Service",
+      "day": "Sunday",
+      "time": "09:00"
     },
     {
       "title": "Prayer Meeting",
+      "day": "Wednesday",
+      "time": "17:00"
+    },
+    {
+      "title": "Bible Study",
       "day": "Friday",
-      "time": ""
+      "time": "17:00"
     }
   ],
   "contact": {
-    "phone": "",
-    "whatsapp": "",
+    "phone": "+234 707 829 2026",
+    "whatsapp": "+234 707 829 2026",
     "email": "",
     "instagram": "",
     "facebook": "",
