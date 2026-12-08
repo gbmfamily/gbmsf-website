@@ -1,6 +1,14 @@
 {
   "events": [
     {
+      "title": "New event",
+      "chapter": "national",
+      "date": "",
+      "summary": "",
+      "body": "",
+      "slug": "new-event"
+    },
+    {
       "slug": "annual-students-convention",
       "title": "GBMSF Annual Students' Convention",
       "chapter": "national",
