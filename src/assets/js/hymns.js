@@ -179,34 +179,48 @@
     var st = { n: +n, i: 0, list: [], h: null, lang: lsGet('svc') || lang, lock: null, back: d.activeElement };
     if (svc) svc.close();
     var el = d.createElement('div'); el.className = 'svc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Service mode, hymn ' + st.n);
-    el.innerHTML = '<div class="svc__top"><span class="svc__num">' + st.n + '</span><div class="lang-toggle lang-toggle--dark" role="group" aria-label="Language">' +
+    var CHEV = function (dir) { return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>'; };
+    el.innerHTML = '<div class="svc__top"><span class="svc__num">' + st.n + '</span><div class="svc__tools"><div class="svc__seg" role="group" aria-label="Language">' +
       [['en', 'English'], ['yo', 'Yorùbá'], ['both', 'Both']].map(function (l) { return '<button type="button" data-svc-lang="' + l[0] + '">' + l[1] + '</button>'; }).join('') +
-      '</div><button type="button" class="svc__x" aria-label="Close service mode">×</button></div>' +
-      '<div class="svc__stage" aria-live="polite"><p class="hymn__wait">Loading hymn ' + st.n + '…</p></div>' +
-      '<div class="svc__bar"><button type="button" class="svc__nav" data-svc-go="-1" aria-label="Previous stanza">‹</button><span class="svc__dots"></span><button type="button" class="svc__nav" data-svc-go="1" aria-label="Next stanza">›</button></div>';
+      '</div><button type="button" class="svc__btn" data-svc-size="-1" aria-label="Smaller text">A−</button><button type="button" class="svc__btn" data-svc-size="1" aria-label="Bigger text">A+</button>' +
+      '<button type="button" class="svc__btn svc__x" aria-label="Close service mode"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>' +
+      '<div class="svc__stage" aria-live="polite"><p class="svc__wait">Loading hymn ' + st.n + '…</p></div>' +
+      '<div class="svc__bar"><button type="button" class="svc__btn svc__nav" data-svc-go="-1" aria-label="Previous stanza">' + CHEV(-1) + '</button><span class="svc__dots"></span><button type="button" class="svc__btn svc__nav" data-svc-go="1" aria-label="Next stanza">' + CHEV(1) + '</button></div>';
     body.appendChild(el); body.classList.add('svc-on');
     var stage = el.querySelector('.svc__stage'), dots = el.querySelector('.svc__dots');
+    st.scale = +(lsGet('svcScale') || 1);
     function lines(s, l) { var x = s[l]; return x && x.length ? x : null; }
+    function block(ls, l, tag) {
+      return '<div class="svc__block" lang="' + l + '">' + (tag ? '<span class="svc__lang">' + LANG[l] + '</span>' : '') + ls.map(function (x) { return '<span class="svc__l">' + esc(x) + '</span>'; }).join('') + '</div>';
+    }
     function draw() {
       el.querySelectorAll('[data-svc-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-svc-lang') === st.lang)); });
       if (!st.list.length) return;
-      var s = st.list[st.i], o = st.lang === 'yo' ? 'en' : 'yo', main = st.lang === 'both' ? 'en' : st.lang;
-      var a = lines(s, main) || lines(s, main === 'en' ? 'yo' : 'en') || [], b = st.lang === 'both' ? lines(s, 'yo') : null;
-      if (st.lang === 'both' && !lines(s, 'en')) b = null;
+      var s = st.list[st.i], en = lines(s, 'en'), yo = lines(s, 'yo'), html;
+      if (st.lang === 'both' && en && yo) html = block(en, 'en', true) + '<hr class="svc__rule">' + block(yo, 'yo', true);
+      else { var l = st.lang === 'yo' ? (yo ? 'yo' : 'en') : (en ? 'en' : 'yo'); html = block(l === 'en' ? en : yo, l, st.lang !== 'both' && l !== st.lang); }
+      var two = st.lang === 'both' && en && yo && stage.clientWidth > 760 && stage.clientWidth > stage.clientHeight;
       var label = s.type === 'refrain' ? 'Refrain' : 'Verse ' + (s.number || '');
-      stage.innerHTML = '<div class="svc__card' + (s.type === 'refrain' ? ' svc__card--ref' : '') + '"><span class="svc__label">' + label + '</span>' +
-        '<p class="svc__lines">' + a.map(esc).join('<br>') + '</p>' + (b ? '<p class="svc__lines svc__lines--alt" lang="yo">' + b.map(esc).join('<br>') + '</p>' : '') + '</div>';
+      stage.innerHTML = '<div class="svc__card' + (s.type === 'refrain' ? ' svc__card--ref' : '') + (two ? ' svc__card--two' : '') + '"><span class="svc__label">' + label + '</span><div class="svc__text">' + html + '</div></div>';
       fit();
-      dots.innerHTML = st.list.map(function (x, i) { return '<i class="' + (i === st.i ? 'on' : '') + (x.type === 'refrain' ? ' r' : '') + '"></i>'; }).join('') + '<b>' + (st.i + 1) + ' / ' + st.list.length + '</b>';
+      dots.innerHTML = st.list.map(function (x, i) { return '<i class="' + (i === st.i ? 'on' : '') + (x.type === 'refrain' ? ' r' : '') + '"></i>'; }).join('');
+      dots.setAttribute('aria-label', (st.i + 1) + ' of ' + st.list.length);
       el.querySelector('[data-svc-go="-1"]').disabled = st.i === 0;
       el.querySelector('[data-svc-go="1"]').disabled = st.i === st.list.length - 1;
     }
-    /* Largest type that fits the screen */
+    /* Type size: as large as fits with every line of the stanza on one line. If a line is too long for that
+       (small phone, long Yorùbá line), keep a comfortable size and let lines wrap evenly, never leaving one word alone. */
     function fit() {
-      var card = stage.firstChild; if (!card) return;
-      var size = Math.min(window.innerWidth / 9, window.innerHeight / 9, 72);
+      var card = stage.firstChild, ls = card && card.querySelectorAll('.svc__l'); if (!ls || !ls.length) return;
+      card.classList.remove('is-wrap'); card.style.fontSize = '100px';
+      var two = card.classList.contains('svc__card--two'), W = stage.clientWidth * (window.innerWidth < 600 ? .94 : .86);
+      var colW = two ? (W - 64) / 2 : W, widest = 0;
+      ls.forEach(function (l) { widest = Math.max(widest, l.getBoundingClientRect().width); });
+      var fitW = 100 * colW / widest, max = window.innerWidth < 600 ? 40 : 58, floor = window.innerWidth < 600 ? 22 : 26;
+      var size = Math.min(fitW, max) * st.scale;
+      if (size > fitW + .5 || size < floor) { card.classList.add('is-wrap'); size = Math.max(size, floor); }
       card.style.fontSize = size + 'px';
-      while (size > 15 && (card.scrollHeight > stage.clientHeight || card.scrollWidth > stage.clientWidth)) { size -= 2; card.style.fontSize = size + 'px'; }
+      while (size > 15 && card.scrollHeight > stage.clientHeight) { size -= 1; card.style.fontSize = size + 'px'; }
     }
     function go(k) { var j = Math.max(0, Math.min(st.list.length - 1, st.i + k)); if (j !== st.i) { st.i = j; draw(); } }
     function wake() {
@@ -219,19 +233,20 @@
       else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(e.key)) { e.preventDefault(); go(-1); }
     }
     function close() {
-      d.removeEventListener('keydown', onKey, true); d.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', fit);
+      d.removeEventListener('keydown', onKey, true); d.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', draw);
       try { if (st.lock) st.lock.release(); } catch (e) { /* ignore */ }
       try { if (d.fullscreenElement) d.exitFullscreen(); } catch (e) { /* ignore */ }
       el.remove(); body.classList.remove('svc-on'); svc = null;
       if (st.back && st.back.focus) st.back.focus();
     }
     svc = { close: close };
-    d.addEventListener('keydown', onKey, true); d.addEventListener('visibilitychange', onVis); window.addEventListener('resize', fit);
+    d.addEventListener('keydown', onKey, true); d.addEventListener('visibilitychange', onVis); window.addEventListener('resize', draw);
     el.addEventListener('click', function (e) {
       var t = e.target;
       if (t.closest('.svc__x')) return close();
       var l = t.closest('[data-svc-lang]'); if (l) { st.lang = l.getAttribute('data-svc-lang'); lsSet('svc', st.lang); return draw(); }
       var g = t.closest('[data-svc-go]'); if (g) return go(+g.getAttribute('data-svc-go'));
+      var z = t.closest('[data-svc-size]'); if (z) { st.scale = Math.max(.7, Math.min(1.6, Math.round((st.scale + .15 * z.getAttribute('data-svc-size')) * 100) / 100)); lsSet('svcScale', st.scale); return fit(); }
       if (t.closest('.svc__stage')) go(e.clientX > window.innerWidth / 3 ? 1 : -1); // tap: right two thirds = next, left third = back
     });
     var x0 = null, y0 = 0;
@@ -248,7 +263,7 @@
       st.h = h; st.list = sung(h).filter(function (s) { return lines(s, 'en') || lines(s, 'yo'); });
       if (!st.list.length) throw new Error('empty');
       draw();
-    }).catch(function () { stage.innerHTML = '<div class="svc__card">' + failHtml(st.n, true) + '</div>'; });
+    }).catch(function () { stage.innerHTML = '<div class="svc__card svc__card--fail">' + failHtml(st.n, true) + '</div>'; });
     draw();
   }
   d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-svc]'); if (b) { e.preventDefault(); service(b.getAttribute('data-svc')); } });

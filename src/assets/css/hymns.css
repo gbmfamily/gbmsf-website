@@ -121,30 +121,44 @@ body.hymn-open { overflow: hidden; }
 .hymn__title, .hymn__alt, .hymn__scripture, .hymn-st p, .hotd__title, .hotd__alt, .hotd__lines, .hymn-list__t, .hymn-list small, .hymn-sec span, .hymns__search input { font-family: 'GBMSF Hymn', 'Noto Sans', system-ui, sans-serif; }
 .hymn__title, .hotd__title { font-weight: 800; letter-spacing: -.01em; }
 
-/* Service mode: big print for singing */
+/* Service mode: big print for singing. Calm and readable: a light serif, one stanza per screen. */
+@font-face { font-family: 'GBMSF Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/noto-serif-yoruba-400.woff2) format('woff2'); }
 .svc-open svg { margin-right: -.1em; }
-.svc { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto 1fr auto; background: radial-gradient(120% 80% at 80% 110%, rgba(246, 7, 0, .45), transparent 60%), var(--gb-navy); color: #fff; padding: max(.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.svc { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto 1fr auto; color: #fff;
+  background: radial-gradient(90% 55% at 50% 0%, #2B2494 0%, rgba(43, 36, 148, 0) 70%), radial-gradient(70% 40% at 50% 110%, rgba(246, 7, 0, .22), rgba(246, 7, 0, 0) 70%), #120E4A;
+  padding: max(.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(.9rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
 body.svc-on { overflow: hidden; }
-.svc__top { display: flex; align-items: center; gap: .8rem; }
-.svc__num { display: grid; place-items: center; min-width: 3rem; height: 3rem; padding: 0 .5rem; border-radius: 50%; background: var(--gb-yellow); color: var(--gb-navy); font-family: var(--font-display); font-weight: 900; font-size: 1.2rem; }
-.lang-toggle--dark { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .2); }
-.lang-toggle--dark button { color: #fff; }
-.lang-toggle--dark button[aria-pressed="true"] { background: #fff; color: var(--gb-navy); }
-.svc__x { all: unset; cursor: pointer; margin-left: auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; background: rgba(255, 255, 255, .12); }
-.svc__x:focus-visible, .svc__nav:focus-visible { outline: 3px solid var(--gb-yellow); outline-offset: 2px; }
+.svc__top { display: flex; align-items: center; gap: .75rem; padding-bottom: .75rem; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.svc__num { font-family: var(--font-display); font-weight: 900; font-size: 1.9rem; line-height: 1; color: var(--gb-orange, #FF420C); letter-spacing: -.02em; }
+.svc__tools { margin-left: auto; display: flex; align-items: center; gap: .45rem; }
+.svc__btn, .svc__seg { border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); border-radius: 12px; color: #fff; }
+.svc__btn { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 .55rem; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); border-radius: 12px; font-weight: 700; font-size: .9rem; transition: background .15s; }
+.svc__btn:hover { background: rgba(255, 255, 255, .14); }
+.svc__btn:focus-visible, .svc__seg button:focus-visible { outline: 2px solid var(--gb-yellow); outline-offset: 2px; }
+.svc__seg { display: flex; padding: 3px; }
+.svc__seg button { all: unset; cursor: pointer; padding: 0 .7rem; height: 32px; display: grid; place-items: center; border-radius: 9px; font-weight: 700; font-size: .85rem; color: rgba(255, 255, 255, .75); }
+.svc__seg button[aria-pressed="true"] { background: #fff; color: var(--gb-navy); }
 .svc__stage { display: grid; place-items: center; overflow: hidden; min-height: 0; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
-.svc__card { max-width: 30em; text-align: center; animation: refIn .2s ease-out; }
-.svc__label { display: inline-block; margin-bottom: .6em; padding: .25em .9em; border-radius: 999px; background: rgba(255, 255, 255, .14); font-family: var(--font-display); font-weight: 800; font-size: max(.32em, 13px); letter-spacing: .1em; text-transform: uppercase; color: var(--gb-yellow); }
-.svc__card--ref .svc__label { background: var(--gb-yellow); color: var(--gb-navy); }
-.svc__lines { margin: 0; font-family: 'GBMSF Hymn', 'Noto Sans', system-ui, sans-serif; font-weight: 800; line-height: 1.35; }
-.svc__card--ref .svc__lines { color: var(--gb-yellow); }
-.svc__lines--alt { margin-top: .8em; font-size: .62em; font-weight: 400; opacity: .8; }
-.svc__card .hymn__fail { color: #fff; font-size: 18px; }
-.svc__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.svc__nav { all: unset; cursor: pointer; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 2.4rem; line-height: 1; background: var(--gb-red); color: #fff; }
-.svc__nav:disabled { opacity: .25; cursor: default; }
-.svc__dots { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: center; }
-.svc__dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
-.svc__dots i.r { background: rgba(255, 211, 93, .45); }
-.svc__dots i.on { background: #fff; transform: scale(1.4); }
-.svc__dots b { width: 100%; text-align: center; font-size: .8rem; font-weight: 700; opacity: .7; }
+.svc__card { width: 100%; text-align: center; animation: svcIn .25s ease-out; }
+@keyframes svcIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.svc__label { display: block; margin-bottom: 1.1rem; font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: .28em; text-transform: uppercase; color: var(--gb-orange, #FF420C); }
+.svc__card--ref .svc__label { color: var(--gb-yellow); }
+.svc__text { font-family: 'GBMSF Serif', 'Noto Serif', Georgia, serif; font-weight: 400; line-height: 1.38; }
+.svc__l { display: block; width: max-content; max-width: none; margin: 0 auto; white-space: nowrap; }
+.svc__card.is-wrap .svc__l { width: auto; white-space: normal; text-wrap: balance; }
+.svc__card.is-wrap .svc__l + .svc__l { margin-top: .18em; }
+.svc__card--ref .svc__text { color: #FFF1C9; font-style: normal; }
+.svc__lang { display: block; margin-bottom: .55rem; font-family: var(--font-body); font-weight: 800; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+.svc__rule { width: 3rem; height: 2px; margin: .6em auto; border: 0; background: rgba(255, 211, 93, .5); }
+.svc__card--two .svc__text { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 32px; align-items: start; }
+.svc__card--two .svc__rule { width: 1px; height: auto; align-self: stretch; margin: 0; background: rgba(255, 255, 255, .15); }
+.svc__card--fail, .svc__wait { font-size: 18px; color: rgba(255, 255, 255, .8); }
+.svc__card--fail .hymn__fail { color: #fff; }
+.svc__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .6rem; }
+.svc__nav { width: 56px; height: 52px; border-radius: 16px; }
+.svc__nav:disabled { opacity: .3; cursor: default; }
+.svc__dots { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.svc__dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .25); transition: background .2s, transform .2s; }
+.svc__dots i.r { background: rgba(255, 211, 93, .4); }
+.svc__dots i.on { background: var(--gb-orange, #FF420C); transform: scale(1.35); }
+@media (max-width: 420px) { .svc__seg button { padding: 0 .5rem; font-size: .8rem; } .svc__btn { min-width: 36px; height: 38px; } .svc__tools { gap: .3rem; } .svc__num { font-size: 1.6rem; } }
