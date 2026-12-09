@@ -103,7 +103,10 @@
     Object.keys(d.resources || {}).forEach(function (s) { out['content/resources/' + s + '.json'] = j(d.resources[s]); });
     if (d.scan) { if (Object.keys(d.scan.settings || {}).length) out['content/scan/scan.json'] = j(d.scan.settings); ['questions', 'campuses'].forEach(function (k) { Object.keys(d.scan[k] || {}).forEach(function (s) { out['content/scan/' + k + '/' + s + '.json'] = j(d.scan[k][s]); }); }); }
     Object.keys(d.posts).forEach(function (s) {
-      var p = d.posts[s], fm = {}; ['title', 'date', 'chapter', 'author', 'summary', 'cover', 'tags', 'draft'].forEach(function (k) { if (p[k] !== undefined && p[k] !== '' && !(k === 'draft' && !p[k]) && !(k === 'tags' && (!p[k] || !p[k].length))) fm[k] = p[k]; });
+      var p = d.posts[s], fm = {};
+      // Every post field the console edits must be listed here, or it is lost on save.
+      var writers = (Array.isArray(p.authors) ? p.authors : []).map(function (a) { var o = {}; if (a && a.name && String(a.name).trim()) o.name = String(a.name).trim(); if (a && a.role && String(a.role).trim()) o.role = String(a.role).trim(); return o; }).filter(function (a) { return a.name; });
+      ['title', 'date', 'chapter', 'authors', 'summary', 'cover', 'tags', 'draft'].forEach(function (k) { var v = k === 'authors' ? writers : p[k]; if (v !== undefined && v !== '' && !(k === 'draft' && !v) && !((k === 'tags' || k === 'authors') && (!v || !v.length))) fm[k] = v; });
       out['content/posts/' + s + '.md'] = U.stringifyFrontMatter(fm, p.body);
     });
     return out;
