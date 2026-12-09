@@ -73,6 +73,7 @@
   var size = +(lsGet('size') || 0);
   var other = function () { return lang === 'en' ? 'yo' : 'en'; };
   var LANG = { yo: 'Yorùbá', en: 'English' };
+  var PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var pick = function (o) { return o ? (o[lang] || o[other()] || '') : ''; };
   var hymnUrl = function (n) { return SITE + '/hymns/' + encodeURIComponent(n) + '/'; };
@@ -104,7 +105,7 @@
     var noLang = !(h.title && h.title[lang]) ? '<p class="hymn__note">Not yet in ' + LANG[lang] + '. Showing ' + LANG[o] + '.</p>' : '';
     return '<header class="hymn__head"><span class="hymn__num"><small>Hymn</small><b>' + esc(h.number) + '</b></span><div><h2 class="hymn__title" lang="' + (h.title && h.title[lang] ? lang : o) + '">' + esc(title) + '</h2>' + (alt ? '<p class="hymn__alt">' + esc(alt) + '</p>' : '') + (meta ? '<p class="hymn__meta">' + meta + '</p>' : '') + '</div></header>' +
       (h.scripture && pick(h.scripture) ? '<p class="hymn__scripture">' + esc(pick(h.scripture)) + '</p>' : '') + noLang +
-      '<div class="hymn__tools">' + langToggle() + (hasRefrain ? '<button type="button" class="tog" data-refrain aria-pressed="' + withRefrain + '">Refrain after every verse</button>' : '') +
+      '<div class="hymn__tools"><button type="button" class="btn btn--sm svc-open" data-svc="' + esc(h.number) + '">' + PLAY + 'Service mode</button>' + langToggle() + (hasRefrain ? '<button type="button" class="tog" data-refrain aria-pressed="' + withRefrain + '">Refrain after every verse</button>' : '') +
       '<span class="size-btns"><button type="button" data-size="-1" aria-label="Smaller text">A−</button><button type="button" data-size="1" aria-label="Bigger text">A+</button></span></div>' +
       '<div class="hymn__words" style="--hymn-size:' + size + '">' + st + '</div>' +
       (h._stale ? '' : '');
@@ -171,6 +172,87 @@
     e.preventDefault(); openPop(b.getAttribute('data-hymn'));
   });
 
+  /* ---- Service mode: big print for singing in church. One stanza per screen, the refrain after every verse,
+     swipe / arrows / keys to move, the screen kept awake. ---- */
+  var svc = null;
+  function service(n) {
+    var st = { n: +n, i: 0, list: [], h: null, lang: lsGet('svc') || lang, lock: null, back: d.activeElement };
+    if (svc) svc.close();
+    var el = d.createElement('div'); el.className = 'svc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Service mode, hymn ' + st.n);
+    el.innerHTML = '<div class="svc__top"><span class="svc__num">' + st.n + '</span><div class="lang-toggle lang-toggle--dark" role="group" aria-label="Language">' +
+      [['en', 'English'], ['yo', 'Yorùbá'], ['both', 'Both']].map(function (l) { return '<button type="button" data-svc-lang="' + l[0] + '">' + l[1] + '</button>'; }).join('') +
+      '</div><button type="button" class="svc__x" aria-label="Close service mode">×</button></div>' +
+      '<div class="svc__stage" aria-live="polite"><p class="hymn__wait">Loading hymn ' + st.n + '…</p></div>' +
+      '<div class="svc__bar"><button type="button" class="svc__nav" data-svc-go="-1" aria-label="Previous stanza">‹</button><span class="svc__dots"></span><button type="button" class="svc__nav" data-svc-go="1" aria-label="Next stanza">›</button></div>';
+    body.appendChild(el); body.classList.add('svc-on');
+    var stage = el.querySelector('.svc__stage'), dots = el.querySelector('.svc__dots');
+    function lines(s, l) { var x = s[l]; return x && x.length ? x : null; }
+    function draw() {
+      el.querySelectorAll('[data-svc-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-svc-lang') === st.lang)); });
+      if (!st.list.length) return;
+      var s = st.list[st.i], o = st.lang === 'yo' ? 'en' : 'yo', main = st.lang === 'both' ? 'en' : st.lang;
+      var a = lines(s, main) || lines(s, main === 'en' ? 'yo' : 'en') || [], b = st.lang === 'both' ? lines(s, 'yo') : null;
+      if (st.lang === 'both' && !lines(s, 'en')) b = null;
+      var label = s.type === 'refrain' ? 'Refrain' : 'Verse ' + (s.number || '');
+      stage.innerHTML = '<div class="svc__card' + (s.type === 'refrain' ? ' svc__card--ref' : '') + '"><span class="svc__label">' + label + '</span>' +
+        '<p class="svc__lines">' + a.map(esc).join('<br>') + '</p>' + (b ? '<p class="svc__lines svc__lines--alt" lang="yo">' + b.map(esc).join('<br>') + '</p>' : '') + '</div>';
+      fit();
+      dots.innerHTML = st.list.map(function (x, i) { return '<i class="' + (i === st.i ? 'on' : '') + (x.type === 'refrain' ? ' r' : '') + '"></i>'; }).join('') + '<b>' + (st.i + 1) + ' / ' + st.list.length + '</b>';
+      el.querySelector('[data-svc-go="-1"]').disabled = st.i === 0;
+      el.querySelector('[data-svc-go="1"]').disabled = st.i === st.list.length - 1;
+    }
+    /* Largest type that fits the screen */
+    function fit() {
+      var card = stage.firstChild; if (!card) return;
+      var size = Math.min(window.innerWidth / 9, window.innerHeight / 9, 72);
+      card.style.fontSize = size + 'px';
+      while (size > 15 && (card.scrollHeight > stage.clientHeight || card.scrollWidth > stage.clientWidth)) { size -= 2; card.style.fontSize = size + 'px'; }
+    }
+    function go(k) { var j = Math.max(0, Math.min(st.list.length - 1, st.i + k)); if (j !== st.i) { st.i = j; draw(); } }
+    function wake() {
+      try { if ('wakeLock' in navigator && d.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (l) { st.lock = l; }, function () {}); } catch (e) { /* not supported: fine */ }
+    }
+    function onVis() { if (d.visibilityState === 'visible' && svc) wake(); }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); }
+      else if (/^(ArrowRight|ArrowDown|PageDown| |Enter)$/.test(e.key)) { e.preventDefault(); go(1); }
+      else if (/^(ArrowLeft|ArrowUp|PageUp|Backspace)$/.test(e.key)) { e.preventDefault(); go(-1); }
+    }
+    function close() {
+      d.removeEventListener('keydown', onKey, true); d.removeEventListener('visibilitychange', onVis); window.removeEventListener('resize', fit);
+      try { if (st.lock) st.lock.release(); } catch (e) { /* ignore */ }
+      try { if (d.fullscreenElement) d.exitFullscreen(); } catch (e) { /* ignore */ }
+      el.remove(); body.classList.remove('svc-on'); svc = null;
+      if (st.back && st.back.focus) st.back.focus();
+    }
+    svc = { close: close };
+    d.addEventListener('keydown', onKey, true); d.addEventListener('visibilitychange', onVis); window.addEventListener('resize', fit);
+    el.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('.svc__x')) return close();
+      var l = t.closest('[data-svc-lang]'); if (l) { st.lang = l.getAttribute('data-svc-lang'); lsSet('svc', st.lang); return draw(); }
+      var g = t.closest('[data-svc-go]'); if (g) return go(+g.getAttribute('data-svc-go'));
+      if (t.closest('.svc__stage')) go(e.clientX > window.innerWidth / 3 ? 1 : -1); // tap: right two thirds = next, left third = back
+    });
+    var x0 = null, y0 = 0;
+    stage.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    stage.addEventListener('touchend', function (e) {
+      if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { e.preventDefault(); go(dx < 0 ? 1 : -1); }
+    });
+    try { if (el.requestFullscreen && window.matchMedia('(pointer: coarse)').matches) el.requestFullscreen().catch(function () {}); } catch (e) { /* ignore */ }
+    wake();
+    el.querySelector('.svc__x').focus();
+    H.hymn(st.n).then(function (h) {
+      if (svc === null) return;
+      st.h = h; st.list = sung(h).filter(function (s) { return lines(s, 'en') || lines(s, 'yo'); });
+      if (!st.list.length) throw new Error('empty');
+      draw();
+    }).catch(function () { stage.innerHTML = '<div class="svc__card">' + failHtml(st.n, true) + '</div>'; });
+    draw();
+  }
+  d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-svc]'); if (b) { e.preventDefault(); service(b.getAttribute('data-svc')); } });
+
   /* ---- The Hymns page ---- */
   if (!app) return;
   var q = app.querySelector('[data-hymns-q]'), home = app.querySelector('[data-hymns-home]'), results = app.querySelector('[data-hymns-results]'),
@@ -207,7 +289,8 @@
     show('results');
   }
   function route() {
-    var m = location.hash.match(/^#(\d{1,4})$/);
+    var m = location.hash.match(/^#(\d{1,4})(\/service)?$/);
+    if (m && m[2]) { history.replaceState(null, '', '#' + m[1]); service(m[1]); }
     if (!m) { reader.innerHTML = ''; search(); if (!ix) show('home'); return; }
     var n = +m[1]; show('reader');
     reader.innerHTML = '<p class="hymn__wait">Loading hymn ' + n + '…</p>';

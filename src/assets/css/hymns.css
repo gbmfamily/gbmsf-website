@@ -120,3 +120,31 @@ body.hymn-open { overflow: hidden; }
 @font-face { font-family: 'GBMSF Hymn'; font-style: normal; font-weight: 800; font-display: swap; src: url(../fonts/noto-sans-yoruba-800.woff2) format('woff2'); }
 .hymn__title, .hymn__alt, .hymn__scripture, .hymn-st p, .hotd__title, .hotd__alt, .hotd__lines, .hymn-list__t, .hymn-list small, .hymn-sec span, .hymns__search input { font-family: 'GBMSF Hymn', 'Noto Sans', system-ui, sans-serif; }
 .hymn__title, .hotd__title { font-weight: 800; letter-spacing: -.01em; }
+
+/* Service mode: big print for singing */
+.svc-open svg { margin-right: -.1em; }
+.svc { position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto 1fr auto; background: radial-gradient(120% 80% at 80% 110%, rgba(246, 7, 0, .45), transparent 60%), var(--gb-navy); color: #fff; padding: max(.8rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+body.svc-on { overflow: hidden; }
+.svc__top { display: flex; align-items: center; gap: .8rem; }
+.svc__num { display: grid; place-items: center; min-width: 3rem; height: 3rem; padding: 0 .5rem; border-radius: 50%; background: var(--gb-yellow); color: var(--gb-navy); font-family: var(--font-display); font-weight: 900; font-size: 1.2rem; }
+.lang-toggle--dark { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .2); }
+.lang-toggle--dark button { color: #fff; }
+.lang-toggle--dark button[aria-pressed="true"] { background: #fff; color: var(--gb-navy); }
+.svc__x { all: unset; cursor: pointer; margin-left: auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; background: rgba(255, 255, 255, .12); }
+.svc__x:focus-visible, .svc__nav:focus-visible { outline: 3px solid var(--gb-yellow); outline-offset: 2px; }
+.svc__stage { display: grid; place-items: center; overflow: hidden; min-height: 0; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
+.svc__card { max-width: 30em; text-align: center; animation: refIn .2s ease-out; }
+.svc__label { display: inline-block; margin-bottom: .6em; padding: .25em .9em; border-radius: 999px; background: rgba(255, 255, 255, .14); font-family: var(--font-display); font-weight: 800; font-size: max(.32em, 13px); letter-spacing: .1em; text-transform: uppercase; color: var(--gb-yellow); }
+.svc__card--ref .svc__label { background: var(--gb-yellow); color: var(--gb-navy); }
+.svc__lines { margin: 0; font-family: 'GBMSF Hymn', 'Noto Sans', system-ui, sans-serif; font-weight: 800; line-height: 1.35; }
+.svc__card--ref .svc__lines { color: var(--gb-yellow); }
+.svc__lines--alt { margin-top: .8em; font-size: .62em; font-weight: 400; opacity: .8; }
+.svc__card .hymn__fail { color: #fff; font-size: 18px; }
+.svc__bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.svc__nav { all: unset; cursor: pointer; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 2.4rem; line-height: 1; background: var(--gb-red); color: #fff; }
+.svc__nav:disabled { opacity: .25; cursor: default; }
+.svc__dots { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: center; }
+.svc__dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.svc__dots i.r { background: rgba(255, 211, 93, .45); }
+.svc__dots i.on { background: #fff; transform: scale(1.4); }
+.svc__dots b { width: 100%; text-align: center; font-size: .8rem; font-weight: 700; opacity: .7; }

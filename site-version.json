@@ -1,5 +1,5 @@
 {
-  "version": "1.28.0",
+  "version": "1.28.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -336,6 +336,12 @@
       "title": "Hymns of Grace",
       "installedAt": "2026-12-09T12:36:28.950Z",
       "files": 17
+    },
+    {
+      "version": "1.28.1",
+      "title": "Hymns: service mode",
+      "installedAt": "2026-12-09T12:46:48.156Z",
+      "files": 3
     }
   ]
 }
