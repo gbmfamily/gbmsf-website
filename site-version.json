@@ -1,5 +1,5 @@
 {
-  "version": "1.29.2",
+  "version": "1.29.3",
   "installed": [
     {
       "version": "1.0.0",
@@ -366,6 +366,12 @@
       "title": "Hymns: service icon, search out of the way",
       "installedAt": "2026-12-09T13:38:46.815Z",
       "files": 2
+    },
+    {
+      "version": "1.29.3",
+      "title": "Hymns: new tagline",
+      "installedAt": "2026-12-09T13:54:28.663Z",
+      "files": 1
     }
   ]
 }

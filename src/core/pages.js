@@ -112,7 +112,7 @@
   }
   function hymnsPage(ctx) {
     const lang = ctx.m.settings.hymnLanguage;
-    const body = X.pageHero(ctx, { cls: 'hero--hymns', eyebrow: 'Hymns of Grace', title: 'Sing with us', lead: '683 hymns in English and Yorùbá.' }) +
+    const body = X.pageHero(ctx, { cls: 'hero--hymns', eyebrow: 'Hymns of Grace', title: 'Sing with us', lead: 'Find it fast. Sing it together.' }) +
       '<section class="section section--hymns"><div class="container">' +
       '<div class="hymns" data-hymns-app data-lang="' + lang + '">' +
       '<div class="hymns__bar"><label class="hymns__search">' + I.search + '<span class="sr-only">Find a hymn</span><input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Number, title or words" data-hymns-q></label>' +
@@ -124,7 +124,7 @@
       '<noscript><p><a class="btn" href="' + HOG + '">Open Hymns of Grace</a></p></noscript>' +
       '</div><p class="hymns__credit">From <a href="' + HOG + '" target="_blank" rel="noopener">Hymns of Grace</a>, the hymn book of Grace Bible Mission.</p></div></section>' +
       X.nextRow(ctx, [['Find your fellowship', '/chapters/'], ['Events', '/events/']]);
-    return { path: '/hymns/', title: 'Hymns of Grace: Yorùbá and English hymns', description: 'Sing Hymns of Grace, the Grace Bible Mission hymn book, with GBMSF: search 683 hymns by number, title or words, in English and Yorùbá, with the hymn of the day.', body, nav: 'hymns', crumbs: [{ name: 'Hymns', path: '/hymns/' }] };
+    return { path: '/hymns/', title: 'Hymns of Grace: English and Yorùbá hymns', description: 'Sing Hymns of Grace, the Grace Bible Mission hymn book, with GBMSF: search 683 hymns by number, title or words, in English and Yorùbá, with the hymn of the day.', body, nav: 'hymns', crumbs: [{ name: 'Hymns', path: '/hymns/' }] };
   }
 
   /* ======================= PAGES ======================= */
@@ -509,7 +509,7 @@
       '## Chapters\n\n' + m.chapters.map(ch).join('\n') + '\n\n' +
       '## About\n\n- [About GBMSF](' + ctx.abs('/about/') + '): vision, mission pillars (' + a.pillars.map((p) => p.title).join(', ') + '), structure and membership.\n- [What we believe](' + ctx.abs('/beliefs/') + '): Articles of Faith (' + a.beliefs.map((b) => b.title).join(', ') + ').\n- [Leadership](' + ctx.abs('/leadership/') + '): National Coordinator' + (m.currentCoordinator && m.currentCoordinator.name ? ' (' + (m.currentCoordinator.title ? m.currentCoordinator.title + ' ' : '') + m.currentCoordinator.name + ')' : '') + ' (spiritual oversight), National President' + (m.nationalPresident && m.nationalPresident.name ? ' (' + m.nationalPresident.name + ')' : '') + ' (leads day to day), National Cabinet and executives by academic session.\n- [Contact](' + ctx.abs('/contact/') + ')\n\n' +
       (m.resources.length ? '## Resources\n\n' + m.resources.map((r) => '- [' + r.title + '](' + ctx.abs(r.path) + '): ' + r.category + (r.summary ? '. ' + r.summary : '') + (r.pdf ? ' PDF: ' + ctx.abs(r.pdf) : '')).join('\n') + '\n\n' : '') +
-      (s.hymnsOn ? '## Hymns\n\n- [Hymns](' + ctx.abs('/hymns/') + '): GBMSF sings from Hymns of Grace, the Grace Bible Mission hymn book (683 hymns in Yoruba and English). The words are published at ' + HOG + ' (cite that site for hymn text); calendar dates here list hymn numbers.\n\n' : '') +
+      (s.hymnsOn ? '## Hymns\n\n- [Hymns](' + ctx.abs('/hymns/') + '): GBMSF sings from Hymns of Grace, the Grace Bible Mission hymn book (683 hymns in English and Yoruba). The words are published at ' + HOG + ' (cite that site for hymn text); calendar dates here list hymn numbers.\n\n' : '') +
       '## Events\n\n' + (m.upcomingEvents.length ? m.upcomingEvents.map((e) => '- [' + e.title + '](' + ctx.abs(e.path) + '): ' + (e.date ? U.fmtDate(e.date, 'long') : 'date to be announced') + (e.venue ? ', ' + e.venue : '') + '. ' + e.summary).join('\n') : '- No upcoming events listed.') + '\n\n' +
       '## Blog\n\n' + m.posts.slice(0, 25).map((p) => '- [' + p.title + '](' + ctx.abs(p.path) + '): ' + (p.summary || '')).join('\n') + '\n';
   }
