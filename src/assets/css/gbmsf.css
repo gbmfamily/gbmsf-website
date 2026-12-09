@@ -738,3 +738,27 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .ref-pop__more:hover { text-decoration: underline; }
 @media print { .ref { border: 0; } .ref-pop { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .ref-pop { animation: none; } }
+
+/* ---------- 1.29 flow: grouped menu, sub-navigation, next steps ---------- */
+.nav summary.is-current { color: var(--gb-red); }
+.mobile-menu nav .mm-head { font-size: 1.7rem; padding-bottom: 0; }
+.mobile-menu .mm-chapters { margin: .7rem 0 1.4rem; }
+.mobile-menu .mm-links { display: grid; grid-template-columns: 1fr 1fr; gap: .1rem 1rem; }
+.mobile-menu .mm-links a { font-size: 1.3rem; font-weight: 800; padding: .35em 0; }
+.subnav { position: sticky; top: var(--header-h); z-index: 40; background: rgba(255, 255, 255, .94); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); border-bottom: 1px solid var(--gb-line); }
+.subnav__row { display: flex; gap: .35rem; overflow-x: auto; scrollbar-width: none; padding: .55rem 0; }
+.subnav__row::-webkit-scrollbar { display: none; }
+.subnav a { flex: none; padding: .5em 1.05em; border-radius: var(--radius-pill); font-family: var(--font-display); font-weight: 750; font-size: .95rem; color: var(--gb-navy); text-decoration: none; white-space: nowrap; }
+.subnav a:hover { background: var(--gb-mist); }
+.subnav a[aria-current="page"] { background: var(--gb-navy); color: #fff; }
+html:has(.subnav) { scroll-padding-top: calc(var(--header-h) + 72px); }
+@media (max-width: 720px) { .subnav__row { justify-content: flex-start; } .subnav__row:has(a:nth-child(-n+4):last-child) { justify-content: center; } }
+.next-step { padding-block: 2.5rem 3.5rem; }
+.section:not(.section--mist):not(.section--navy) + .next-step { padding-top: 0; }
+.next-step__row { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; }
+.purposes summary { cursor: pointer; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; color: var(--gb-navy); margin-top: 2.5rem; }
+.purposes[open] summary { margin-bottom: .6rem; }
+@media (max-width: 720px) {
+  .org__row { display: grid; grid-template-columns: 1fr 1fr; }
+}
+.cal-more { text-align: center; margin-top: 1.5rem; }

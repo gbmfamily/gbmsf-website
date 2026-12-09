@@ -181,7 +181,7 @@
   /* ---------- SEO head ---------- */
   function head(ctx, page) {
     const m = ctx.m, s = m.settings;
-    const title = page.fullTitle || (page.title ? page.title + ' | ' + s.shortName : s.siteName + ' (' + s.shortName + ') | ' + s.motto);
+    const title = page.fullTitle || (page.title ? (page.title.length > 52 ? page.title : page.title + ' | ' + s.shortName) : s.siteName + ' (' + s.shortName + ') | ' + s.motto);
     const desc = U.truncate(page.description || s.description, 165);
     const canonical = ctx.abs(page.canonical || page.path);
     const ogImg = page.image ? (/^https?:/.test(page.image) ? page.image : ctx.abs('/' + page.image.replace(/^\/+/, ''))) : ctx.abs('/assets/og/' + (page.ogKey || 'default') + '.png');
@@ -205,19 +205,37 @@
   /* ---------- Header / footer ---------- */
   function header(ctx, page) {
     const m = ctx.m; const cur = page.nav || '';
+    const hasRes = m.resources && m.resources.length, hymns = m.settings.hymnsOn;
     const a = (key, path, label) => '<li><a href="' + ctx.url(path) + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a></li>';
-    const dd = m.chapters.map((c) => '<a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + ' <small>' + esc(c.type === 'cell' ? 'Cell · ' : 'Campus · ') + esc(c.city) + '</small></a>').join('');
+    const ddLink = (path, label, note) => '<a href="' + ctx.url(path) + '">' + label + (note ? ' <small>' + note + '</small>' : '') + '</a>';
+    const group = (keys, label, links) => '<li><details><summary' + (keys.indexOf(cur) >= 0 ? ' class="is-current"' : '') + '>' + label + '</summary><div class="dropdown">' + links + '</div></details></li>';
+    const dd = m.chapters.map((c) => ddLink(c.path, esc(c.shortName), esc(c.type === 'cell' ? 'Cell · ' : 'Campus · ') + esc(c.city))).join('');
+    const aboutDd = ddLink('/about/', 'About us', 'Vision &amp; mission') + ddLink('/beliefs/', 'What we believe', 'Articles of Faith') + ddLink('/leadership/', 'Leadership', 'Coordinator &amp; executives') + ddLink('/contact/', 'Contact', '');
+    /* Phone menu: chapters first (why most visitors come), then the rest as a compact grid */
+    const mm = (path, label) => '<a href="' + ctx.url(path) + '">' + label + '</a>';
     return '<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container site-header__inner"><a class="brand-link" href="' + ctx.url('/') + '" aria-label="GBMSF home">' + G.brand.horizontal('color', { title: m.settings.siteName }) + '</a>' +
-      '<nav class="nav" aria-label="Main"><ul>' + a('about', '/about/', 'About') + a('beliefs', '/beliefs/', 'Beliefs') +
-      '<li><details><summary' + (cur === 'chapters' ? ' style="color:#F60700"' : '') + '>Chapters</summary><div class="dropdown">' + dd + '<a href="' + ctx.url('/chapters/') + '"><b>All chapters</b> <small>Map &amp; list</small></a></div></details></li>' +
-      a('leadership', '/leadership/', 'Leadership') + a('events', '/events/', 'Events') + (m.resources && m.resources.length ? a('resources', '/resources/', 'Resources') : '') + (m.settings.hymnsOn ? a('hymns', '/hymns/', 'Hymns') : '') + a('blog', '/blog/', 'Blog') + '</ul></nav>' +
+      '<nav class="nav" aria-label="Main"><ul>' + group(['about', 'beliefs', 'leadership'], 'About', aboutDd) +
+      group(['chapters'], 'Chapters', dd + '<a href="' + ctx.url('/chapters/') + '"><b>All chapters</b> <small>Map &amp; list</small></a>') +
+      a('events', '/events/', 'Events') + (hymns ? a('hymns', '/hymns/', 'Hymns') : '') + (hasRes ? a('resources', '/resources/', 'Resources') : '') + a('blog', '/blog/', 'Blog') + '</ul></nav>' +
       '<a class="btn btn--sm header-cta" href="' + ctx.url('/chapters/') + '">Find a fellowship</a>' +
       '<button class="menu-btn" type="button" data-menu-open aria-expanded="false" aria-controls="mobile-menu">' + I.menu + 'Menu</button></div></header>' +
-      '<div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="mobile-menu__top">' + G.brand.horizontal('reverse') + '<button class="close-btn" type="button" data-menu-close aria-label="Close menu">' + I.close + '</button></div><nav>' +
-      '<a href="' + ctx.url('/') + '">Home</a><a href="' + ctx.url('/about/') + '">About us</a><a href="' + ctx.url('/beliefs/') + '">What we believe</a><a href="' + ctx.url('/chapters/') + '">Chapters</a>' +
+      '<div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="mobile-menu__top"><a href="' + ctx.url('/') + '" aria-label="GBMSF home">' + G.brand.horizontal('reverse') + '</a><button class="close-btn" type="button" data-menu-close aria-label="Close menu">' + I.close + '</button></div><nav>' +
+      '<a class="mm-head" href="' + ctx.url('/chapters/') + '">Chapters</a>' +
       '<div class="mm-chapters">' + m.chapters.map((c) => '<a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '<small>' + esc(c.typeLabel) + '</small></a>').join('') + '</div>' +
-      '<a href="' + ctx.url('/leadership/') + '">Leadership</a><a href="' + ctx.url('/events/') + '">Events</a>' + (m.resources && m.resources.length ? '<a href="' + ctx.url('/resources/') + '">Resources</a>' : '') + (m.settings.hymnsOn ? '<a href="' + ctx.url('/hymns/') + '">Hymns</a>' : '') + '<a href="' + ctx.url('/blog/') + '">Blog</a><a href="' + ctx.url('/contact/') + '">Contact</a></nav>' +
+      '<div class="mm-links">' + mm('/events/', 'Events') + (hymns ? mm('/hymns/', 'Hymns') : '') + (hasRes ? mm('/resources/', 'Resources') : '') + mm('/blog/', 'Blog') + mm('/about/', 'About us') + mm('/beliefs/', 'What we believe') + mm('/leadership/', 'Leadership') + mm('/contact/', 'Contact') + '</div></nav>' +
       '<div class="flame-row" style="background-image:var(--flames-red);margin-top:2rem"></div></div>';
+  }
+  /* A row of tabs or jump links under a page hero. Sticks under the header while scrolling. */
+  function subnav(ctx, items, active, label) {
+    const list = items.filter(Boolean);
+    if (list.length < 2) return '';
+    return '<nav class="subnav" aria-label="' + esc(label || 'Section') + '"><div class="container"><div class="subnav__row">' + list.map((it) => '<a href="' + (it.hash ? it.hash : ctx.url(it.path)) + '"' + (it.key === active ? ' aria-current="page"' : '') + '>' + esc(it.label) + '</a>').join('') + '</div></div></nav>';
+  }
+  /* "Where next" at the end of a page: one primary step and up to two others */
+  function nextRow(ctx, links) {
+    const list = links.filter(Boolean);
+    if (!list.length) return '';
+    return '<section class="section next-step"><div class="container"><nav class="next-step__row" aria-label="Next">' + list.map((l, i) => '<a class="btn ' + (i === 0 ? '' : 'btn--ghost') + '" href="' + ctx.url(l[1]) + '">' + l[0] + (i === 0 ? ' ' + I.arrow : '') + '</a>').join('') + '</nav></div></section>';
   }
   /* GoatCounter visitor statistics: only the code (e.g. gbmsf) or a full https://gbmsf.goatcounter.com link is accepted. */
   function gcCode(ctx) { const m = String(ctx.m.settings.goatcounter || '').trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]+)(?:\.goatcounter\.com)?\/?/); return m ? m[1] : ''; }
@@ -227,7 +245,7 @@
     return '<footer class="site-footer"><div class="site-footer__flames" style="background-image:var(--flames-navy)"></div><div class="container footer-grid"><div class="footer-brand">' + G.brand.stacked('reverse', { className: 'footer-logo' }) +
       '<p>' + esc(s.tagline) + '. The students\' fellowship of Grace Bible Mission. <b style="color:#FFD35D">' + esc(s.motto) + '!</b></p>' + (socials ? '<div class="socials">' + socials + '</div>' : '') + '</div>' +
       '<div><h4>Chapters</h4><ul>' + m.chapters.slice(0, m.chapters.length > 8 ? 7 : 8).map((c) => '<li><a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + ' <span style="opacity:.6;font-weight:500">· ' + esc(c.type === 'cell' ? 'Cell' : 'Campus') + '</span></a></li>').join('') + (m.chapters.length > 8 ? '<li><a href="' + ctx.url('/chapters/') + '" style="color:#FFD35D">All ' + m.chapters.length + ' chapters →</a></li>' : '') + '</ul></div>' +
-      '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/leadership/coordinators/') + '">National Coordinators</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li>' + (ctx.m.resources && ctx.m.resources.length ? '<li><a href="' + ctx.url('/resources/') + '">Resources</a></li>' : '') + (ctx.m.settings.hymnsOn ? '<li><a href="' + ctx.url('/hymns/') + '">Hymns</a></li>' : '') + '<li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
+      '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li>' + (ctx.m.resources && ctx.m.resources.length ? '<li><a href="' + ctx.url('/resources/') + '">Resources</a></li>' : '') + (ctx.m.settings.hymnsOn ? '<li><a href="' + ctx.url('/hymns/') + '">Hymns</a></li>' : '') + '<li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
       '<div><h4>Family</h4><ul>' + (s.familyLinks || []).map((l) => '<li><a class="parent-link" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ' + I.external.replace('<svg', '<svg width="14" height="14"') + '</a></li>').join('') + '</ul></div></div>' +
       '<div class="container footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(s.siteName) + '. All rights reserved.</span><span><a href="' + ctx.url('/brand/') + '">Brand &amp; design system</a> · <a href="' + ctx.url('/sitemap.xml') + '">Sitemap</a></span></div></footer>';
   }
@@ -276,5 +294,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { subnav, nextRow, hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

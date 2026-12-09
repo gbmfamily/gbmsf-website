@@ -20,6 +20,7 @@
   d.querySelectorAll('[data-menu-close]').forEach(function (b) { b.addEventListener('click', function () { setMenu(false); }); });
   d.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
   // close desktop dropdown when clicking elsewhere
+  window.addEventListener('scroll', function () { d.querySelectorAll('.nav details[open]').forEach(function (x) { x.removeAttribute('open'); }); }, { passive: true });
   d.addEventListener('click', function (e) { d.querySelectorAll('.nav details[open]').forEach(function (x) { if (!x.contains(e.target)) x.removeAttribute('open'); }); });
 
   /* Reveal on scroll */
@@ -134,6 +135,24 @@
       li.hidden = hide;
     });
     var box = ul.closest('[data-month]'); if (box) box.hidden = !ul.querySelector('.service:not([hidden])');
+  });
+
+  /* Calendar page: show the next few weeks, then "Show more" adds the same again */
+  d.querySelectorAll('[data-cal-weeks]').forEach(function (cal) {
+    var step = (+cal.getAttribute('data-cal-weeks') || 4) * 7, until = today, more = cal.querySelector('.cal-more'), left;
+    var plus = function (iso, n) { var x = new Date(iso + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    var later = Array.prototype.filter.call(cal.querySelectorAll('.service[data-date]'), function (li) { return !li.hidden; });
+    function show() {
+      var goal = (left === undefined ? 0 : later.length - left) + 3;
+      do {
+        until = plus(until, step); left = 0;
+        later.forEach(function (li) { var h = li.getAttribute('data-date') > until; li.hidden = h; if (h) left++; });
+      } while (later.length - left < Math.min(goal, later.length) && left);
+      cal.querySelectorAll('[data-month]').forEach(function (box) { box.hidden = !box.querySelector('.service:not([hidden])') && !!box.querySelector('.service'); });
+      if (more) more.hidden = !left;
+    }
+    show();
+    var btn = cal.querySelector('[data-cal-more]'); if (btn) btn.addEventListener('click', show);
   });
 
   /* Events: hide ones that have ended */
