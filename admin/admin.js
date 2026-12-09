@@ -816,7 +816,7 @@
 
   /* ---------- screens ---------- */
   function setBusy(msg) { $app.innerHTML = ''; $app.appendChild(h('div', { class: 'boot' }, h('div', { class: 'spinner' }), msg)); }
-  function go(view, sub, sub2) { state.view = view; state.sub = sub || null; state.sub2 = sub2 || null; state.menu = false; render(); window.scrollTo(0, 0); }
+  function go(view, sub, sub2) { state.view = view; state.sub = sub == null || sub === '' ? null : sub; state.sub2 = sub2 == null || sub2 === '' ? null : sub2; state.menu = false; render(); window.scrollTo(0, 0); }
 
   function connectScreen(err) {
     var tok = h('input', { type: 'password', placeholder: 'github_pat_…', autocomplete: 'off' });
@@ -1359,12 +1359,12 @@
   /* Full page of a one-off or national programme: flyer, registration, details */
   function eventsView() {
     var list = allEvents();
-    var e = state.sub != null && list[state.sub];
-    if (!e) { go('calendar', 'national'); return []; }
+    var e = state.sub != null && list[+state.sub];
+    if (!e) { state.view = 'calendar'; state.sub = 'national'; return calendarView(); }
     var back = isNatEv(e) ? 'national' : e.chapter;
     return [head(e.title || 'Programme', 'Web address: /events/' + (e.slug || U.slugify(e.title)) + '/', [h('button', { class: 'btn-g', onclick: function () { state.calOpen = 'event:' + (e.slug || U.slugify(e.title)); go('calendar', back); } }, '← Calendar'), h('button', { class: 'btn-g', onclick: function () { preview(currentPreviewPath()); } }, 'Preview')]),
       h('section', { class: 'panel' }, form(S.event, e, { onChange: function (k) { if (k === 'title' && !e._slugLocked) e.slug = eventSlug(e.title, e); } })),
-      h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete "' + e.title + '" completely?\n\nTo tell people it is not holding, tick "Cancelled" instead.')) { list.splice(state.sub, 1); markDirty(); go('calendar', back); } } }, 'Delete')];
+      h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete "' + (e.title || 'this programme') + '" completely?\n\nTo tell people it is not holding, tick "Cancelled" instead.')) { list.splice(+state.sub, 1); markDirty(); go('calendar', back); } } }, 'Delete')];
   }
   function newEvent() { state.calAdd = { slug: 'national', what: '__one' }; go('calendar', 'national'); }
 

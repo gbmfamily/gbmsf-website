@@ -314,7 +314,8 @@ details.panel[open] > summary::before { content: '▾'; }
 small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .cal-ed { border-top: 1px solid #EEEDF5; padding: .9rem 1rem 1rem; background: #FBFBFE; }
 .cal-ed .row { margin-top: .6rem; flex-wrap: wrap; }
-.cal-undated { margin: .6rem 0 1rem; }
+.cal-undated { margin: .6rem 0 1rem; display: grid; gap: .5rem; }
+.cal-undated .rowitem b { flex: 1 1 auto; }
 .svc-import tr.is-warn td { background: #FFFBEA; }
 @media (max-width: 700px) { .cal-row__head { flex-wrap: wrap; } .cal-row__tags { max-width: none; justify-content: flex-start; width: 100%; } }
 .cal-ranges > .btn-s { justify-self: start; }

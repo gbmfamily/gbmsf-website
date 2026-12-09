@@ -1,5 +1,5 @@
 {
-  "version": "1.28.1",
+  "version": "1.28.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -342,6 +342,12 @@
       "title": "Hymns: service mode",
       "installedAt": "2026-12-09T12:48:27.220Z",
       "files": 3
+    },
+    {
+      "version": "1.28.2",
+      "title": "Fix: undated programmes open again",
+      "installedAt": "2026-12-09T12:55:19.213Z",
+      "files": 2
     }
   ]
 }
