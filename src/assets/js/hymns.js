@@ -73,7 +73,9 @@
   var size = +(lsGet('size') || 0);
   var other = function () { return lang === 'en' ? 'yo' : 'en'; };
   var LANG = { yo: 'Yorùbá', en: 'English' };
-  var PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>';
+  /* Service mode icon: a screen with expand corners */
+  var SVC_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 9.5h6M9 12h6M9 14.5h4"/></svg>';
+  var SEARCH_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var pick = function (o) { return o ? (o[lang] || o[other()] || '') : ''; };
   var hymnUrl = function (n) { return SITE + '/hymns/' + encodeURIComponent(n) + '/'; };
@@ -105,8 +107,8 @@
     var noLang = !(h.title && h.title[lang]) ? '<p class="hymn__note">Not yet in ' + LANG[lang] + '. Showing ' + LANG[o] + '.</p>' : '';
     return '<header class="hymn__head"><span class="hymn__num"><small>Hymn</small><b>' + esc(h.number) + '</b></span><div><h2 class="hymn__title" lang="' + (h.title && h.title[lang] ? lang : o) + '">' + esc(title) + '</h2>' + (alt ? '<p class="hymn__alt">' + esc(alt) + '</p>' : '') + (meta ? '<p class="hymn__meta">' + meta + '</p>' : '') + '</div></header>' +
       (h.scripture && pick(h.scripture) ? '<p class="hymn__scripture">' + esc(pick(h.scripture)) + '</p>' : '') + noLang +
-      '<div class="hymn__tools"><button type="button" class="btn btn--sm svc-open" data-svc="' + esc(h.number) + '">' + PLAY + 'Service mode</button>' + langToggle() + (hasRefrain ? '<button type="button" class="tog" data-refrain aria-pressed="' + withRefrain + '">Refrain after every verse</button>' : '') +
-      '<span class="size-btns"><button type="button" data-size="-1" aria-label="Smaller text">A−</button><button type="button" data-size="1" aria-label="Bigger text">A+</button></span></div>' +
+      '<div class="hymn__tools">' + langToggle() + (hasRefrain ? '<button type="button" class="tog" data-refrain aria-pressed="' + withRefrain + '" title="Sing the refrain after every verse"><span class="tog__x">Repeat refrain</span><span class="tog__s">Refrain</span></button>' : '') +
+      '<span class="size-btns"><button type="button" data-size="-1" aria-label="Smaller text" title="Smaller text">A−</button><button type="button" data-size="1" aria-label="Bigger text" title="Bigger text">A+</button><button type="button" class="svc-open" data-svc="' + esc(h.number) + '" aria-label="Service mode: big print for singing" title="Service mode: big print for singing">' + SVC_ICON + '</button></span></div>' +
       '<div class="hymn__words" style="--hymn-size:' + size + '">' + st + '</div>' +
       (h._stale ? '' : '');
   }
@@ -278,7 +280,9 @@
     var t = h[lang] || h[other()], alt = h[other()] && h[other()] !== t ? h[other()] : '';
     return '<li><a href="#' + h.n + '"><b>' + h.n + '</b><span><span class="hymn-list__t">' + esc(t) + '</span>' + (alt ? '<small>' + esc(alt) + '</small>' : '') + '</span></a></li>';
   }
-  function show(which) { home.hidden = which !== 'home'; results.hidden = which !== 'results'; reader.hidden = which !== 'reader'; }
+  var bar = app.querySelector('.hymns__bar');
+  /* Reading a hymn: no search bar over the words (the header has a search icon instead) */
+  function show(which) { home.hidden = which !== 'home'; results.hidden = which !== 'results'; reader.hidden = which !== 'reader'; if (ix) bar.hidden = which === 'reader'; }
   function search() {
     if (!ix) return;
     var f = fold(q.value), out = [], label = '';
@@ -310,7 +314,7 @@
     var n = +m[1]; show('reader');
     reader.innerHTML = '<p class="hymn__wait">Loading hymn ' + n + '…</p>';
     var max = ix ? ix.count : 683;
-    var nav = '<nav class="hymn-nav"><a href="#" data-hymns-back>← All hymns</a><span>' + (n > 1 ? '<a href="#' + (n - 1) + '" aria-label="Previous hymn">‹ ' + (n - 1) + '</a>' : '') + (n < max ? '<a href="#' + (n + 1) + '" aria-label="Next hymn">' + (n + 1) + ' ›</a>' : '') + '</span></nav>';
+    var nav = '<nav class="hymn-nav"><span class="hymn-nav__l"><a href="#" data-hymns-back>← All hymns</a><a href="#" class="hymn-nav__ic" data-hymns-back data-hymns-find aria-label="Find a hymn" title="Find a hymn">' + SEARCH_ICON + '</a></span><span>' + (n > 1 ? '<a href="#' + (n - 1) + '" aria-label="Previous hymn">‹ ' + (n - 1) + '</a>' : '') + (n < max ? '<a href="#' + (n + 1) + '" aria-label="Next hymn">' + (n + 1) + ' ›</a>' : '') + '</span></nav>';
     var draw = function (h) {
       if (location.hash !== '#' + n) return;
       var share = 'https://wa.me/?text=' + encodeURIComponent(pick(h.title) + ' (Hymns of Grace ' + n + ') ' + (h.url || hymnUrl(n)));
@@ -323,7 +327,8 @@
   var readerDraw = null;
   listeners.push(function () { if (!reader.hidden && readerDraw) readerDraw(); else if (!results.hidden) search(); drawSections(); });
   app.addEventListener('click', function (e) {
-    if (e.target.closest('[data-hymns-back]')) { e.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); return; }
+    var bk = e.target.closest('[data-hymns-back]');
+    if (bk) { e.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); if (bk.hasAttribute('data-hymns-find')) { q.select(); q.focus(); } window.scrollTo(0, Math.max(0, app.getBoundingClientRect().top + window.scrollY - 100)); return; }
     if (e.target.closest('[data-sec-clear]')) { section = null; search(); return; }
     var s = e.target.closest('[data-sec]');
     if (s && ix) { section = secs[+s.getAttribute('data-sec')]; q.value = ''; search(); window.scrollTo(0, Math.max(0, app.getBoundingClientRect().top + window.scrollY - 90)); }

@@ -1,5 +1,5 @@
 {
-  "version": "1.29.1",
+  "version": "1.29.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -360,6 +360,12 @@
       "title": "Hymns: service mode, new look",
       "installedAt": "2026-12-09T13:25:37.695Z",
       "files": 4
+    },
+    {
+      "version": "1.29.2",
+      "title": "Hymns: service icon, search out of the way",
+      "installedAt": "2026-12-09T13:38:46.815Z",
+      "files": 2
     }
   ]
 }

@@ -40,7 +40,7 @@
 .hero--hymns .hero__inner { text-align: center; justify-items: center; }
 .section--hymns { padding-top: clamp(1.5rem, 4vw, 2.5rem); }
 .hymns { max-width: 860px; margin: 0 auto; }
-.hymns__bar { position: sticky; top: calc(var(--header-h, 72px) + 8px); z-index: 20; display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: center; padding: .6rem; margin-bottom: 1.6rem; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); box-shadow: var(--shadow-sm); border: 1px solid var(--gb-line); }
+.hymns__bar { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: center; padding: .6rem; margin-bottom: 1.6rem; border-radius: var(--radius-pill); background: #fff; box-shadow: var(--shadow-sm); border: 1px solid var(--gb-line); }
 .hymns__bar[hidden] { display: none; }
 .hymns__search { flex: 1 1 260px; display: flex; align-items: center; gap: .5rem; padding: 0 1rem; border-radius: var(--radius-pill); background: var(--gb-mist); }
 .hymns__search svg { width: 20px; height: 20px; color: var(--gb-red); flex: none; }
@@ -79,6 +79,7 @@
 .hymn__note { margin: 1rem 0 0; padding: .6rem .9rem; border-radius: 12px; background: var(--gb-yellow-soft, #FFF4D6); font-weight: 700; font-size: .9rem; }
 .hymn__tools { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1.2rem 0 1.4rem; }
 .tog { all: unset; cursor: pointer; padding: .5em .95em; border-radius: var(--radius-pill); border: 2px solid var(--gb-line); font-weight: 800; font-size: .85rem; color: var(--gb-ink-3); }
+.tog__s { display: none; }
 .tog[aria-pressed="true"] { border-color: var(--gb-red); color: var(--gb-red); background: rgba(246, 7, 0, .06); }
 .size-btns { display: inline-flex; gap: .3rem; margin-left: auto; }
 .size-btns button { all: unset; cursor: pointer; width: 2.4rem; height: 2.2rem; display: grid; place-items: center; border-radius: 10px; background: var(--gb-mist); font-weight: 900; color: var(--gb-navy); }
@@ -110,7 +111,17 @@ body.hymn-open { overflow: hidden; }
   .hymn-pop__card { width: 100%; max-height: 92vh; border-radius: 26px 26px 0 0; }
   .hymn-pop__body { padding: 1.3rem 1.1rem .4rem; }
   .hymn__num { width: 64px; } .hymn__num b { font-size: 1.6rem; }
-  .size-btns { margin-left: 0; }
+  .hymn__tools { gap: .5rem .35rem; }
+  .tog { padding: .5em .8em; }
+  .tog__x { display: none; }
+  .tog__s { display: inline; }
+  .hymn__tools .lang-toggle button { padding: .45em .6em; font-size: .82rem; }
+  .hymn-reader { padding: 1.1rem .9rem; }
+  .hymn-reader .hymn__title { text-align: left; }
+  .hymn__tools .tog { padding: .45em .65em; font-size: .82rem; }
+  .hymn__tools .size-btns { margin-left: auto; }
+  .size-btns { gap: .25rem; }
+  .size-btns button { width: 2.05rem; }
   .hymns__bar { border-radius: 22px; }
 }
 @media print { .hymn__tools, .hymn-nav, .hymn__end, .hymns__bar { display: none !important; } }
@@ -162,3 +173,10 @@ body.svc-on { overflow: hidden; }
 .svc__dots i.r { background: rgba(255, 211, 93, .4); }
 .svc__dots i.on { background: var(--gb-orange, #FF420C); transform: scale(1.35); }
 @media (max-width: 420px) { .svc__seg button { padding: 0 .5rem; font-size: .8rem; } .svc__btn { min-width: 36px; height: 38px; } .svc__tools { gap: .3rem; } .svc__num { font-size: 1.6rem; } }
+
+/* Reader header: back + search icon; tools: language, refrain, then icon buttons */
+.hymn-nav__l { display: flex; align-items: center; gap: .4rem; }
+.hymn-nav__ic { display: grid; place-items: center; width: 38px; height: 38px; padding: 0 !important; border-radius: 12px; background: var(--gb-mist); }
+.size-btns .svc-open { background: var(--gb-red); color: #fff; }
+.size-btns .svc-open:hover { background: var(--gb-red-deep, #C40600); }
+.size-btns button { position: relative; }
