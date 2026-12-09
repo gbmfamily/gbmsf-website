@@ -32,7 +32,7 @@ const raw = {
   posts: fs.readdirSync(path.join(C, 'posts')).filter((f) => f.endsWith('.md')).map((f) => { const fm = G.util.parseFrontMatter(fs.readFileSync(path.join(C, 'posts', f), 'utf8')); fm.data.slug = fm.data.slug || f.replace(/\.md$/, ''); return fm; })
 };
 
-const version = crypto.createHash('md5').update(['tokens.css', 'gbmsf.css', 'site.js'].map((f) => { try { return fs.readFileSync(path.join(ROOT, 'src/assets', f.endsWith('.js') ? 'js' : 'css', f)); } catch (e) { return ''; } }).join('')).digest('hex').slice(0, 8);
+const version = crypto.createHash('md5').update(['tokens.css', 'gbmsf.css', 'hymns.css', 'site.js', 'hymns.js'].map((f) => { try { return fs.readFileSync(path.join(ROOT, 'src/assets', f.endsWith('.js') ? 'js' : 'css', f)); } catch (e) { return ''; } }).join('')).digest('hex').slice(0, 8);
 const result = G.buildSite(raw, { version });
 
 function write(rel, data) { const p = path.join(OUT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); }

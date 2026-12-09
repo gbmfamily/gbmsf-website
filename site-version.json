@@ -1,5 +1,5 @@
 {
-  "version": "1.27.5",
+  "version": "1.28.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -330,6 +330,12 @@
       "title": "Blog: keep post writers when saving",
       "installedAt": "2026-12-09T12:34:24.072Z",
       "files": 1
+    },
+    {
+      "version": "1.28.0",
+      "title": "Hymns of Grace",
+      "installedAt": "2026-12-09T12:36:28.950Z",
+      "files": 17
     }
   ]
 }

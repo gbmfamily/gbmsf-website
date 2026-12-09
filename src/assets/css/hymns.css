@@ -1,0 +1,122 @@
+/* Hymns of Grace: loaded only on pages that show hymns. */
+.hymn-row { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: .55rem 0 0; font-size: .85rem; font-weight: 800; color: var(--gb-navy); }
+.hymn-row svg { width: 16px; height: 16px; color: var(--gb-red); }
+.hymn-row__label { text-transform: uppercase; letter-spacing: .06em; font-size: .72rem; margin-right: .15rem; }
+.hymn-chip { display: inline-grid; place-items: center; min-width: 2.3em; height: 2em; padding: 0 .6em; border-radius: var(--radius-pill); background: var(--gb-yellow); color: var(--gb-navy); font-weight: 900; font-family: var(--font-display); text-decoration: none; font-size: .9rem; transition: transform .15s var(--ease); }
+.hymn-chip:hover, .hymn-chip:focus-visible { transform: translateY(-2px) rotate(-2deg); }
+.hymn-row--dark, .hymn-row--dark svg { color: #fff; }
+.hymn-row--dark { margin-top: .9rem; }
+.hymn-row--plain { margin: 0; }
+.event-facts .event-facts__hymns { display: block; }
+.event-facts__hymns .hymn-row { margin: 0; }
+
+.lang-toggle { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--gb-mist); border: 1px solid var(--gb-line); }
+.lang-toggle button { all: unset; cursor: pointer; padding: .45em .95em; border-radius: var(--radius-pill); font-weight: 800; font-size: .88rem; color: var(--gb-navy); }
+.lang-toggle button[aria-pressed="true"] { background: var(--gb-navy); color: #fff; }
+.lang-toggle button:focus-visible, .tog:focus-visible, .size-btns button:focus-visible { outline: 3px solid var(--color-focus, #0064FF); outline-offset: 2px; }
+
+/* Hymn of the day */
+.section--hotd { padding-block: clamp(1.5rem, 4vw, 3rem); }
+.hotd { display: grid; grid-template-columns: auto 1fr; gap: clamp(1rem, 3vw, 2rem); align-items: center; padding: clamp(1.3rem, 3.5vw, 2.4rem); border-radius: var(--radius-lg); background: var(--gb-navy); color: #fff; position: relative; overflow: hidden; isolation: isolate; box-shadow: var(--shadow-md); }
+.hotd::after { content: ""; position: absolute; inset: auto -10% -60% 40%; height: 120%; background: radial-gradient(closest-side, rgba(246, 7, 0, .55), transparent); z-index: -1; }
+.hotd[hidden], .section--hotd[hidden] { display: none; }
+.hotd__badge { display: grid; place-items: center; align-content: center; width: clamp(88px, 16vw, 132px); aspect-ratio: 1; border-radius: 50%; background: var(--gb-yellow); color: var(--gb-navy); transform: rotate(-6deg); box-shadow: 0 10px 0 rgba(0, 0, 0, .18); }
+.hotd__badge small { font-weight: 800; text-transform: uppercase; letter-spacing: .1em; font-size: .7rem; }
+.hotd__badge b { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1; }
+.hotd .eyebrow { color: var(--gb-yellow); margin-bottom: .4rem; }
+.hotd__title { color: #fff; margin: 0; font-size: clamp(1.5rem, 3.6vw, 2.3rem); line-height: 1.12; }
+.hotd__alt { margin: .35rem 0 0; opacity: .75; font-weight: 600; }
+.hotd__lines { margin: .9rem 0 0; font-size: 1.05rem; line-height: 1.55; opacity: .9; }
+.hotd .btn-row { margin-top: 1.2rem; align-items: center; }
+.hotd .btn--ghost { --fg: #fff; }
+.hotd .hymn-row { color: #fff; }
+@media (max-width: 600px) {
+  .hotd { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .hotd .btn-row { justify-content: center; }
+}
+.hotd--inline { margin-bottom: 2rem; }
+
+/* Hymns page */
+.hero--hymns .hero__inner { text-align: center; justify-items: center; }
+.section--hymns { padding-top: clamp(1.5rem, 4vw, 2.5rem); }
+.hymns { max-width: 860px; margin: 0 auto; }
+.hymns__bar { position: sticky; top: calc(var(--header-h, 72px) + 8px); z-index: 20; display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: center; padding: .6rem; margin-bottom: 1.6rem; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); box-shadow: var(--shadow-sm); border: 1px solid var(--gb-line); }
+.hymns__bar[hidden] { display: none; }
+.hymns__search { flex: 1 1 260px; display: flex; align-items: center; gap: .5rem; padding: 0 1rem; border-radius: var(--radius-pill); background: var(--gb-mist); }
+.hymns__search svg { width: 20px; height: 20px; color: var(--gb-red); flex: none; }
+.hymns__search input { all: unset; flex: 1; min-width: 0; padding: .8rem 0; font-size: 1.05rem; font-weight: 600; color: var(--gb-ink); }
+.hymns__search:focus-within { outline: 3px solid var(--gb-blue); }
+.hymns__h { text-align: center; font-size: 1.4rem; margin: 0 0 1rem; }
+.hymn-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+.hymn-sec { all: unset; cursor: pointer; display: grid; gap: .2rem; padding: .9rem 1rem; border-radius: var(--radius-md); background: #fff; border: 1px solid var(--gb-line); transition: transform .15s var(--ease), border-color .15s; }
+.hymn-sec:hover, .hymn-sec:focus-visible { transform: translateY(-2px); border-color: var(--gb-red); }
+.hymn-sec b { font-family: var(--font-display); color: var(--gb-red); font-size: .85rem; }
+.hymn-sec span { font-weight: 800; color: var(--gb-navy); font-size: .92rem; text-transform: capitalize; line-height: 1.25; }
+.hymns__count { text-align: center; font-weight: 700; color: var(--gb-ink-3); display: flex; gap: .6rem; justify-content: center; align-items: center; flex-wrap: wrap; }
+.hymns__count .chip { padding: .25em .8em; font-size: .8rem; }
+.hymn-list { list-style: none; margin: 0 0 1.2rem; padding: 0; display: grid; gap: .5rem; }
+.hymn-list a { display: grid; grid-template-columns: 3.2rem 1fr; gap: .8rem; align-items: center; padding: .75rem 1rem; border-radius: var(--radius-md); background: #fff; border: 1px solid var(--gb-line); text-decoration: none; color: var(--gb-ink); transition: border-color .15s, transform .15s var(--ease); }
+.hymn-list a:hover, .hymn-list a:focus-visible { border-color: var(--gb-red); transform: translateX(3px); }
+.hymn-list b { display: grid; place-items: center; height: 2.6rem; border-radius: 12px; background: var(--gb-navy); color: #fff; font-family: var(--font-display); font-weight: 900; }
+.hymn-list__t { display: block; font-weight: 800; color: var(--gb-navy); line-height: 1.3; }
+.hymn-list small { display: block; color: var(--gb-ink-3); font-weight: 600; line-height: 1.3; margin-top: .15rem; }
+[data-hymns-results] > .btn { display: flex; margin: 0 auto; }
+.hymns__down { text-align: center; padding: 2rem; border-radius: var(--radius-lg); background: var(--gb-mist); }
+.hymns__credit { text-align: center; color: var(--gb-ink-3); font-size: .9rem; margin-top: 3rem; }
+
+/* One hymn: on the Hymns page and in the pop-up */
+.hymn-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; font-weight: 800; }
+.hymn-nav a { color: var(--gb-navy); text-decoration: none; padding: .4rem .2rem; }
+.hymn-nav span { display: flex; gap: 1rem; }
+.hymn__head { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; }
+.hymn__num { display: grid; place-items: center; align-content: center; width: 78px; aspect-ratio: 1; border-radius: 50%; background: var(--gb-red); color: #fff; transform: rotate(-5deg); }
+.hymn__num small { font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.hymn__num b { font-family: var(--font-display); font-weight: 900; font-size: 1.9rem; line-height: 1; }
+.hymn__title { margin: 0; font-size: clamp(1.35rem, 3.4vw, 2rem); line-height: 1.15; }
+.hymn__alt { margin: .25rem 0 0; color: var(--gb-ink-3); font-weight: 600; }
+.hymn__meta { margin: .3rem 0 0; font-size: .8rem; font-weight: 700; color: var(--gb-ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.hymn__scripture { margin: 1rem 0 0; font-style: italic; color: var(--gb-ink-2); }
+.hymn__note { margin: 1rem 0 0; padding: .6rem .9rem; border-radius: 12px; background: var(--gb-yellow-soft, #FFF4D6); font-weight: 700; font-size: .9rem; }
+.hymn__tools { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 1.2rem 0 1.4rem; }
+.tog { all: unset; cursor: pointer; padding: .5em .95em; border-radius: var(--radius-pill); border: 2px solid var(--gb-line); font-weight: 800; font-size: .85rem; color: var(--gb-ink-3); }
+.tog[aria-pressed="true"] { border-color: var(--gb-red); color: var(--gb-red); background: rgba(246, 7, 0, .06); }
+.size-btns { display: inline-flex; gap: .3rem; margin-left: auto; }
+.size-btns button { all: unset; cursor: pointer; width: 2.4rem; height: 2.2rem; display: grid; place-items: center; border-radius: 10px; background: var(--gb-mist); font-weight: 900; color: var(--gb-navy); }
+.hymn__words { --hymn-size: 0; font-size: calc(1.12rem + var(--hymn-size) * .14rem); line-height: 1.65; }
+.hymn-st { display: grid; grid-template-columns: 2.2rem 1fr; gap: .4rem; margin: 0 0 1.2em; }
+.hymn-st p { margin: 0; color: var(--gb-ink); }
+.hymn-st__n { font-family: var(--font-display); font-weight: 900; color: var(--gb-red); font-size: .95em; line-height: 1.65; }
+.hymn-st--ref { padding: .7em .9em .7em 0; border-radius: 14px; background: var(--gb-mist); grid-template-columns: 1fr; padding-left: 1.2em; border-left: 4px solid var(--gb-yellow); }
+.hymn-st--ref .hymn-st__n { font-size: .68em; text-transform: uppercase; letter-spacing: .1em; line-height: 1.2; color: var(--gb-navy); }
+.hymn-st--ref p { font-style: italic; }
+.hymn-st--again { opacity: .82; }
+.hymn-st__miss { display: inline-block; font-style: normal; font-size: .62em; font-weight: 800; padding: .1em .55em; border-radius: 999px; background: var(--gb-line); color: var(--gb-ink-3); vertical-align: middle; }
+.hymn__end { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; margin-top: 2rem; padding-top: 1.4rem; border-top: 1px solid var(--gb-line); }
+.hymn__wait, .hymn__fail { color: var(--gb-ink-3); font-weight: 700; }
+.hymn-reader { padding: clamp(1.2rem, 3vw, 2.2rem); border-radius: var(--radius-lg); background: #fff; border: 1px solid var(--gb-line); box-shadow: var(--shadow-sm); }
+
+.hymn-pop { position: fixed; inset: 0; z-index: 980; display: grid; place-items: center; }
+.hymn-pop[hidden] { display: none; }
+.hymn-pop__back { position: absolute; inset: 0; background: rgba(18, 14, 58, .55); backdrop-filter: blur(3px); }
+.hymn-pop__card { position: relative; width: min(620px, calc(100vw - 2rem)); max-height: min(86vh, 900px); display: flex; flex-direction: column; background: #fff; border-radius: 26px; box-shadow: var(--shadow-lg); animation: refIn .18s ease-out; }
+.hymn-pop__body { overflow: auto; overscroll-behavior: contain; padding: 1.6rem 1.5rem .5rem; }
+.hymn-pop__foot { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .9rem 1.5rem; border-top: 1px solid var(--gb-line); }
+.hymn-pop__x { all: unset; cursor: pointer; position: absolute; top: .7rem; right: .7rem; z-index: 2; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem; color: var(--gb-ink-3); background: #fff; }
+.hymn-pop__x:hover { background: var(--gb-mist); color: var(--gb-navy); }
+.hymn-pop .hymn__head { padding-right: 2.4rem; }
+body.hymn-open { overflow: hidden; }
+@media (max-width: 600px) {
+  .hymn-pop { place-items: end stretch; }
+  .hymn-pop__card { width: 100%; max-height: 92vh; border-radius: 26px 26px 0 0; }
+  .hymn-pop__body { padding: 1.3rem 1.1rem .4rem; }
+  .hymn__num { width: 64px; } .hymn__num b { font-size: 1.6rem; }
+  .size-btns { margin-left: 0; }
+  .hymns__bar { border-radius: 22px; }
+}
+@media print { .hymn__tools, .hymn-nav, .hymn__end, .hymns__bar { display: none !important; } }
+/* Yorùbá letters with an under-dot AND a tone mark (ẹ̀, ọ́): the site fonts can't place both marks, so hymn text uses one complete font file per style. Loaded only when hymn text shows. Noto Sans, SIL Open Font License. */
+@font-face { font-family: 'GBMSF Hymn'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/noto-sans-yoruba-400.woff2) format('woff2'); }
+@font-face { font-family: 'GBMSF Hymn'; font-style: italic; font-weight: 400; font-display: swap; src: url(../fonts/noto-sans-yoruba-400-italic.woff2) format('woff2'); }
+@font-face { font-family: 'GBMSF Hymn'; font-style: normal; font-weight: 800; font-display: swap; src: url(../fonts/noto-sans-yoruba-800.woff2) format('woff2'); }
+.hymn__title, .hymn__alt, .hymn__scripture, .hymn-st p, .hotd__title, .hotd__alt, .hotd__lines, .hymn-list__t, .hymn-list small, .hymn-sec span, .hymns__search input { font-family: 'GBMSF Hymn', 'Noto Sans', system-ui, sans-serif; }
+.hymn__title, .hotd__title { font-weight: 800; letter-spacing: -.01em; }

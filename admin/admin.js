@@ -290,6 +290,13 @@
       case 'time': inp = h('input', { type: 'time', onchange: function (e) { set(e.target.value); } }); inp.value = v || ''; break;
       case 'number': inp = h('input', { type: 'number', step: 'any', oninput: function (e) { set(e.target.value === '' ? '' : +e.target.value); } }); inp.value = v == null ? '' : v; break;
       case 'tags': inp = h('input', { type: 'text', placeholder: f.ph || '', onchange: function (e) { set(e.target.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean)); } }); inp.value = (v || []).join(', '); break;
+      case 'hymns': {
+        var hprev = h('span', { class: 'hymn-prev' });
+        var hshow = function (nums) { hymnTitles(nums, hprev); };
+        inp = h('input', { type: 'text', inputmode: 'numeric', placeholder: f.ph || '', onchange: function (e) { var n = U.hymnNums(e.target.value); e.target.value = n.join(', '); if (n.length) set(n); else { delete obj[f.k]; markDirty(); if (ctx && ctx.onChange) ctx.onChange(f.k, n); } hshow(n); } });
+        inp.value = U.hymnNums(v).join(', '); hshow(U.hymnNums(v));
+        return h('label', { class: 'field' + (f.half ? ' field--half' : '') }, lab, inp, help, hprev);
+      }
       case 'strings': return stringsField(f, obj, lab, help);
       case 'image': return imageField(f, obj, set, lab, help);
       case 'file': return fileField(f, obj, set, lab, help);
@@ -315,6 +322,27 @@
     }
     wrap.appendChild(lab); wrap.appendChild(inp); if (help) wrap.appendChild(help);
     return wrap;
+  }
+  /* Hymn titles beside the numbers, from hymns.gbmfamily.org (only to check the numbers; nothing is saved but the numbers). */
+  var hymnIndexP = null;
+  function hymnIndex() {
+    if (hymnIndexP) return hymnIndexP;
+    try { var c = JSON.parse(localStorage.getItem('gbm-hymns:console-index') || 'null'); if (c && Date.now() - c.t < 864e5) return (hymnIndexP = Promise.resolve(c.v)); } catch (e) { /* ignore */ }
+    hymnIndexP = fetch('https://hymns.gbmfamily.org/api/index.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+      var v = {}; (j.hymns || []).forEach(function (x) { v[x.number] = (x.title && (x.title.yo || x.title.en)) || ''; });
+      try { localStorage.setItem('gbm-hymns:console-index', JSON.stringify({ t: Date.now(), v: v })); } catch (e) { /* full */ }
+      return v;
+    });
+    hymnIndexP.catch(function () { hymnIndexP = null; });
+    return hymnIndexP;
+  }
+  function hymnTitles(nums, el) {
+    el.textContent = '';
+    if (!nums.length) return;
+    hymnIndex().then(function (ix) {
+      el.textContent = '';
+      nums.forEach(function (n) { el.appendChild(h('span', { class: 'hymn-prev__i' + (ix[n] ? '' : ' is-bad') }, n + (ix[n] ? ' · ' + ix[n] : ' · not in the hymn book'))); });
+    }, function () { el.textContent = 'Couldn\u2019t check the titles (offline). The numbers are saved.'; });
   }
   function form(schema, obj, ctx) { return h('div', { class: 'form grid2' }, schema.map(function (f) { return field(f, obj, ctx); })); }
   /* A long form shown one tab at a time (sections come from GBMSF_SECTIONS). */
@@ -1015,9 +1043,9 @@
   }
   /* ---------- Calendar: ONE place for every date (semesters, breaks, weekly programmes, single dates, one-off and national programmes) ---------- */
   var CALX = G.calendar;
-  var CAL_HEAD = ['Date', 'Programme', 'Start', 'End', 'Topic', 'Preacher', 'Bible text', 'Venue', 'Address', 'Note', 'Status', 'Reason'];
+  var CAL_HEAD = ['Date', 'Programme', 'Start', 'End', 'Topic', 'Preacher', 'Bible text', 'Hymns', 'Venue', 'Address', 'Note', 'Status', 'Reason'];
   var CAL_COLS = [['date', /^(date|day|sunday)$/], ['title', /^(programme|program|service|title|meeting|event|activity)$/], ['time', /^(time|start|starts|start time)$/], ['endTime', /^(end|ends|end time|finish|close)$/],
-    ['topic', /^(topic|sermon|sermon title|theme|message)$/], ['preacher', /^(preacher|minister|speaker|ministering)$/], ['bibleText', /^(bible|bible text|text|scripture|passage)$/],
+    ['topic', /^(topic|sermon|sermon title|theme|message)$/], ['preacher', /^(preacher|minister|speaker|ministering)$/], ['bibleText', /^(bible|bible text|text|scripture|passage)$/], ['hymns', /^(hymns?|hymn numbers?|songs?)$/],
     ['venue', /^(venue|place|location|hall)$/], ['address', /^(address|landmark)$/], ['notes', /^(note|notes|remark|remarks|comment)$/], ['status', /^(status|cancelled|canceled|holding)$/], ['reason', /^(reason|why)$/]];
   function allEvents() { state.data.events = state.data.events || {}; return state.data.events.events = state.data.events.events || []; }
   var isNatEv = function (e) { return !e.chapter || e.chapter === 'national'; };
@@ -1061,7 +1089,7 @@
     if (filled) {
       var r = calRange(c, 'semester');
       calOcc(slug, c, r, true).filter(function (o) { return !(o.off && !o.detail) && !(slug !== 'national' && o.national); }).forEach(function (o) {
-        t += [o.date, o.title, o.time, o.endTime, o.topic, o.preacher, o.bibleText, o.kind === 'weekly' && o.venue === (o.meeting.venue || '') ? '' : o.venue, o.kind === 'weekly' && o.address === (o.meeting.address || '') ? '' : o.address, o.kind === 'weekly' ? o.notes : '', o.cancelled ? 'Cancelled' : '', o.reason].map(csvCell).join(',') + '\n';
+        t += [o.date, o.title, o.time, o.endTime, o.topic, o.preacher, o.bibleText, (o.hymns || []).join(' '), o.kind === 'weekly' && o.venue === (o.meeting.venue || '') ? '' : o.venue, o.kind === 'weekly' && o.address === (o.meeting.address || '') ? '' : o.address, o.kind === 'weekly' ? o.notes : '', o.cancelled ? 'Cancelled' : '', o.reason].map(csvCell).join(',') + '\n';
       });
     }
     download((filled ? 'Calendar - ' : 'Calendar template - ') + chapterName(slug) + '.csv', t);
@@ -1096,6 +1124,7 @@
   }
   function applyCalRow(slug, c, s, tg) {
     var o = {}; ['topic', 'preacher', 'bibleText', 'notes', 'venue', 'address'].forEach(function (k) { if (s[k]) o[k] = s[k]; });
+    var hy = U.hymnNums(s.hymns); if (hy.length) o.hymns = hy;
     if (tg.kind === 'weekly') {
       if (s.time && s.time !== tg.m.time) { o.time = s.time; if (s.endTime) o.endTime = s.endTime; } else if (s.endTime && s.endTime !== tg.m.endTime) o.endTime = s.endTime;
       if (s.cancelled) { o.cancelled = true; if (s.reason) o.reason = s.reason; }
@@ -1106,6 +1135,7 @@
     if (!e) { e = { title: s.title, chapter: slug, date: s.date, endDate: '', time: '', endTime: '', venue: '', address: '', summary: '', body: '' }; e.slug = eventSlug(s.title, e); allEvents().push(e); }
     ['time', 'endTime', 'venue', 'address'].forEach(function (k) { if (s[k]) e[k] = s[k]; });
     if (s.notes) e.summary = s.notes;
+    if (hy.length) e.hymns = hy;
     if (s.cancelled) { e.cancelled = true; if (s.reason) e.cancelReason = s.reason; }
   }
   function calImportPanel(slug, c) {
@@ -1177,7 +1207,7 @@
     if (o.kind === 'event') tags.push([o.national ? 'National' : 'One-off', o.national ? 'pill--b' : '']);
     if (o.extra) tags.push(['Extra date', '']);
     if (o.changed && !o.cancelled) tags.push(['Changed', 'pill--y']);
-    var line = [o.time ? U.fmtTimes(o.time, o.endTime) : '', o.endDate ? 'until ' + U.fmtDate(o.endDate, 'dm') : '', o.venue && (o.kind === 'event' || o.venue !== (o.meeting && o.meeting.venue)) ? (/^online$/i.test(o.venue) ? 'Online' : /^to be (announced|confirmed)$/i.test(o.venue) ? 'Venue to be announced' : 'At ' + o.venue) : '', o.preacher].filter(Boolean).join(' · ');
+    var line = [o.time ? U.fmtTimes(o.time, o.endTime) : '', o.endDate ? 'until ' + U.fmtDate(o.endDate, 'dm') : '', o.venue && (o.kind === 'event' || o.venue !== (o.meeting && o.meeting.venue)) ? (/^online$/i.test(o.venue) ? 'Online' : /^to be (announced|confirmed)$/i.test(o.venue) ? 'Venue to be announced' : 'At ' + o.venue) : '', o.preacher, o.hymns && o.hymns.length ? 'Hymns ' + o.hymns.join(', ') : ''].filter(Boolean).join(' · ');
     return h('div', { class: 'cal-row' + (open ? ' is-open' : '') + (o.cancelled ? ' is-x' : '') + (isBreak ? ' is-off' : '') + (clash ? ' is-clash' : '') },
       h('button', { type: 'button', class: 'cal-row__head', onclick: function () { state.calOpen = open ? null : o.key; render(); } },
         h('span', { class: 'cal-row__date' }, h('small', null, d.wd), h('b', null, String(d.d)), h('small', null, d.m)),

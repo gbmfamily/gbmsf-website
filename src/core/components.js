@@ -98,6 +98,12 @@
     if (o.changed) return '<span class="service__tag service__tag--c">Changed</span>';
     return '';
   }
+  /* Hymn numbers for a date: buttons that open the words (fetched live from hymns.gbmfamily.org by site.js). */
+  function hymnChips(ctx, nums, cls) {
+    nums = U.hymnNums(nums);
+    if (!nums.length || !ctx.m.settings.hymnsOn) return '';
+    return '<span class="hymn-row' + (cls ? ' ' + cls : '') + '">' + I.music + '<span class="hymn-row__label">Hymns</span>' + nums.map((n) => '<a class="hymn-chip" href="' + ctx.url('/hymns/') + '#' + n + '" data-hymn="' + n + '" aria-label="Hymn ' + n + '">' + n + '</a>').join('') + '</span>';
+  }
   function serviceItem(ctx, o, past) {
     const d = U.dateParts(o.date);
     const head = o.topic || o.title;
@@ -106,7 +112,7 @@
     const where = v ? '<span class="service__venue">' + I.pin + 'At ' + esc(v) + (o.address ? ', ' + esc(o.address) : '') + '</span>' : '';
     const title = o.path ? '<a href="' + ctx.url(o.path) + '">' + esc(head) + '</a>' : esc(head);
     return '<li class="service' + (past ? ' service--past' : '') + (o.cancelled ? ' service--x' : '') + (o.kind === 'event' ? ' service--event' : '') + '" data-date="' + esc(o.date) + '" data-end="' + esc(o.endDate || o.date) + '" data-key="' + esc(o.key) + '"><div class="service__date"><small>' + d.m + '</small><b>' + d.d + '</b><small>' + d.wd + '</small></div><div><h4>' + title + '</h4>' +
-      '<p>' + (meta || (o.kind === 'weekly' ? 'Details to be announced' : '')) + '</p>' + where + occTag(o) + '</div></li>';
+      '<p>' + (meta || (o.kind === 'weekly' && !(o.hymns && o.hymns.length) ? 'Details to be announced' : '')) + '</p>' + where + (o.cancelled ? '' : hymnChips(ctx, o.hymns)) + occTag(o) + '</div></li>';
   }
   /** A stretch with no programmes, shown in the full calendar list */
   function breakItem(ctx, p) {
@@ -122,6 +128,7 @@
       (o.topic ? '<p style="margin:.8rem 0 0;font-weight:700;opacity:.9">' + esc(o.title) + '</p>' : '') +
       (o.bibleText ? '<p style="margin:.8rem 0 0"><span class="bible">' + I.book.replace('<svg', '<svg width="16" height="16" style="display:inline;vertical-align:-3px;margin-right:4px"') + esc(o.bibleText) + '</span></p>' : '') +
       (o.notes && o.kind === 'weekly' ? '<p style="margin:.8rem 0 0;opacity:.9">' + esc(o.notes) + '</p>' : '') +
+      hymnChips(ctx, o.hymns, 'hymn-row--dark') +
       (o.path ? '<p style="margin:.9rem 0 0"><a class="btn btn--sm btn--ghost" style="color:#fff;border-color:rgba(255,255,255,.6)" href="' + ctx.url(o.path) + '">Details</a></p>' : '') + '</article>';
   }
   /* Break notices: one per stretch with no programmes from now on; the page shows the one that covers today. */
@@ -203,13 +210,13 @@
     return '<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container site-header__inner"><a class="brand-link" href="' + ctx.url('/') + '" aria-label="GBMSF home">' + G.brand.horizontal('color', { title: m.settings.siteName }) + '</a>' +
       '<nav class="nav" aria-label="Main"><ul>' + a('about', '/about/', 'About') + a('beliefs', '/beliefs/', 'Beliefs') +
       '<li><details><summary' + (cur === 'chapters' ? ' style="color:#F60700"' : '') + '>Chapters</summary><div class="dropdown">' + dd + '<a href="' + ctx.url('/chapters/') + '"><b>All chapters</b> <small>Map &amp; list</small></a></div></details></li>' +
-      a('leadership', '/leadership/', 'Leadership') + a('events', '/events/', 'Events') + (m.resources && m.resources.length ? a('resources', '/resources/', 'Resources') : '') + a('blog', '/blog/', 'Blog') + '</ul></nav>' +
+      a('leadership', '/leadership/', 'Leadership') + a('events', '/events/', 'Events') + (m.resources && m.resources.length ? a('resources', '/resources/', 'Resources') : '') + (m.settings.hymnsOn ? a('hymns', '/hymns/', 'Hymns') : '') + a('blog', '/blog/', 'Blog') + '</ul></nav>' +
       '<a class="btn btn--sm header-cta" href="' + ctx.url('/chapters/') + '">Find a fellowship</a>' +
       '<button class="menu-btn" type="button" data-menu-open aria-expanded="false" aria-controls="mobile-menu">' + I.menu + 'Menu</button></div></header>' +
       '<div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="mobile-menu__top">' + G.brand.horizontal('reverse') + '<button class="close-btn" type="button" data-menu-close aria-label="Close menu">' + I.close + '</button></div><nav>' +
       '<a href="' + ctx.url('/') + '">Home</a><a href="' + ctx.url('/about/') + '">About us</a><a href="' + ctx.url('/beliefs/') + '">What we believe</a><a href="' + ctx.url('/chapters/') + '">Chapters</a>' +
       '<div class="mm-chapters">' + m.chapters.map((c) => '<a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '<small>' + esc(c.typeLabel) + '</small></a>').join('') + '</div>' +
-      '<a href="' + ctx.url('/leadership/') + '">Leadership</a><a href="' + ctx.url('/events/') + '">Events</a>' + (m.resources && m.resources.length ? '<a href="' + ctx.url('/resources/') + '">Resources</a>' : '') + '<a href="' + ctx.url('/blog/') + '">Blog</a><a href="' + ctx.url('/contact/') + '">Contact</a></nav>' +
+      '<a href="' + ctx.url('/leadership/') + '">Leadership</a><a href="' + ctx.url('/events/') + '">Events</a>' + (m.resources && m.resources.length ? '<a href="' + ctx.url('/resources/') + '">Resources</a>' : '') + (m.settings.hymnsOn ? '<a href="' + ctx.url('/hymns/') + '">Hymns</a>' : '') + '<a href="' + ctx.url('/blog/') + '">Blog</a><a href="' + ctx.url('/contact/') + '">Contact</a></nav>' +
       '<div class="flame-row" style="background-image:var(--flames-red);margin-top:2rem"></div></div>';
   }
   /* GoatCounter visitor statistics: only the code (e.g. gbmsf) or a full https://gbmsf.goatcounter.com link is accepted. */
@@ -220,16 +227,18 @@
     return '<footer class="site-footer"><div class="site-footer__flames" style="background-image:var(--flames-navy)"></div><div class="container footer-grid"><div class="footer-brand">' + G.brand.stacked('reverse', { className: 'footer-logo' }) +
       '<p>' + esc(s.tagline) + '. The students\' fellowship of Grace Bible Mission. <b style="color:#FFD35D">' + esc(s.motto) + '!</b></p>' + (socials ? '<div class="socials">' + socials + '</div>' : '') + '</div>' +
       '<div><h4>Chapters</h4><ul>' + m.chapters.slice(0, m.chapters.length > 8 ? 7 : 8).map((c) => '<li><a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + ' <span style="opacity:.6;font-weight:500">· ' + esc(c.type === 'cell' ? 'Cell' : 'Campus') + '</span></a></li>').join('') + (m.chapters.length > 8 ? '<li><a href="' + ctx.url('/chapters/') + '" style="color:#FFD35D">All ' + m.chapters.length + ' chapters →</a></li>' : '') + '</ul></div>' +
-      '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/leadership/coordinators/') + '">National Coordinators</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li>' + (ctx.m.resources && ctx.m.resources.length ? '<li><a href="' + ctx.url('/resources/') + '">Resources</a></li>' : '') + '<li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
+      '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/leadership/coordinators/') + '">National Coordinators</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li>' + (ctx.m.resources && ctx.m.resources.length ? '<li><a href="' + ctx.url('/resources/') + '">Resources</a></li>' : '') + (ctx.m.settings.hymnsOn ? '<li><a href="' + ctx.url('/hymns/') + '">Hymns</a></li>' : '') + '<li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
       '<div><h4>Family</h4><ul>' + (s.familyLinks || []).map((l) => '<li><a class="parent-link" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ' + I.external.replace('<svg', '<svg width="14" height="14"') + '</a></li>').join('') + '</ul></div></div>' +
       '<div class="container footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(s.siteName) + '. All rights reserved.</span><span><a href="' + ctx.url('/brand/') + '">Brand &amp; design system</a> · <a href="' + ctx.url('/sitemap.xml') + '">Sitemap</a></span></div></footer>';
   }
 
   function layout(ctx, page) {
-    return '<!doctype html><html lang="en-NG"><head>' + head(ctx, page) + (gcCode(ctx) && !ctx.preview && !page.noindex ? '<script data-goatcounter="https://' + gcCode(ctx) + '.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' : '') + '</head><body' + (page.bodyClass ? ' class="' + page.bodyClass + '"' : '') + '>' +
+    /* Hymn styles and code load only on pages that show hymns */
+    const hymns = ctx.m.settings.hymnsOn && /data-hymn|data-hotd/.test(page.body);
+    return '<!doctype html><html lang="en-NG"><head>' + head(ctx, page) + (hymns ? '<link rel="stylesheet" href="' + ctx.asset('css/hymns.css') + '">' : '') + (gcCode(ctx) && !ctx.preview && !page.noindex ? '<script data-goatcounter="https://' + gcCode(ctx) + '.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' : '') + '</head><body' + (page.bodyClass ? ' class="' + page.bodyClass + '"' : '') + (ctx.m.settings.hymnsOn ? ' data-hymns="' + ctx.url('/hymns/') + '" data-hymn-lang="' + ctx.m.settings.hymnLanguage + '"' : '') + '>' +
       '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + G.brand.shieldClipDef() + '</defs></svg>' +
       header(ctx, page) + '<main id="main">' + page.body + '</main>' + footer(ctx) +
-      (ctx.inlineJs ? '<script>' + ctx.inlineJs + '</script>' : '<script src="' + ctx.asset('js/site.js') + '" defer></script>') + (ctx.previewScript || '') + '</body></html>';
+      (ctx.inlineJs ? '<script>' + ctx.inlineJs + '</script>' : '<script src="' + ctx.asset('js/site.js') + '" defer></script>') + (hymns ? '<script src="' + ctx.asset('js/hymns.js') + '" defer></script>' : '') + (ctx.previewScript || '') + '</body></html>';
   }
 
   /* National President (day-to-day) and National Coordinator (oversight) */
@@ -267,5 +276,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

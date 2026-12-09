@@ -13,7 +13,7 @@
   'use strict';
   const U = G.util;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const DETAIL = ['title', 'time', 'endTime', 'topic', 'preacher', 'bibleText', 'notes', 'venue', 'address', 'link'];
+  const DETAIL = ['title', 'time', 'endTime', 'topic', 'preacher', 'bibleText', 'hymns', 'notes', 'venue', 'address', 'link'];
   const add = (d, n) => U.addDays(d, n);
   const dow = (d) => new Date(d + 'T12:00:00Z').getUTCDay();
   const okDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
@@ -114,12 +114,12 @@
     return { key: m.id + '@' + date, kind: 'weekly', meetingId: m.id, meeting: m, date, programme: m.title, title: o.title || m.title,
       time: o.time || m.time || '', endTime: moved ? (o.endTime || '') : (o.endTime || m.endTime || ''),
       venue: o.venue || m.venue || '', address: o.venue ? (o.address || '') : (o.address || m.address || ''), link: o.link || m.link || '',
-      topic: o.topic || '', preacher: o.preacher || '', bibleText: o.bibleText || '', notes: o.notes || '',
+      topic: o.topic || '', preacher: o.preacher || '', bibleText: o.bibleText || '', hymns: U.hymnNums(o.hymns), notes: o.notes || '',
       cancelled: !!o.cancelled, reason: o.reason || '', changed: !!(o.title || o.time || o.endTime || o.venue || o.link), extra: !!extra, detail: o.meeting ? o : null };
   }
   function eventOcc(e) {
     return { key: 'event:' + (e.slug || U.slugify(e.title)), kind: 'event', event: e, national: !e.chapter || e.chapter === 'national', date: e.date, endDate: e.endDate && e.endDate > e.date ? e.endDate : '', programme: e.title, title: e.title,
-      time: e.time || '', endTime: e.endTime || '', venue: e.venue || '', address: e.address || '', link: e.onlineLink || '', topic: '', preacher: '', bibleText: '', notes: e.summary || '',
+      time: e.time || '', endTime: e.endTime || '', venue: e.venue || '', address: e.address || '', link: e.onlineLink || '', topic: '', preacher: '', bibleText: '', hymns: U.hymnNums(e.hymns), notes: e.summary || '',
       cancelled: !!e.cancelled, reason: e.cancelReason || '', path: e.path || '' };
   }
   /** opts: {from, to, events (already chosen for this calendar), withBreaks: include dates that fall in a break, marked off} */

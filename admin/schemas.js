@@ -41,6 +41,7 @@
       ['Home page', ['heroLead', 'homeHeroPhoto', 'homeStoryPhoto']],
       ['Contact & social', ['email', 'phone', 'whatsapp', 'evangelismWhatsapp', 'headquarters', 'social']],
       ['Footer links', ['parentLinks']],
+      ['Hymns', ['hymns', 'hymnLanguage']],
       ['Search & statistics', ['description', 'siteUrl', 'goatcounter']]
     ],
     about: [
@@ -73,6 +74,8 @@
       social,
       { k: 'parentLinks', t: 'list', l: 'Family links (footer)', item: 'label', add: '+ Add a link', fields: [{ k: 'show', t: 'bool', l: 'Show this link on the website', h: 'Switch off while a site is not live yet (e.g. the Youth Ministry site).' }, { k: 'label', t: 'text', l: 'Label' }, { k: 'url', t: 'url', l: 'Address' }] },
       { k: 'headquarters', t: 'text', l: 'Headquarters address' },
+      { k: 'hymns', t: 'select', l: 'Hymns of Grace on the website', options: [['on', 'On: Hymns page, hymn of the day, hymns on calendar dates'], ['off', 'Off: hide everything about hymns']], h: 'The words come live from hymns.gbmfamily.org. This site keeps hymn numbers only.' },
+      { k: 'hymnLanguage', t: 'select', l: 'Hymn language shown first', options: [['en', 'English'], ['yo', 'Yorùbá']], h: 'Visitors can switch, and their choice is remembered.' },
       { k: 'goatcounter', t: 'text', l: 'GoatCounter code (visitor statistics)', ph: 'gbmsf', h: 'Free, private visitor counts with no cookie banner. Sign up at goatcounter.com, choose a code (e.g. gbmsf), and type it here. Leave empty to turn statistics off. View the numbers at https://CODE.goatcounter.com' },
       { k: 'homeHeroPhoto', t: 'image', l: 'Home page main photo', shot: 'home-hero', ratio: 1 },
       { k: 'homeStoryPhoto', t: 'image', l: 'Home page vision photo', shot: 'home-story', ratio: 1.6 }
@@ -127,6 +130,7 @@
     calDate: [
       { k: 'topic', t: 'text', l: 'Topic / sermon title' },
       { k: 'preacher', t: 'text', l: 'Minister / preacher', half: true }, { k: 'bibleText', t: 'text', l: 'Bible text', half: true },
+      { k: 'hymns', t: 'hymns', l: 'Hymns (numbers)', ph: 'e.g. 12, 245, 3' },
       { k: 'title', t: 'text', l: 'Different name for this date (optional)', ph: 'e.g. Joint Service, Thanksgiving Service' },
       { k: 'time', t: 'time', l: 'Different start time', half: true }, { k: 'endTime', t: 'time', l: 'Different end time', half: true },
       { k: 'venue', t: 'text', l: 'Different venue', half: true, ph: 'e.g. Main Auditorium' }, { k: 'address', t: 'text', l: 'Address / landmark', half: true },
@@ -160,6 +164,7 @@
       { k: 'venue', t: 'text', l: 'Venue', h: 'Write "Online" if there is no physical venue.' }, { k: 'address', t: 'text', l: 'Address' },
       { k: 'onlineLink', t: 'url', l: 'Online link (optional)', h: 'Zoom, Google Meet, YouTube or WhatsApp link. It goes into people\'s calendars too.' },
       { k: 'summary', t: 'textarea', l: 'Short summary' },
+      { k: 'hymns', t: 'hymns', l: 'Hymns (numbers, optional)', ph: 'e.g. 12, 245' },
       { k: 'body', t: 'markdown', l: 'Full details' },
       { k: 'poster', t: 'image', l: 'Flyer / poster', shot: 'event', ratio: 1.6 },
       { k: 'registrationUrl', t: 'url', l: 'Registration link', h: 'e.g. a Google Form link' }, { k: 'registrationDeadline', t: 'date', l: 'Registration closes', half: true },

@@ -150,5 +150,13 @@
     return null;
   }
 
-  G.util = { esc, slugify, stripHtml, truncate, lagosToday, parseDate, fmtDate, fmtTime, fmtTimes, addDays, weekday, dateParts, isoLagos, sessionSlug, sessionKey, parseFrontMatter, stringifyFrontMatter, markdown, inline, youtubeId, uniqueBy, initials, telHref, waHref, coordsFromMapLink, MONTHS, DAYS };
+  /* Hymn numbers as typed ("12, 245", "12 245", [12, '245']) -> [12, 245]: whole numbers 1-2000, no repeats, in the order given. */
+  function hymnNums(v) {
+    const list = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[^0-9]+/);
+    const out = [];
+    list.forEach((x) => { const n = parseInt(x, 10); if (n >= 1 && n <= 2000 && out.indexOf(n) < 0) out.push(n); });
+    return out;
+  }
+
+  G.util = { hymnNums, esc, slugify, stripHtml, truncate, lagosToday, parseDate, fmtDate, fmtTime, fmtTimes, addDays, weekday, dateParts, isoLagos, sessionSlug, sessionKey, parseFrontMatter, stringifyFrontMatter, markdown, inline, youtubeId, uniqueBy, initials, telHref, waHref, coordsFromMapLink, MONTHS, DAYS };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

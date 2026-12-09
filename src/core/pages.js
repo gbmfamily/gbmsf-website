@@ -104,6 +104,28 @@
   }
   const searchable = (html, c) => html.replace('<a ', '<a data-q="' + esc([c.shortName, c.name, c.university, c.campus, c.city, c.state].concat(c.alsoKnownAs || []).filter(Boolean).join(' ').toLowerCase()) + '" ');
 
+  /* ---------- Hymns of Grace: words come live from hymns.gbmfamily.org in the visitor's browser (site.js); this site keeps hymn numbers only ---------- */
+  const HOG = 'https://hymns.gbmfamily.org/';
+  function hotdSection(ctx) {
+    if (!ctx.m.settings.hymnsOn) return '';
+    return '<section class="section section--hotd" data-hotd-section hidden><div class="container"><article class="hotd" data-hotd aria-live="polite"></article></div></section>';
+  }
+  function hymnsPage(ctx) {
+    const lang = ctx.m.settings.hymnLanguage;
+    const body = X.pageHero(ctx, { cls: 'hero--hymns', eyebrow: 'Hymns of Grace', title: 'Sing with us', lead: '683 hymns in English and Yorùbá.' }) +
+      '<section class="section section--hymns"><div class="container">' +
+      '<div class="hymns" data-hymns-app data-lang="' + lang + '">' +
+      '<div class="hymns__bar"><label class="hymns__search">' + I.search + '<span class="sr-only">Find a hymn</span><input type="search" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Number, title or words" data-hymns-q></label>' +
+      '<div class="lang-toggle" role="group" aria-label="Language"><button type="button" data-lang-set="en">English</button><button type="button" data-lang-set="yo">Yorùbá</button></div></div>' +
+      '<div data-hymns-home><div class="hotd hotd--inline" data-hotd hidden></div><h2 class="hymns__h">Browse</h2><div class="hymn-sections" data-hymns-sections><p class="muted">Loading…</p></div></div>' +
+      '<div data-hymns-results hidden><p class="hymns__count" data-hymns-count></p><ol class="hymn-list" data-hymns-list></ol><button type="button" class="btn btn--ghost btn--sm" data-hymns-words hidden>Search inside the words</button></div>' +
+      '<article class="hymn-reader" data-hymns-reader hidden></article>' +
+      '<div class="hymns__down" data-hymns-down hidden><p>Hymns can\'t load right now.</p><a class="btn btn--sm" href="' + HOG + '" target="_blank" rel="noopener">Open Hymns of Grace</a></div>' +
+      '<noscript><p><a class="btn" href="' + HOG + '">Open Hymns of Grace</a></p></noscript>' +
+      '</div><p class="hymns__credit">From <a href="' + HOG + '" target="_blank" rel="noopener">Hymns of Grace</a>, the hymn book of Grace Bible Mission.</p></div></section>';
+    return { path: '/hymns/', title: 'Hymns of Grace: Yorùbá and English hymns', description: 'Sing Hymns of Grace, the Grace Bible Mission hymn book, with GBMSF: search 683 hymns by number, title or words, in English and Yorùbá, with the hymn of the day.', body, nav: 'hymns', crumbs: [{ name: 'Hymns', path: '/hymns/' }] };
+  }
+
   /* ======================= PAGES ======================= */
   function home(ctx) {
     const m = ctx.m, s = m.settings, a = m.about;
@@ -127,6 +149,8 @@
       homeChapters(ctx, m) + '</div></section>' +
 
       (m.upcomingEvents.length ? '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Coming up</div><h2>Don\'t miss it</h2></div><a class="link-arrow" href="' + ctx.url('/events/') + '">All events</a></div><div class="grid grid-3 snap-m">' + m.upcomingEvents.slice(0, 3).map((e) => X.eventCard(ctx, e)).join('') + '</div></div></section>' : '') +
+
+      hotdSection(ctx) +
 
       '<section class="section section--navy"><div class="pattern-marks" style="background-image:var(--marks-white)"></div><div class="container"><div class="split"><div class="reveal"><div class="eyebrow">' + B.flame('#FFD35D') + 'Our vision</div><h2>"Bringing many sons <span class="hl-y">unto glory.</span>"</h2><p class="lead">' + esc(a.vision && a.vision.verse) + ' <b>(Hebrews 2:10, KJV)</b></p>' +
       '<div class="stats" style="margin-top:2rem"><div class="stat"><b>' + m.chapters.filter((c) => c.type === 'campus').length + '</b><span>Campus fellowships</span></div><div class="stat"><b>' + m.chapters.filter((c) => c.type === 'cell').length + '</b><span>Cell fellowships</span></div><div class="stat"><b>4</b><span>Mission pillars</span></div></div>' +
@@ -359,7 +383,7 @@
     const reg = e.registrationUrl && !e.isPast && !e.cancelled ? '<a class="btn btn--lg" href="' + esc(e.registrationUrl) + '" target="_blank" rel="noopener" data-reg data-deadline="' + esc(e.registrationDeadline || '') + '">' + I.ticket + 'Register now</a>' : '';
     const body = X.pageHero(ctx, { crumbs, eyebrow: (e.chapterObj ? e.chapterObj.title : 'National event') + (e.cancelled ? ' · Cancelled' : e.isPast ? ' · Past event' : ''), title: esc(e.title), lead: esc(e.summary), actions: '<div class="pagehead-actions">' + reg + '</div>' }) +
       '<section class="section"><div class="container">' + (e.cancelled ? '<div class="cancel-note"><b>This programme has been cancelled.</b>' + (e.cancelReason ? ' ' + esc(e.cancelReason) : '') + '</div>' : '') + '<div class="split" style="align-items:start"><div><div style="border-radius:28px;overflow:hidden;aspect-ratio:16/10;margin-bottom:2rem">' + X.img(ctx, e.poster, e.title + ' flyer', 'event', { variant: 'fire' }) + '</div><div class="prose">' + ctx.md(e.body) + '</div></div>' +
-      '<aside class="stack"><div class="event-facts"><div>' + I.calendar + '<span>' + esc(when) + '</span></div>' + (e.time ? '<div>' + I.clock + '<span>' + esc(U.fmtTimes(e.time, e.endTime)) + '</span></div>' : '') + '<div>' + I.pin + '<span>' + esc([e.venue, e.address].filter(Boolean).join(', ') || 'Venue to be announced') + '</span></div>' + (e.fee ? '<div>' + I.ticket + '<span>' + esc(e.fee) + '</span></div>' : '') + (e.registrationDeadline ? '<div>' + I.clock + '<span>Register by ' + esc(U.fmtDate(e.registrationDeadline, 'long')) + '</span></div>' : '') + (e.contact ? '<div>' + I.phone + '<span>' + esc(e.contact) + '</span></div>' : '') + '</div>' + reg +
+      '<aside class="stack"><div class="event-facts"><div>' + I.calendar + '<span>' + esc(when) + '</span></div>' + (e.time ? '<div>' + I.clock + '<span>' + esc(U.fmtTimes(e.time, e.endTime)) + '</span></div>' : '') + '<div>' + I.pin + '<span>' + esc([e.venue, e.address].filter(Boolean).join(', ') || 'Venue to be announced') + '</span></div>' + (e.fee ? '<div>' + I.ticket + '<span>' + esc(e.fee) + '</span></div>' : '') + (e.registrationDeadline ? '<div>' + I.clock + '<span>Register by ' + esc(U.fmtDate(e.registrationDeadline, 'long')) + '</span></div>' : '') + (e.contact ? '<div>' + I.phone + '<span>' + esc(e.contact) + '</span></div>' : '') + (X.hymnChips(ctx, e.hymns) ? '<div class="event-facts__hymns">' + X.hymnChips(ctx, e.hymns) + '</div>' : '') + '</div>' + reg +
       '<div class="event-actions">' + join + (e.isPast || !eventCal(ctx, e) ? '' : calLink(ctx, e.path + 'event.ics', 'event', eventCal(ctx, e).gcal, 'Add to calendar')) + '</div>' + '<div class="share">' + I.share.replace('<svg', '<svg width="18" height="18"') + '<b>Share:</b><a class="chip" href="https://wa.me/?text=' + encodeURIComponent(e.title + ' ' + ctx.abs(e.path)) + '" target="_blank" rel="noopener">WhatsApp</a><button class="chip" type="button" data-copy="' + esc(ctx.abs(e.path)) + '">Copy link</button></div></aside></div></div></section>';
     const ld = e.date ? [{ '@context': 'https://schema.org', '@type': 'Event', name: e.title, description: e.summary, startDate: U.isoLagos(e.date, e.time), endDate: e.endDate ? U.isoLagos(e.endDate, '') : undefined, eventStatus: 'https://schema.org/' + (e.cancelled ? 'EventCancelled' : 'EventScheduled'), eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: e.venue || 'To be announced', address: e.address || e.venue || 'Nigeria' }, image: e.poster ? ctx.abs('/' + e.poster) : ctx.abs('/assets/og/default.png'), organizer: { '@id': e.chapterObj ? ctx.abs(e.chapterObj.path) + '#chapter' : ORG_ID(ctx) }, offers: e.registrationUrl ? { '@type': 'Offer', url: e.registrationUrl, availability: 'https://schema.org/InStock', price: /free/i.test(e.fee || 'free') ? '0' : undefined, priceCurrency: 'NGN', validThrough: e.registrationDeadline || undefined } : undefined, url: ctx.abs(e.path) }] : [];
     return { path: e.path, title: e.title, description: e.summary + (e.date ? ' ' + when + '.' : ''), body, nav: 'events', crumbs, jsonld: ld, image: e.poster || '', ogKey: 'event-' + e.slug };
@@ -467,6 +491,7 @@
       '## Chapters\n\n' + m.chapters.map(ch).join('\n') + '\n\n' +
       '## About\n\n- [About GBMSF](' + ctx.abs('/about/') + '): vision, mission pillars (' + a.pillars.map((p) => p.title).join(', ') + '), structure and membership.\n- [What we believe](' + ctx.abs('/beliefs/') + '): Articles of Faith (' + a.beliefs.map((b) => b.title).join(', ') + ').\n- [Leadership](' + ctx.abs('/leadership/') + '): National Coordinator' + (m.currentCoordinator && m.currentCoordinator.name ? ' (' + (m.currentCoordinator.title ? m.currentCoordinator.title + ' ' : '') + m.currentCoordinator.name + ')' : '') + ' (spiritual oversight), National President' + (m.nationalPresident && m.nationalPresident.name ? ' (' + m.nationalPresident.name + ')' : '') + ' (leads day to day), National Cabinet and executives by academic session.\n- [Contact](' + ctx.abs('/contact/') + ')\n\n' +
       (m.resources.length ? '## Resources\n\n' + m.resources.map((r) => '- [' + r.title + '](' + ctx.abs(r.path) + '): ' + r.category + (r.summary ? '. ' + r.summary : '') + (r.pdf ? ' PDF: ' + ctx.abs(r.pdf) : '')).join('\n') + '\n\n' : '') +
+      (s.hymnsOn ? '## Hymns\n\n- [Hymns](' + ctx.abs('/hymns/') + '): GBMSF sings from Hymns of Grace, the Grace Bible Mission hymn book (683 hymns in Yoruba and English). The words are published at ' + HOG + ' (cite that site for hymn text); calendar dates here list hymn numbers.\n\n' : '') +
       '## Events\n\n' + (m.upcomingEvents.length ? m.upcomingEvents.map((e) => '- [' + e.title + '](' + ctx.abs(e.path) + '): ' + (e.date ? U.fmtDate(e.date, 'long') : 'date to be announced') + (e.venue ? ', ' + e.venue : '') + '. ' + e.summary).join('\n') : '- No upcoming events listed.') + '\n\n' +
       '## Blog\n\n' + m.posts.slice(0, 25).map((p) => '- [' + p.title + '](' + ctx.abs(p.path) + '): ' + (p.summary || '')).join('\n') + '\n';
   }
@@ -657,6 +682,7 @@
   function allPages(ctx) {
     const m = ctx.m;
     let pages = [home(ctx), about(ctx), beliefs(ctx), chaptersPage(ctx), leadership(ctx), eventsPage(ctx), blogIndex(ctx), contactPage(ctx), brandPage(ctx), notFound(ctx)];
+    if (m.settings.hymnsOn) pages.push(hymnsPage(ctx));
     pages = pages.concat(nationalSessions(ctx), coordinatorsPages(ctx));
     m.chapters.forEach((c) => { pages.push(chapterPage(ctx, c), chapterServices(ctx, c), blogIndex(ctx, c)); pages = pages.concat(chapterExecs(ctx, c)); });
     (m.universities || []).forEach((u) => pages.push(universityPage(ctx, u)));

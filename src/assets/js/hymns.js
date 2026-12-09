@@ -1,0 +1,254 @@
+/* ---------- Hymns of Grace: words come live from hymns.gbmfamily.org and are kept in this browser
+   (index 1 day, a hymn 30 days, word search 7 days). This site stores hymn numbers only.
+   If the hymns site can't be reached, hymn parts hide or show a link; the page never breaks. ---------- */
+(function () {
+  var d = document, body = d.body;
+  var HOME = body.getAttribute('data-hymns');
+  if (!HOME) return; // switched off in the console
+  var SITE = 'https://hymns.gbmfamily.org', API = SITE + '/api', DAY = 864e5, KEY = 'gbm-hymns:';
+  var app = d.querySelector('[data-hymns-app]');
+  if (!app && !d.querySelector('[data-hotd], [data-hymn]')) return;
+
+  /* ---- store ---- */
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(KEY + k) || 'null'); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* full or private */ } }
+  function fetchJson(url) {
+    var ctl = 'AbortController' in window ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    return fetch(url, { signal: ctl && ctl.signal, mode: 'cors' })
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
+        function (e) { clearTimeout(timer); throw e; });
+  }
+  var mem = {};
+  /* Fresh copy: use it. Old copy: use it and refresh quietly. None: wait for the network. */
+  function cached(k, url, ttl, shape) {
+    if (mem[k]) return mem[k];
+    var c = lsGet(k);
+    var live = function () { return fetchJson(url).then(shape || function (x) { return x; }).then(function (v) { lsSet(k, { t: Date.now(), v: v }); return v; }); };
+    var p;
+    if (c && c.v && Date.now() - c.t < ttl) p = Promise.resolve(c.v);
+    else if (c && c.v) { live().then(function (v) { mem[k] = Promise.resolve(v); }, function () {}); p = Promise.resolve(c.v); }
+    else p = live();
+    mem[k] = p; p.catch(function () { delete mem[k]; });
+    return p;
+  }
+  var H = {
+    index: function () { return cached('index', API + '/index.json', DAY, function (j) {
+      return { updated: j.updated, count: j.count || j.hymns.length, list: j.hymns.map(function (h) {
+        return { n: h.number, yo: (h.title && h.title.yo) || '', en: (h.title && h.title.en) || '', fyo: (h.first_line && h.first_line.yo) || '', fen: (h.first_line && h.first_line.en) || '', sec: h.section || '', url: h.url };
+      }) };
+    }); },
+    sections: function () { return cached('sections', API + '/sections.json', 7 * DAY); },
+    words: function () { return cached('words', API + '/search.json', 7 * DAY, function (j) { return j.hymns; }); },
+    hymn: function (n) { return cached('h' + n, API + '/hymns/' + encodeURIComponent(n) + '.json', 30 * DAY); },
+    today: function () { return cached('hotd', API + '/hymn-of-the-day.json', DAY / 24); }
+  };
+  function fold(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[’'‘`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  /* The refrain after every verse, as it is sung */
+  function sung(h) {
+    var st = h.stanzas || [], refrain = st.filter(function (s) { return s.type === 'refrain'; })[0], out = [];
+    st.forEach(function (s, i) {
+      out.push(s);
+      var next = st[i + 1];
+      if (refrain && s.type === 'verse' && !(next && next.type === 'refrain')) out.push(Object.assign({ _again: true }, refrain));
+    });
+    return out;
+  }
+  /* The hymns site decides the hymn of the day; this follows its rule exactly. */
+  function hymnOfTheDay(s, now) {
+    var today = (now || new Date()).toLocaleDateString('en-CA', { timeZone: s.timezone || 'Africa/Lagos' });
+    var day = s.days && s.days[today];
+    if (day && day.hymns && day.hymns.length) return { date: today, number: day.hymns[0], extra: day.hymns.slice(1), note: day.note || null };
+    var ms = function (t) { var p = t.split('-'); return Date.UTC(+p[0], p[1] - 1, +p[2]); };
+    var dd = Math.round((ms(today) - ms(s.fallback.epoch)) / DAY), c = s.fallback.count;
+    return { date: today, number: ((dd * s.fallback.step) % c + c) % c + 1, extra: [], note: null };
+  }
+
+  /* ---- settings kept in this browser ---- */
+  var lang = lsGet('lang') || body.getAttribute('data-hymn-lang') || 'en';
+  var withRefrain = lsGet('refrain') !== false;
+  var size = +(lsGet('size') || 0);
+  var other = function () { return lang === 'en' ? 'yo' : 'en'; };
+  var LANG = { yo: 'Yorùbá', en: 'English' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var pick = function (o) { return o ? (o[lang] || o[other()] || '') : ''; };
+  var hymnUrl = function (n) { return SITE + '/hymns/' + encodeURIComponent(n) + '/'; };
+  var pageUrl = function (n) { return HOME + '#' + n; };
+  var listeners = [];
+  function setLang(l) {
+    if (l !== 'yo' && l !== 'en') return;
+    lang = l; lsSet('lang', l);
+    d.querySelectorAll('[data-lang-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang-set') === lang)); });
+    listeners.forEach(function (f) { f(); });
+  }
+  function langToggle() { return '<div class="lang-toggle" role="group" aria-label="Language">' + ['en', 'yo'].map(function (l) { return '<button type="button" data-lang-set="' + l + '" aria-pressed="' + (l === lang) + '">' + LANG[l] + '</button>'; }).join('') + '</div>'; }
+  d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lang-set]'); if (b) setLang(b.getAttribute('data-lang-set')); });
+  d.querySelectorAll('[data-lang-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang-set') === lang)); });
+
+  /* ---- one hymn, as words ---- */
+  function hymnHtml(h) {
+    var o = other(), hasRefrain = (h.stanzas || []).some(function (s) { return s.type === 'refrain'; });
+    var whole = !(h.title && h.title[lang]); // the whole hymn is not in this language yet: one note, not a tag on every verse
+    var title = pick(h.title), alt = h.title && h.title[o] && h.title[o] !== title ? h.title[o] : '';
+    var st = (withRefrain ? sung(h) : (h.stanzas || [])).map(function (s) {
+      var lines = s[lang], miss = false;
+      if (!lines || !lines.length) { lines = s[o]; miss = true; }
+      if (!lines || !lines.length) return '';
+      var ref = s.type === 'refrain';
+      return '<div class="hymn-st' + (ref ? ' hymn-st--ref' : '') + (s._again ? ' hymn-st--again' : '') + '" lang="' + (miss ? o : lang) + '"><span class="hymn-st__n">' + (ref ? 'Refrain' : esc(s.number || '')) + '</span><p>' + lines.map(esc).join('<br>') + (miss && !whole ? ' <span class="hymn-st__miss">' + LANG[o] + '</span>' : '') + '</p></div>';
+    }).join('');
+    var meta = [pick(h.section), h.meter, h.author].filter(Boolean).map(esc).join(' · ');
+    var noLang = !(h.title && h.title[lang]) ? '<p class="hymn__note">Not yet in ' + LANG[lang] + '. Showing ' + LANG[o] + '.</p>' : '';
+    return '<header class="hymn__head"><span class="hymn__num"><small>Hymn</small><b>' + esc(h.number) + '</b></span><div><h2 class="hymn__title" lang="' + (h.title && h.title[lang] ? lang : o) + '">' + esc(title) + '</h2>' + (alt ? '<p class="hymn__alt">' + esc(alt) + '</p>' : '') + (meta ? '<p class="hymn__meta">' + meta + '</p>' : '') + '</div></header>' +
+      (h.scripture && pick(h.scripture) ? '<p class="hymn__scripture">' + esc(pick(h.scripture)) + '</p>' : '') + noLang +
+      '<div class="hymn__tools">' + langToggle() + (hasRefrain ? '<button type="button" class="tog" data-refrain aria-pressed="' + withRefrain + '">Refrain after every verse</button>' : '') +
+      '<span class="size-btns"><button type="button" data-size="-1" aria-label="Smaller text">A−</button><button type="button" data-size="1" aria-label="Bigger text">A+</button></span></div>' +
+      '<div class="hymn__words" style="--hymn-size:' + size + '">' + st + '</div>' +
+      (h._stale ? '' : '');
+  }
+  function failHtml(n, btn) { return '<p class="hymn__fail">Couldn\u2019t load hymn ' + esc(n) + ' right now.</p>' + (btn ? '<a class="btn btn--sm" href="' + hymnUrl(n) + '" target="_blank" rel="noopener">Open it on Hymns of Grace</a>' : ''); }
+  d.addEventListener('click', function (e) {
+    var r = e.target.closest && e.target.closest('[data-refrain]');
+    if (r) { withRefrain = !withRefrain; lsSet('refrain', withRefrain); listeners.forEach(function (f) { f(); }); return; }
+    var z = e.target.closest && e.target.closest('[data-size]');
+    if (z) { size = Math.max(-1, Math.min(4, size + +z.getAttribute('data-size'))); lsSet('size', size); d.querySelectorAll('.hymn__words').forEach(function (w) { w.style.setProperty('--hymn-size', size); }); }
+  });
+
+  /* ---- Hymn of the day ---- */
+  var hotds = Array.prototype.slice.call(d.querySelectorAll('[data-hotd]'));
+  if (hotds.length) {
+    var hotd = null, hotdHymn = null;
+    var drawHotd = function () {
+      if (!hotd || !hotdHymn) return;
+      var h = hotdHymn, first = (h.stanzas || [])[0] || {}, lines = (first[lang] && first[lang].length ? first[lang] : first[other()]) || [];
+      var alt = h.title && h.title[other()] && h.title[other()] !== pick(h.title) ? h.title[other()] : '';
+      var html = '<div class="hotd__badge"><small>Hymn</small><b>' + esc(h.number) + '</b></div><div class="hotd__body"><div class="eyebrow">' + '<span class="hotd__flame"></span>Hymn of the day' + (hotd.note ? ' · ' + esc(hotd.note) : '') + '</div>' +
+        '<h2 class="hotd__title">' + esc(pick(h.title)) + '</h2>' + (alt ? '<p class="hotd__alt">' + esc(alt) + '</p>' : '') +
+        (lines.length ? '<p class="hotd__lines">' + lines.slice(0, 2).map(esc).join('<br>') + '</p>' : '') +
+        '<div class="btn-row"><a class="btn" href="' + pageUrl(h.number) + '"' + (app ? '' : ' data-hymn="' + esc(h.number) + '"') + '>Sing it</a>' +
+        (hotd.extra.length ? '<span class="hymn-row hymn-row--plain"><span class="hymn-row__label">Also</span>' + hotd.extra.map(function (n) { return '<a class="hymn-chip" href="' + pageUrl(n) + '"' + (app ? '' : ' data-hymn="' + esc(n) + '"') + '>' + esc(n) + '</a>'; }).join('') + '</span>' : '') +
+        (app ? '' : '<a class="btn btn--ghost" href="' + HOME + '">All hymns</a>') + '</div></div>';
+      hotds.forEach(function (el) {
+        el.innerHTML = html; el.hidden = false;
+        var sec = el.closest('[data-hotd-section]'); if (sec) sec.hidden = false;
+      });
+    };
+    H.today().then(function (s) { hotd = hymnOfTheDay(s); return H.hymn(hotd.number); })
+      .then(function (h) { hotdHymn = h; drawHotd(); listeners.push(drawHotd); })
+      .catch(function () { /* hidden: never guess a different hymn from the other sites */ });
+  }
+
+  /* ---- Pop-up (every page except the Hymns page) ---- */
+  var pop = null, popN = null, lastFocus = null;
+  function drawPop() {
+    if (!pop || pop.hidden || !popN) return;
+    var n = popN, box = pop.querySelector('.hymn-pop__body');
+    H.hymn(n).then(function (h) { if (popN === n) box.innerHTML = hymnHtml(h); }, function () { if (popN === n) box.innerHTML = failHtml(n); });
+  }
+  function openPop(n) {
+    if (!pop) {
+      pop = d.createElement('div'); pop.className = 'hymn-pop'; pop.hidden = true;
+      pop.innerHTML = '<div class="hymn-pop__back" data-pop-close></div><div class="hymn-pop__card" role="dialog" aria-modal="true" aria-label="Hymn"><button type="button" class="hymn-pop__x" data-pop-close aria-label="Close">×</button><div class="hymn-pop__body"></div><div class="hymn-pop__foot"></div></div>';
+      body.appendChild(pop);
+      pop.addEventListener('click', function (e) { if (e.target.closest('[data-pop-close]')) closePop(); });
+      listeners.push(drawPop);
+    }
+    lastFocus = d.activeElement; popN = n;
+    pop.querySelector('.hymn-pop__body').innerHTML = '<p class="hymn__wait">Loading hymn ' + esc(n) + '…</p>';
+    pop.querySelector('.hymn-pop__foot').innerHTML = '<a class="btn btn--sm" href="' + pageUrl(n) + '">Full page</a><a class="link-arrow" href="' + hymnUrl(n) + '" target="_blank" rel="noopener">Open on Hymns of Grace</a>';
+    pop.hidden = false; body.classList.add('hymn-open');
+    pop.querySelector('.hymn-pop__x').focus();
+    drawPop();
+  }
+  function closePop() { if (!pop || pop.hidden) return; pop.hidden = true; popN = null; body.classList.remove('hymn-open'); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePop(); });
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-hymn]');
+    if (!b || app || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault(); openPop(b.getAttribute('data-hymn'));
+  });
+
+  /* ---- The Hymns page ---- */
+  if (!app) return;
+  var q = app.querySelector('[data-hymns-q]'), home = app.querySelector('[data-hymns-home]'), results = app.querySelector('[data-hymns-results]'),
+    list = app.querySelector('[data-hymns-list]'), count = app.querySelector('[data-hymns-count]'), wordsBtn = app.querySelector('[data-hymns-words]'),
+    reader = app.querySelector('[data-hymns-reader]'), down = app.querySelector('[data-hymns-down]'), secBox = app.querySelector('[data-hymns-sections]');
+  var ix = null, words = null, section = null, wantWords = !!lsGet('words');
+  function row(h) {
+    var t = h[lang] || h[other()], alt = h[other()] && h[other()] !== t ? h[other()] : '';
+    return '<li><a href="#' + h.n + '"><b>' + h.n + '</b><span><span class="hymn-list__t">' + esc(t) + '</span>' + (alt ? '<small>' + esc(alt) + '</small>' : '') + '</span></a></li>';
+  }
+  function show(which) { home.hidden = which !== 'home'; results.hidden = which !== 'results'; reader.hidden = which !== 'reader'; }
+  function search() {
+    if (!ix) return;
+    var f = fold(q.value), out = [], label = '';
+    wordsBtn.hidden = true;
+    if (section) {
+      out = ix.list.filter(function (h) { return h.n >= section.first && h.n <= section.last; });
+      label = esc(section[lang] || section.en) + ' · ' + out.length + ' hymns <button type="button" class="chip" data-sec-clear>Clear</button>';
+    } else if (!f) { show('home'); return; }
+    else if (/^\d+$/.test(f)) {
+      out = ix.list.filter(function (h) { return String(h.n).indexOf(f) === 0; }).slice(0, 30);
+    } else {
+      var hit = {}, toks = f.split(' ');
+      var has = function (text) { for (var i = 0; i < toks.length; i++) if (text.indexOf(toks[i]) < 0) return false; return true; }; // every word, in any order
+      out = ix.list.filter(function (h) { var ok = has(fold([h.yo, h.en, h.fyo, h.fen].join(' '))); if (ok) hit[h.n] = 1; return ok; });
+      if (words && f.length > 1) {
+        var extra = words.filter(function (w) { return !hit[w[0]] && has(w[1]); }).map(function (w) { return ix.list[w[0] - 1] && ix.list[w[0] - 1].n === w[0] ? ix.list[w[0] - 1] : ix.list.filter(function (h) { return h.n === w[0]; })[0]; }).filter(Boolean);
+        out = out.concat(extra);
+      } else if (f.length > 2) wordsBtn.hidden = false;
+      out = out.slice(0, 60);
+    }
+    count.innerHTML = label || (out.length ? out.length + (out.length === 60 || out.length === 30 ? '+' : '') + ' found' : 'No hymn found.' + (wordsBtn.hidden ? '' : ' Try the words.'));
+    list.innerHTML = out.map(row).join('');
+    show('results');
+  }
+  function route() {
+    var m = location.hash.match(/^#(\d{1,4})$/);
+    if (!m) { reader.innerHTML = ''; search(); if (!ix) show('home'); return; }
+    var n = +m[1]; show('reader');
+    reader.innerHTML = '<p class="hymn__wait">Loading hymn ' + n + '…</p>';
+    var max = ix ? ix.count : 683;
+    var nav = '<nav class="hymn-nav"><a href="#" data-hymns-back>← All hymns</a><span>' + (n > 1 ? '<a href="#' + (n - 1) + '" aria-label="Previous hymn">‹ ' + (n - 1) + '</a>' : '') + (n < max ? '<a href="#' + (n + 1) + '" aria-label="Next hymn">' + (n + 1) + ' ›</a>' : '') + '</span></nav>';
+    var draw = function (h) {
+      if (location.hash !== '#' + n) return;
+      var share = 'https://wa.me/?text=' + encodeURIComponent(pick(h.title) + ' (Hymns of Grace ' + n + ') ' + (h.url || hymnUrl(n)));
+      reader.innerHTML = nav + hymnHtml(h) + '<div class="hymn__end"><a class="btn btn--sm" href="' + esc(h.url || hymnUrl(n)) + '" target="_blank" rel="noopener">Open on Hymns of Grace</a><a class="btn btn--ghost btn--sm" href="' + share + '" target="_blank" rel="noopener">Share</a></div>';
+      d.title = 'Hymn ' + n + ': ' + pick(h.title) + ' | GBMSF';
+    };
+    H.hymn(n).then(function (h) { draw(h); readerDraw = function () { draw(h); }; }, function () { if (location.hash === '#' + n) reader.innerHTML = nav + failHtml(n, true); });
+    window.scrollTo(0, Math.max(0, app.getBoundingClientRect().top + window.scrollY - 90));
+  }
+  var readerDraw = null;
+  listeners.push(function () { if (!reader.hidden && readerDraw) readerDraw(); else if (!results.hidden) search(); drawSections(); });
+  app.addEventListener('click', function (e) {
+    if (e.target.closest('[data-hymns-back]')) { e.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); return; }
+    if (e.target.closest('[data-sec-clear]')) { section = null; search(); return; }
+    var s = e.target.closest('[data-sec]');
+    if (s && ix) { section = secs[+s.getAttribute('data-sec')]; q.value = ''; search(); window.scrollTo(0, Math.max(0, app.getBoundingClientRect().top + window.scrollY - 90)); }
+  });
+  wordsBtn.addEventListener('click', function () {
+    wordsBtn.disabled = true; wordsBtn.textContent = 'Loading the words…';
+    H.words().then(function (w) { words = w; wantWords = true; lsSet('words', true); search(); }, function () { wordsBtn.textContent = 'Couldn’t load. Try again'; })
+      .then(function () { wordsBtn.disabled = false; if (words) wordsBtn.textContent = 'Search inside the words'; });
+  });
+  q.addEventListener('input', function () { section = null; if (/^#\d/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); readerDraw = null; search(); if (!q.value) show('home'); });
+  q.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var f = fold(q.value); if (/^\d+$/.test(f)) { location.hash = '#' + (+f); } else { var a = list.querySelector('a'); if (a) location.hash = a.getAttribute('href'); }
+  });
+  window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
+  var secs = [];
+  function drawSections() {
+    if (!secs.length) return;
+    secBox.innerHTML = secs.map(function (s, i) { return '<button type="button" class="hymn-sec" data-sec="' + i + '"><b>' + esc(s.first) + '–' + esc(s.last) + '</b><span>' + esc(s[lang] || s.en || s.yo) + '</span></button>'; }).join('');
+  }
+  H.index().then(function (v) { ix = v; if (wantWords) H.words().then(function (w) { words = w; search(); }, function () {}); route(); })
+    .catch(function () { if (!/^#\d/.test(location.hash)) { down.hidden = false; home.hidden = true; } app.querySelector('.hymns__bar').hidden = true; });
+  H.sections().then(function (s) { secs = s || []; drawSections(); }, function () { secBox.innerHTML = '<p class="muted"><a href="' + SITE + '/hymns/" target="_blank" rel="noopener">All hymns on Hymns of Grace</a></p>'; });
+  route();
+})();

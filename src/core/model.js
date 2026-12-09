@@ -86,6 +86,9 @@
     const settings = Object.assign({}, raw.settings || {});
     settings.siteUrl = String(settings.siteUrl || 'https://gbmsf.org').replace(/\/+$/, '');
     /* Family links shown on the site: each has a show switch; the Youth Ministry link stays hidden until it is switched on */
+    /* Hymns of Grace (hymns.gbmfamily.org): on unless switched off in the console */
+    settings.hymnsOn = settings.hymns !== 'off';
+    settings.hymnLanguage = settings.hymnLanguage === 'yo' ? 'yo' : 'en';
     settings.familyLinks = (settings.parentLinks || []).filter((l) => l && l.url && (l.show === true || (l.show == null && !/youth\./i.test(l.url))));
     let basePath = '';
     try { basePath = new URL(settings.siteUrl).pathname.replace(/\/+$/, ''); } catch (e) { basePath = ''; }

@@ -318,3 +318,7 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .svc-import tr.is-warn td { background: #FFFBEA; }
 @media (max-width: 700px) { .cal-row__head { flex-wrap: wrap; } .cal-row__tags { max-width: none; justify-content: flex-start; width: 100%; } }
 .cal-ranges > .btn-s { justify-self: start; }
+/* Hymn numbers: titles from hymns.gbmfamily.org to check them */
+.hymn-prev { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; font-size: .82rem; color: var(--gb-ink-3); }
+.hymn-prev__i { padding: .15em .6em; border-radius: 999px; background: #FFF4D6; color: #1B1464; font-weight: 700; }
+.hymn-prev__i.is-bad { background: #FFE1DF; color: #B00500; }
