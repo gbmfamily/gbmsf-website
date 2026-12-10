@@ -1,5 +1,5 @@
 {
-  "version": "1.31.1",
+  "version": "1.31.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -402,6 +402,12 @@
       "title": "Workers' Training Manual: revised from reviews",
       "installedAt": "2026-12-10T13:53:25.508Z",
       "files": 2
+    },
+    {
+      "version": "1.31.2",
+      "title": "Workers' manual: one journey, two-page form",
+      "installedAt": "2026-12-10T13:55:19.336Z",
+      "files": 4
     }
   ]
 }
