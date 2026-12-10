@@ -5,7 +5,7 @@
   "name": "Federal University Oye-Ekiti",
   "university": "",
   "campus": "",
-  "label": "FUOYE CELL",
+  "label": "FUOYE",
   "city": "",
   "state": "Ekiti State",
   "alsoKnownAs": [],
@@ -24,14 +24,11 @@
     {
       "title": "Cell Meeting",
       "day": "",
-      "time": ""
+      "time": "",
+      "id": "cell-meeting"
     }
   ],
   "contact": {},
-  "break": {
-    "active": false
-  },
-  "services": [],
   "executives": [
     {
       "session": "2025/2026",
@@ -56,5 +53,8 @@
     }
   ],
   "faqs": [],
-  "advisers": []
+  "advisers": [],
+  "dates": [],
+  "semesters": [],
+  "breaks": []
 }

@@ -3,7 +3,7 @@
   "type": "cell",
   "shortName": "OAU",
   "name": "Obafemi Awolowo University",
-  "label": "OAU CELL",
+  "label": "OAU",
   "city": "Ile-Ife",
   "state": "Osun State",
   "alsoKnownAs": [
@@ -29,7 +29,8 @@
     {
       "title": "Cell Meeting",
       "day": "",
-      "time": ""
+      "time": "",
+      "id": "cell-meeting"
     }
   ],
   "contact": {
@@ -42,13 +43,6 @@
     "tiktok": "",
     "youtube": ""
   },
-  "break": {
-    "active": false,
-    "from": "",
-    "resumeDate": "",
-    "message": "We are on break for the holidays. See you when school resumes!"
-  },
-  "services": [],
   "executives": [
     {
       "session": "2025/2026",
@@ -77,5 +71,8 @@
       ]
     }
   ],
-  "faqs": []
+  "faqs": [],
+  "dates": [],
+  "semesters": [],
+  "breaks": []
 }

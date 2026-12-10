@@ -3,7 +3,7 @@
   "type": "cell",
   "shortName": "FUTA",
   "name": "Federal University of Technology, Akure",
-  "label": "FUTA CELL",
+  "label": "FUTA",
   "city": "Akure",
   "state": "Ondo State",
   "alsoKnownAs": [
@@ -28,7 +28,8 @@
     {
       "title": "Cell Meeting",
       "day": "",
-      "time": ""
+      "time": "",
+      "id": "cell-meeting"
     }
   ],
   "contact": {
@@ -41,13 +42,6 @@
     "tiktok": "",
     "youtube": ""
   },
-  "break": {
-    "active": false,
-    "from": "",
-    "resumeDate": "",
-    "message": "We are on break for the holidays. See you when school resumes!"
-  },
-  "services": [],
   "executives": [
     {
       "session": "2025/2026",
@@ -76,5 +70,8 @@
       ]
     }
   ],
-  "faqs": []
+  "faqs": [],
+  "dates": [],
+  "semesters": [],
+  "breaks": []
 }
