@@ -53,9 +53,8 @@
           "office": "Vice President, Spiritual Growth & Missions",
           "name": "Samuel Owoyale",
           "photo": "",
-          "chapter": "unilesha",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "samuel-owoyale"
         },
         {
           "group": "Cabinet",
@@ -197,10 +196,8 @@
           "office": "President",
           "name": "Israel Oladejo",
           "photo": "media/2026/israel-oladejo-eepux.jpg",
-          "chapter": "oau",
-          "course": "Quantity Surveying",
           "level": "500L",
-          "university": "OAU"
+          "person": "israel-oladejo"
         },
         {
           "group": "Cabinet",
@@ -216,10 +213,8 @@
           "office": "Vice President, Spiritual Growth & Missions",
           "name": "Abisola Adegboyega",
           "photo": "",
-          "chapter": "uniosun",
-          "course": "Nursing Science",
           "level": "500L",
-          "university": "UNIOSUN"
+          "person": "abisola-adegboyega"
         },
         {
           "group": "Cabinet",
@@ -236,67 +231,58 @@
           "office": "Vice President, Chapters & Growth",
           "name": "Victor Fala",
           "photo": "",
-          "chapter": "futa",
           "level": "500L",
-          "university": "FUTA"
+          "person": "victor-fala"
         },
         {
           "group": "Administration & Records",
           "office": "Assistant General Secretary",
           "name": "Sekemi Arowosafe",
           "photo": "",
-          "chapter": "",
-          "university": "UNIOSUN",
-          "course": "Law",
-          "level": "300L"
+          "level": "300L",
+          "person": "sekemi-arowosafe"
         },
         {
           "group": "Administration & Records",
           "office": "Financial Secretary",
           "name": "Deborah Fatoke",
           "photo": "",
-          "chapter": "futa",
-          "university": "FUTA"
+          "person": "deborah-fatoke"
         },
         {
           "group": "Administration & Records",
           "office": "Organizing Secretary",
           "name": "Femi Ademola",
           "photo": "",
-          "chapter": "",
-          "university": "FUOYE"
+          "person": "femi-ademola"
         },
         {
           "group": "Administration & Records",
           "office": "Publicity Secretary",
           "name": "Toluwanimi Ojo",
           "photo": "",
-          "chapter": "unilesha",
-          "university": "UNILESHA"
+          "person": "toluwanimi-ojo"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Bible Study Secretary",
           "name": "Enoch Agboola",
           "photo": "media/2026/enoch-agboola-74czr.jpg",
-          "chapter": "",
-          "university": "FUHSI"
+          "person": "enoch-agboola"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Prayer, Evangelism & Outreach Secretary",
           "name": "Oyindamola Omotosho",
           "photo": "",
-          "chapter": "",
-          "university": "UNIOSUN"
+          "person": "oyindamola-omotosho"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Music Secretary",
           "name": "Emmanuel Oduniyi",
           "photo": "",
-          "chapter": "",
-          "university": "UNIOSUN"
+          "person": "emmanuel-oduniyi"
         },
         {
           "group": "Welfare & Community",
@@ -336,8 +322,8 @@
           "group": "Welfare & Community",
           "office": "Students/Teens Ex-Officio II",
           "name": "Mololuwa Ogunkola",
-          "chapter": "lautech",
-          "university": "LAUTECH"
+          "person": "mololuwa-ogunkola",
+          "photo": ""
         }
       ]
     }

@@ -3,7 +3,7 @@
   "type": "campus",
   "shortName": "LAUTECH",
   "name": "Ladoke Akintola University of Technology",
-  "label": "LAUTECH",
+  "label": "LAUTECH CHAPTER",
   "city": "Ogbomoso",
   "state": "Oyo State",
   "alsoKnownAs": [
@@ -64,34 +64,34 @@
   },
   "executives": [
     {
-      "session": "2025/2026",
+      "session": "2026/2027",
       "current": true,
       "theme": "",
       "groupPhoto": "",
       "members": [
         {
           "office": "President",
-          "name": "",
+          "name": "Amos Oyeyemi",
           "photo": "",
           "course": ""
         },
         {
-          "office": "Vice-President / Sisters' Coordinator",
-          "name": "",
+          "office": "Vice-President",
+          "name": "Eunice Fatima Ganiyu",
           "photo": "",
-          "course": ""
+          "person": "eunice-fatima-ganiyu"
         },
         {
           "office": "General Secretary",
-          "name": "",
+          "name": "Adeola Okunade",
           "photo": "",
-          "course": ""
+          "person": "adeola-okunade"
         },
         {
           "office": "Assistant General Secretary",
-          "name": "",
+          "name": "Ololade Adegbite",
           "photo": "",
-          "course": ""
+          "person": "ololade-adegbite"
         },
         {
           "office": "Financial Secretary",

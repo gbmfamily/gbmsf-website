@@ -1,0 +1,92 @@
+{
+  "people": [
+    {
+      "id": "samuel-owoyale",
+      "name": "Samuel Owoyale",
+      "chapter": "unilesha"
+    },
+    {
+      "id": "israel-oladejo",
+      "name": "Israel Oladejo",
+      "photo": "media/2026/israel-oladejo-eepux.jpg",
+      "course": "Quantity Surveying",
+      "university": "OAU",
+      "chapter": "oau"
+    },
+    {
+      "id": "abisola-adegboyega",
+      "name": "Abisola Adegboyega",
+      "course": "Nursing Science",
+      "university": "UNIOSUN",
+      "chapter": "uniosun"
+    },
+    {
+      "id": "victor-fala",
+      "name": "Victor Fala",
+      "university": "FUTA",
+      "chapter": "futa"
+    },
+    {
+      "id": "sekemi-arowosafe",
+      "name": "Sekemi Arowosafe",
+      "course": "Law",
+      "university": "UNIOSUN"
+    },
+    {
+      "id": "deborah-fatoke",
+      "name": "Deborah Fatoke",
+      "university": "FUTA",
+      "chapter": "futa"
+    },
+    {
+      "id": "femi-ademola",
+      "name": "Femi Ademola",
+      "university": "FUOYE"
+    },
+    {
+      "id": "toluwanimi-ojo",
+      "name": "Toluwanimi Ojo",
+      "university": "UNILESHA",
+      "chapter": "unilesha"
+    },
+    {
+      "id": "enoch-agboola",
+      "name": "Enoch Agboola",
+      "photo": "media/2026/enoch-agboola-74czr.jpg",
+      "university": "FUHSI"
+    },
+    {
+      "id": "oyindamola-omotosho",
+      "name": "Oyindamola Omotosho",
+      "university": "UNIOSUN"
+    },
+    {
+      "id": "emmanuel-oduniyi",
+      "name": "Emmanuel Oduniyi",
+      "university": "UNIOSUN"
+    },
+    {
+      "id": "mololuwa-ogunkola",
+      "name": "Mololuwa Ogunkola",
+      "university": "LAUTECH",
+      "chapter": "lautech"
+    },
+    {
+      "id": "eunice-fatima-ganiyu",
+      "name": "Eunice Fatima Ganiyu"
+    },
+    {
+      "id": "adeola-okunade",
+      "name": "Adeola Okunade"
+    },
+    {
+      "id": "ololade-adegbite",
+      "name": "Ololade Adegbite"
+    },
+    {
+      "id": "ifeoluwa-omisakin",
+      "name": "Ifeoluwa Omisakin"
+    }
+  ],
+  "notSame": []
+}
