@@ -20,6 +20,18 @@ The first time on each computer, the console asks for a GitHub access key (see s
 - **On a phone,** tap **Menu** at the top. The Publish button stays at the top whenever there are changes.
 - **Home** shows what is waiting to be published, in plain words.
 
+### Long lists (many chapters, people and posts)
+
+Chapters, Blog, Resources, Leaders & executives, the Calendar's "All programmes" list and the Photo checklist all share one toolbar:
+
+- **Search** box and **filters** (university, campus or cell, status, session, year…). On a phone, tap **Filters**.
+- **Cards / Table** (or **Photos / List**) switch. Click a column title in a table to sort by it.
+- **By university / By month / By chapter** folds the list into groups. Click a group title to fold it.
+- **Tick boxes** for changes to many at once (feature, make draft, move to a chapter, add a tag). Nothing is deleted in bulk.
+- The console remembers your view, sort and folded groups on this computer.
+
+Executives show as a **photo grid**: tap a person to edit them, with Previous / Next to go through the team. **Everyone** shows every leader in all chapters, with filters for "no photo" and "vacant".
+
 ## Everyday tasks
 
 | I want to… | In the console |

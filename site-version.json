@@ -1,5 +1,5 @@
 {
-  "version": "1.32.0",
+  "version": "1.33.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -420,6 +420,12 @@
       "title": "Foundational class: follow-up topics folded in",
       "installedAt": "2026-12-10T14:41:13.873Z",
       "files": 1
+    },
+    {
+      "version": "1.33.0",
+      "title": "Console for many chapters, people and posts",
+      "installedAt": "2026-12-10T15:10:52.766Z",
+      "files": 3
     }
   ]
 }
