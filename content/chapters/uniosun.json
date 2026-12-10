@@ -27,19 +27,32 @@
   },
   "meetings": [
     {
+      "title": "Sunday School",
+      "id": "sunday-school",
+      "day": "Sunday",
+      "time": "08:00",
+      "endTime": "09:00"
+    },
+    {
       "title": "Sunday Worship Service",
       "day": "Sunday",
-      "time": ""
+      "time": "09:00",
+      "id": "sunday-worship-service",
+      "endTime": "11:00"
     },
     {
-      "title": "Mid-week Bible Study",
+      "title": "Mid-week Service",
       "day": "Wednesday",
-      "time": ""
+      "time": "17:00",
+      "id": "mid-week-bible-study",
+      "endTime": "18:30"
     },
     {
-      "title": "Prayer Meeting",
+      "title": "Bible Study Meeting",
       "day": "Friday",
-      "time": ""
+      "time": "17:00",
+      "id": "prayer-meeting",
+      "endTime": "18:30"
     }
   ],
   "contact": {
@@ -52,50 +65,6 @@
     "tiktok": "",
     "youtube": ""
   },
-  "break": {
-    "active": false,
-    "from": "",
-    "resumeDate": "",
-    "message": "We are on break for the holidays. See you when school resumes!"
-  },
-  "services": [
-    {
-      "date": "2026-12-13",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2026-12-20",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2026-12-27",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    },
-    {
-      "date": "2027-01-03",
-      "time": "",
-      "title": "Sunday Worship Service",
-      "topic": "",
-      "preacher": "",
-      "bibleText": "",
-      "notes": ""
-    }
-  ],
   "executives": [
     {
       "session": "2026/2027",
@@ -202,5 +171,8 @@
       ]
     }
   ],
-  "faqs": []
+  "faqs": [],
+  "dates": [],
+  "semesters": [],
+  "breaks": []
 }
