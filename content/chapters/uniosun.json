@@ -3,7 +3,7 @@
   "type": "campus",
   "shortName": "UNIOSUN",
   "name": "Osun State University, Osogbo Campus",
-  "label": "UNIOSUN CHAPTER",
+  "label": "UNIOSUN OSOGBO",
   "city": "Osogbo",
   "state": "Osun State",
   "alsoKnownAs": [
@@ -174,5 +174,6 @@
   "faqs": [],
   "dates": [],
   "semesters": [],
-  "breaks": []
+  "breaks": [],
+  "campus": "Osogbo"
 }
