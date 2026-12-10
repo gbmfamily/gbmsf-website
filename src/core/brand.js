@@ -38,11 +38,11 @@
   const flameBig = (color, opts) => svgWrap(B.flameBig.w, B.flameBig.h, '<path fill="' + (color || C.red) + '" d="' + B.flameBig.paths[0].d + '"/>', opts);
 
   /* Set a line of capitals using the brand's own glyphs. Letters the deck never used fall back to the web font. */
-  function setLine(text, table, cap, tracking, fill) {
+  function setLine(text, table, cap, tracking, fill, space) {
     let x = 0; const parts = []; let missing = false;
     const s = cap / 100;
-    String(text).toUpperCase().split('').forEach((ch, idx, arr) => {
-      if (ch === ' ') { x += cap * 0.62; return; }
+    String(text).toUpperCase().replace(/\s+/g, ' ').trim().split('').forEach((ch, idx, arr) => {
+      if (ch === ' ') { x += cap * (space == null ? 0.62 : space); return; }
       const ch2 = ch === '’' ? "'" : ch;
       const g = table[ch2];
       if (g) {
@@ -58,13 +58,16 @@
     return { svg: parts.join(''), width: x, missing };
   }
 
-  /* Chapter lockup: "GBMSF" + red sub-label (e.g. "LAUTECH CHAPTER", "FUTA CELL"), as in the brand deck. */
+  /* Word gap in chapter sub-labels, as set in the brand deck (0.55 cap between words, less the letter tracking) */
+  const SUB_SPACE = 0.35;
+  /* Chapter lockup: "GBMSF" + red sub-label: the university short name, plus the campus when the
+     university has more than one ("UNIOSUN OSOGBO", "LAUTECH"), as in the brand deck. */
   function chapterLockup(label, variant, opts) {
     const c = B.campus;
     const navy = recolor('#1b1464', variant), red = recolor('#f60700', variant);
     let inner = '<path fill="' + navy + '" d="' + c.mark.shield + '"/><path fill="' + red + '" d="' + c.mark.flame + '"/>';
     inner += c.gbmsf.map((d) => '<path fill="' + navy + '" d="' + d + '"/>').join('');
-    const line = setLine(label, B.small, c.subCap, 0.2, red);
+    const line = setLine(label, B.small, c.subCap, 0.2, red, SUB_SPACE);
     inner += '<g transform="translate(' + c.subX + ' ' + c.subTop + ')">' + line.svg + '</g>';
     const w = Math.max(c.gbmsfRight, c.subX + line.width);
     return svgWrap(w, c.mark.h, inner, Object.assign({ title: 'GBMSF ' + label }, opts));
@@ -74,7 +77,7 @@
     const c = B.campus;
     const navy = recolor('#1b1464', variant), red = recolor('#f60700', variant);
     const word = setLine('GBMSF', B.big, 39.4, 0.09, navy);
-    const sub = setLine(label, B.small, 13.86, 0.2, red);
+    const sub = setLine(label, B.small, 13.86, 0.2, red, SUB_SPACE);
     const W = Math.max(word.width, sub.width, c.mark.w);
     const mx = (W - c.mark.w) / 2;
     let inner = '<g transform="translate(' + mx.toFixed(2) + ' 0)"><path fill="' + navy + '" d="' + c.mark.shield + '"/><path fill="' + red + '" d="' + c.mark.flame + '"/></g>';

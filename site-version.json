@@ -1,5 +1,5 @@
 {
-  "version": "1.30.1",
+  "version": "1.31.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -390,6 +390,12 @@
       "title": "Google site name and icon",
       "installedAt": "2026-12-10T11:01:04.729Z",
       "files": 4
+    },
+    {
+      "version": "1.31.0",
+      "title": "Chapter logos",
+      "installedAt": "2026-12-10T11:16:59.473Z",
+      "files": 11
     }
   ]
 }

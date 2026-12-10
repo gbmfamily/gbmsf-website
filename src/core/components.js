@@ -203,8 +203,20 @@
   }
 
   /* ---------- Header / footer ---------- */
+  /* The chapter a page belongs to (its home, calendar, team, blog...), so the header and footer can show that chapter's logo */
+  function pageChapter(ctx, page) {
+    if (!page || page.chapterLogo === false || !page.path) return null;
+    let best = null;
+    (ctx.m.chapters || []).forEach((c) => { if (c.path && c.path !== '/' && page.path.indexOf(c.path) === 0 && (!best || c.path.length > best.path.length)) best = c; });
+    return best;
+  }
+  function brandLogo(ctx, page, variant) {
+    const c = pageChapter(ctx, page);
+    return c ? { href: c.path, label: 'GBMSF ' + c.shortName + ' home', svg: G.brand.chapterLockup(c.label, variant, { title: c.title }) } : { href: '/', label: 'GBMSF home', svg: G.brand.horizontal(variant, variant === 'color' ? { title: ctx.m.settings.siteName } : undefined) };
+  }
   function header(ctx, page) {
     const m = ctx.m; const cur = page.nav || '';
+    const logo = brandLogo(ctx, page, 'color'), logoR = brandLogo(ctx, page, 'reverse');
     const hasRes = m.resources && m.resources.length, hymns = m.settings.hymnsOn;
     const a = (key, path, label) => '<li><a href="' + ctx.url(path) + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a></li>';
     const ddLink = (path, label, note) => '<a href="' + ctx.url(path) + '">' + label + (note ? ' <small>' + note + '</small>' : '') + '</a>';
@@ -214,13 +226,13 @@
     const aboutDd = ddLink('/about/', 'About us', 'Vision &amp; mission') + ddLink('/beliefs/', 'What we believe', 'Articles of Faith') + ddLink('/leadership/', 'Leadership', 'Coordinator &amp; executives') + ddLink('/contact/', 'Contact', '');
     /* Phone menu: chapters first (why most visitors come), then the rest as a compact grid */
     const mm = (path, label) => '<a href="' + ctx.url(path) + '">' + label + '</a>';
-    return '<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container site-header__inner"><a class="brand-link" href="' + ctx.url('/') + '" aria-label="GBMSF home">' + G.brand.horizontal('color', { title: m.settings.siteName }) + '</a>' +
+    return '<a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="container site-header__inner"><a class="brand-link" href="' + ctx.url(logo.href) + '" aria-label="' + esc(logo.label) + '">' + logo.svg + '</a>' +
       '<nav class="nav" aria-label="Main"><ul>' + group(['about', 'beliefs', 'leadership'], 'About', aboutDd) +
       group(['chapters'], 'Chapters', dd + '<a href="' + ctx.url('/chapters/') + '"><b>All chapters</b> <small>Map &amp; list</small></a>') +
       a('events', '/events/', 'Events') + (hymns ? a('hymns', '/hymns/', 'Hymns') : '') + (hasRes ? a('resources', '/resources/', 'Resources') : '') + a('blog', '/blog/', 'Blog') + '</ul></nav>' +
       '<a class="btn btn--sm header-cta" href="' + ctx.url('/chapters/') + '">Find a fellowship</a>' +
       '<button class="menu-btn" type="button" data-menu-open aria-expanded="false" aria-controls="mobile-menu">' + I.menu + 'Menu</button></div></header>' +
-      '<div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="mobile-menu__top"><a href="' + ctx.url('/') + '" aria-label="GBMSF home">' + G.brand.horizontal('reverse') + '</a><button class="close-btn" type="button" data-menu-close aria-label="Close menu">' + I.close + '</button></div><nav>' +
+      '<div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="mobile-menu__top"><a href="' + ctx.url(logoR.href) + '" aria-label="' + esc(logoR.label) + '">' + logoR.svg + '</a><button class="close-btn" type="button" data-menu-close aria-label="Close menu">' + I.close + '</button></div><nav>' +
       '<a class="mm-head" href="' + ctx.url('/chapters/') + '">Chapters</a>' +
       '<div class="mm-chapters">' + places.map((p) => '<a href="' + ctx.url(p.path) + '">' + esc(p.label) + '<small>' + esc(p.typeLabel || p.note) + '</small></a>').join('') + '</div>' +
       '<div class="mm-links">' + mm('/events/', 'Events') + (hymns ? mm('/hymns/', 'Hymns') : '') + (hasRes ? mm('/resources/', 'Resources') : '') + mm('/blog/', 'Blog') + mm('/about/', 'About us') + mm('/beliefs/', 'What we believe') + mm('/leadership/', 'Leadership') + mm('/contact/', 'Contact') + '</div></nav>' +
@@ -240,10 +252,11 @@
   }
   /* GoatCounter visitor statistics: only the code (e.g. gbmsf) or a full https://gbmsf.goatcounter.com link is accepted. */
   function gcCode(ctx) { const m = String(ctx.m.settings.goatcounter || '').trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]+)(?:\.goatcounter\.com)?\/?/); return m ? m[1] : ''; }
-  function footer(ctx) {
+  function footer(ctx, page) {
+    const pc = pageChapter(ctx, page);
     const m = ctx.m, s = m.settings, fp = m.places || m.chapters.map((c) => ({ label: c.shortName, path: c.path, chapter: c }));
     const socials = ['instagram', 'facebook', 'x', 'youtube', 'tiktok'].filter((k) => s.social && s.social[k]).map((k) => '<a href="' + esc(socialUrl(k, s.social[k])) + '" target="_blank" rel="noopener" aria-label="' + socialName(k) + '">' + I[k] + '</a>').join('');
-    return '<footer class="site-footer"><div class="site-footer__flames" style="background-image:var(--flames-navy)"></div><div class="container footer-grid"><div class="footer-brand">' + G.brand.stacked('reverse', { className: 'footer-logo' }) +
+    return '<footer class="site-footer"><div class="site-footer__flames" style="background-image:var(--flames-navy)"></div><div class="container footer-grid"><div class="footer-brand">' + (pc ? G.brand.chapterLockupStacked(pc.label, 'reverse', { className: 'footer-logo footer-logo--chapter', title: pc.title }) : G.brand.stacked('reverse', { className: 'footer-logo' })) +
       '<p>' + esc(s.tagline) + '. The students\' fellowship of Grace Bible Mission. <b style="color:#FFD35D">' + esc(s.motto) + '!</b></p>' + (socials ? '<div class="socials">' + socials + '</div>' : '') + '</div>' +
       '<div><h4>Chapters</h4><ul>' + fp.slice(0, fp.length > 8 ? 7 : 8).map((p) => '<li><a href="' + ctx.url(p.path) + '">' + esc(p.label) + ' <span style="opacity:.6;font-weight:500">· ' + esc(p.uni ? p.note : p.chapter && p.chapter.type === 'cell' ? 'Cell' : 'Campus') + '</span></a></li>').join('') + (fp.length > 8 ? '<li><a href="' + ctx.url('/chapters/') + '" style="color:#FFD35D">All ' + m.chapters.length + ' chapters →</a></li>' : '') + '</ul></div>' +
       '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li>' + (ctx.m.resources && ctx.m.resources.length ? '<li><a href="' + ctx.url('/resources/') + '">Resources</a></li>' : '') + (ctx.m.settings.hymnsOn ? '<li><a href="' + ctx.url('/hymns/') + '">Hymns</a></li>' : '') + '<li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
@@ -256,7 +269,7 @@
     const hymns = ctx.m.settings.hymnsOn && /data-hymn|data-hotd/.test(page.body);
     return '<!doctype html><html lang="en-NG"><head>' + head(ctx, page) + (hymns ? '<link rel="stylesheet" href="' + ctx.asset('css/hymns.css') + '">' : '') + (gcCode(ctx) && !ctx.preview && !page.noindex ? '<script data-goatcounter="https://' + gcCode(ctx) + '.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>' : '') + '</head><body' + (page.bodyClass ? ' class="' + page.bodyClass + '"' : '') + (ctx.m.settings.hymnsOn ? ' data-hymns="' + ctx.url('/hymns/') + '" data-hymn-lang="' + ctx.m.settings.hymnLanguage + '"' : '') + '>' +
       '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + G.brand.shieldClipDef() + '</defs></svg>' +
-      header(ctx, page) + '<main id="main">' + page.body + '</main>' + footer(ctx) +
+      header(ctx, page) + '<main id="main">' + page.body + '</main>' + footer(ctx, page) +
       (ctx.inlineJs ? '<script>' + ctx.inlineJs + '</script>' : '<script src="' + ctx.asset('js/site.js') + '" defer></script>') + (hymns ? '<script src="' + ctx.asset('js/hymns.js') + '" defer></script>' : '') + (ctx.previewScript || '') + '</body></html>';
   }
 

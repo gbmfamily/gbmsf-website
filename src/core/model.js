@@ -47,12 +47,14 @@
     });
     return out;
   }
-  /* Logo line under "GBMSF": a campus chapter shows its campus ("UNIOSUN OSOGBO") instead of the old "UNIOSUN CHAPTER" */
+  /* Logo line under "GBMSF" (constitution 7.4): the university short name, plus the campus when the
+     university has more than one: "UNIOSUN OSOGBO", "LAUTECH", "OAU". The old "X CHAPTER" / "X CELL"
+     lines become the new form; any other label typed in the console is kept. */
   function chapterLabel(c, short, campus) {
-    const label = String(c.label || '').trim(), S = String(short || '').toUpperCase();
-    if (!campus) return label || S + (c.type === 'cell' ? ' CELL' : ' CHAPTER');
-    if (!label || label.toUpperCase() === S + ' CHAPTER' || label.toUpperCase() === S + ' CELL' || label.toUpperCase() === S) return (S + ' ' + campus).toUpperCase();
-    return label;
+    const label = String(c.label || '').trim().replace(/\s+/g, ' ').toUpperCase(), S = String(short || c.shortName || '').trim().toUpperCase();
+    const auto = (S + (campus ? ' ' + campus : '')).toUpperCase();
+    const old = [S, S + ' CHAPTER', S + ' CELL', auto + ' CHAPTER', auto + ' CELL', auto];
+    return !label || old.indexOf(label) >= 0 ? auto : label;
   }
   function universityName(c) { return String(c.university || '').trim() || String(c.name || c.shortName || '').split(',')[0].trim(); }
 

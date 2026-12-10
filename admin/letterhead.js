@@ -50,8 +50,11 @@
     }];
     var G = window.GBMSF || {}, paths = G.model && G.model.campusInfo ? G.model.campusInfo(Object.keys(data.chapters || {}).map(function (k) { return Object.assign({ slug: k }, data.chapters[k]); })) : {};
     Object.keys(data.chapters || {}).sort().forEach(function (k) {
-      var c = data.chapters[k] || {}, ct = c.contact || {}, label = (c.label || (c.shortName + (c.type === 'cell' ? ' CELL' : ' CHAPTER'))).toUpperCase();
-      var title = label.replace(/\b([A-Z])([A-Z]+)\b/g, function (m, a, b) { return /^(CHAPTER|CELL|FELLOWSHIP)$/.test(m) ? a + b.toLowerCase() : m; });
+      var c = data.chapters[k] || {}, ct = c.contact || {}, ci = paths[k] || {};
+      /* Same chapter logo as the website: "GBMSF UNIOSUN OSOGBO", "GBMSF LAUTECH" (constitution 7.4) */
+      var label = G.model && G.model.chapterLabel ? G.model.chapterLabel(c, ci.uniShort || c.shortName, ci.campus || '') : String(c.label || c.shortName || k).toUpperCase();
+      var name = ci.shortName || ((c.shortName || k) + (c.campus ? ' ' + c.campus : ''));
+      var title = name + (c.type === 'cell' ? ' Cell' : ' Chapter');
       var place = [c.city, c.state].filter(Boolean).join(', ');
       /* The university (and campus) it belongs to, on its own line: the venue may be off campus */
       var uni = String(c.name || c.university || '').trim();
@@ -63,7 +66,7 @@
         key: k, title: (c.shortName || k) + (c.campus ? ' ' + c.campus : ''), logo: label, unit: title, full: full, ref: 'GBMSF/' + String(c.shortName || k).toUpperCase() + (c.campus ? '-' + String(c.campus).toUpperCase().replace(/\s+/g, '-') : '') + '/',
         affil: uni, lines: [venue || place, line2(ct.phone || ct.whatsapp, ct.email)].filter(Boolean), socials: socialsOf(ct),
         web: host + (paths[k] ? paths[k].path.replace(/\/$/, '') : '/' + k),
-        signer: 'Secretary, ' + (s.shortName || 'GBMSF') + ' ' + title, missing: [!vn && 'venue', !ct.email && 'email', !(ct.phone || ct.whatsapp) && 'phone'].filter(Boolean)
+        signer: 'Secretary, ' + (s.shortName || 'GBMSF') + ' ' + name, missing: [!vn && 'venue', !ct.email && 'email', !(ct.phone || ct.whatsapp) && 'phone'].filter(Boolean)
       });
     });
     var tag = s.tagline || 'Bringing many sons to glory';
@@ -207,7 +210,7 @@
     var d = new Date(), M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     var date = d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear(), yy = String(d.getFullYear()).slice(2);
     var nat = u.key === 'national';
-    var to = nat ? ['The President,', 'GBMSF LAUTECH Chapter,', 'Ladoke Akintola University of Technology,', 'Ogbomoso, Oyo State.'] : ['The Dean of Students,', 'Student Affairs Division,', (u.affil || 'The University') + '.'];
+    var to = nat ? ['The President,', 'GBMSF LAUTECH,', 'Ladoke Akintola University of Technology,', 'Ogbomoso, Oyo State.'] : ['The Dean of Students,', 'Student Affairs Division,', (u.affil || 'The University') + '.'];
     var subject = nat ? 'INVITATION TO THE ANNUAL STUDENTS\u2019 CONVENTION' : 'REQUEST FOR THE USE OF A LECTURE THEATRE FOR OUR END-OF-SEMESTER PROGRAMME';
     var paras = nat ? [
       'Warm greetings in the name of our Lord Jesus Christ.',

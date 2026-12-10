@@ -145,7 +145,7 @@
     const topName = ch ? ch.title : (s.siteName || fellowName);
     const others = gospel ? [] : S.general.filter((x) => x.slug !== q.slug).map((x) => x.slug);
     const nextNoJs = others.length ? ctx.url('/ask/' + others[0] + '/') : '';
-    const lockup = ch ? G.brand.chapterLockup((ch.shortName + (ch.campus ? ' ' + ch.campus : '') + ' ' + (ch.type === 'cell' ? 'Cell' : 'Chapter')).toUpperCase(), t.lg || 'reverse', { title: topName }) : G.brand.horizontal(t.lg || 'reverse');
+    const lockup = ch ? G.brand.chapterLockup(ch.label || G.model.chapterLabel(ch, ch.uniShort || ch.shortName, ch.campus || ''), t.lg || 'reverse', { title: topName }) : G.brand.horizontal(t.lg || 'reverse');
     const top = gospel ? '<header class="top"><span class="lk' + (ch ? '' : ' h') + '">' + lockup + '</span>' + (campus.logo ? '<img src="' + esc(ctx.media(campus.logo)) + '" alt="' + esc(campus.short || campus.name) + '">' : '') + '</header>' : '';
     const deco = '<div class="deco" aria-hidden="true">' + (gospel
       ? '<span class="fb">' + flameBigSvg() + '</span><span class="sp s1">' + flameSvg() + '</span><span class="sp s2">' + flameSvg() + '</span><span class="sp s3">' + flameSvg() + '</span>'

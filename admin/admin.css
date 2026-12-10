@@ -127,6 +127,7 @@ details.panel[open] > summary::before { content: '▾'; }
 .imgf__ph .ic { color: var(--gb-blue); }
 .imgf__actions { display: grid; gap: .4rem; justify-items: start; }
 .lockup-prev { background: #F6F6FC; border-radius: 12px; padding: .8rem; }
+.lockup-prev--dark { background: #1B1464; }
 .lockup-prev svg { height: 60px; width: auto; max-width: 100%; }
 .md-bar { display: flex; gap: .3rem; flex-wrap: wrap; }
 .md-bar button { font: inherit; font-size: .85rem; border: 1px solid #DDDCEC; background: #fff; border-radius: 8px; padding: .3rem .6rem; cursor: pointer; }
