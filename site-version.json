@@ -1,5 +1,5 @@
 {
-  "version": "1.31.3",
+  "version": "1.32.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -413,6 +413,12 @@
       "version": "1.31.3",
       "title": "Foundational class: extra memory verses",
       "installedAt": "2026-12-10T14:12:13.368Z",
+      "files": 1
+    },
+    {
+      "version": "1.32.0",
+      "title": "Foundational class: follow-up topics folded in",
+      "installedAt": "2026-12-10T14:41:13.873Z",
       "files": 1
     }
   ]
