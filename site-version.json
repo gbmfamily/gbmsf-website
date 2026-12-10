@@ -1,5 +1,5 @@
 {
-  "version": "1.31.2",
+  "version": "1.31.3",
   "installed": [
     {
       "version": "1.0.0",
@@ -408,6 +408,12 @@
       "title": "Workers' manual: one journey, two-page form",
       "installedAt": "2026-12-10T13:55:19.336Z",
       "files": 4
+    },
+    {
+      "version": "1.31.3",
+      "title": "Foundational class: extra memory verses",
+      "installedAt": "2026-12-10T14:12:13.368Z",
+      "files": 1
     }
   ]
 }
