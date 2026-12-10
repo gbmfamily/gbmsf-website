@@ -189,7 +189,7 @@
     const foot = '<footer><span class="fw' + (gospel ? '' : ' hide') + '" data-fw>' + esc(cfg.footer || 'Scan & Discover') + ' · from <span data-fname>' + esc(fellowName) + '</span></span><a href="' + ctx.url('/') + '">' + esc(String(s.siteUrl || 'gbmsf.org').replace(/^https?:\/\//, '')) + '</a></footer>';
     const html = '<!doctype html><html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
       '<title>' + esc(q.line) + '</title><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="' + t.bg + '"><meta name="referrer" content="no-referrer">' +
-      '<link rel="icon" href="' + ctx.url('/favicon.svg') + '" type="image/svg+xml">' +
+      '<link rel="icon" href="' + ctx.url('/favicon-48.png') + '" sizes="48x48" type="image/png"><link rel="icon" href="' + ctx.url('/favicon.svg') + '" type="image/svg+xml">' +
       '<link rel="preload" href="' + ctx.asset('fonts/outfit-latin-wght-normal.woff2') + '" as="font" type="font/woff2" crossorigin>' +
       '<style>@font-face{font-family:"Outfit Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(' + ctx.asset('fonts/outfit-latin-wght-normal.woff2') + ') format("woff2-variations")}' + CSS(t) + '</style>' +
       '<script>document.documentElement.className="js"</script>' + (ctx.previewScript || '') + '</head><body>' + deco + '<main>' + top + body + '</main>' + foot +

@@ -1,5 +1,5 @@
 {
-  "version": "1.30.0",
+  "version": "1.30.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -384,6 +384,12 @@
       "title": "UNIOSUN hub and campus chapter names",
       "installedAt": "2026-12-10T10:53:50.107Z",
       "files": 6
+    },
+    {
+      "version": "1.30.1",
+      "title": "Google site name and icon",
+      "installedAt": "2026-12-10T11:01:04.729Z",
+      "files": 4
     }
   ]
 }

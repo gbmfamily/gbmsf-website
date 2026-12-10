@@ -154,8 +154,8 @@
       (m.posts.length ? '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'From the blog</div><h2>Stories, teachings &amp; news</h2></div><a class="link-arrow" href="' + ctx.url('/blog/') + '">All posts</a></div><div class="grid grid-3 snap-m">' + m.posts.slice(0, 3).map((p) => X.postCard(ctx, p)).join('') + '</div></div></section>' : '') +
 
       '<section class="section"><div class="container"><div class="cta-band"><div><h2>New on campus?</h2><p>Come as you are. There is a seat for you this week, and a family that will walk with you to graduation.</p></div><div class="btn-row"><a class="btn btn--white btn--lg" href="' + ctx.url('/chapters/') + '">Find your fellowship</a></div></div></div></section>';
-    const ld = [orgLd(ctx), { '@context': 'https://schema.org', '@type': 'WebSite', '@id': ctx.abs('/') + '#website', url: ctx.abs('/'), name: s.siteName, alternateName: s.shortName, publisher: { '@id': ORG_ID(ctx) }, inLanguage: 'en-NG' }];
-    return { path: '/', fullTitle: s.siteName + ' (' + s.shortName + ') · ' + s.motto, description: s.description, body, jsonld: ld, nav: 'home', ogKey: 'default' };
+    const ld = [orgLd(ctx), { '@context': 'https://schema.org', '@type': 'WebSite', '@id': ctx.abs('/') + '#website', url: ctx.abs('/'), name: s.shortName, alternateName: [s.siteName, 'Grace Bible Mission Students Fellowship'], publisher: { '@id': ORG_ID(ctx) }, inLanguage: 'en-NG' }];
+    return { path: '/', fullTitle: s.shortName + ': ' + s.siteName, description: s.description, body, jsonld: ld, nav: 'home', ogKey: 'default' };
   }
 
   function about(ctx) {

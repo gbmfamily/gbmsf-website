@@ -98,7 +98,16 @@ if (chrome) {
   // PNG fallback (Safari and older browsers): white mark on a rounded navy tile, clear on light and dark tabs
   const tile = (px, pad) => '<!doctype html><html><head><style>html,body{margin:0;width:' + px + 'px;height:' + px + 'px;overflow:hidden;background:transparent}div{width:100%;height:100%;box-sizing:border-box;padding:' + pad + 'px;border-radius:' + Math.round(px * .22) + 'px;background:#1B1464;display:grid;place-items:center}svg{width:100%;height:100%}</style></head><body><div>' + B.mark('reverse') + '</div></body></html>';
   shot(tile(32, 3), 'favicon-32.png', 32, 32, true);
-  shot(tile(48, 4), 'favicon-48.png', 48, 48, true);
+  // Search-result icons (Google wants a square, multiple of 48px): full navy square, mark large enough to fill Google's round crop
+  const gIcon = (px) => '<!doctype html><html><head><style>html,body{margin:0;width:' + px + 'px;height:' + px + 'px;overflow:hidden;background:#1B1464}div{width:100%;height:100%;display:grid;place-items:center}svg{width:' + Math.round(px * .7) + 'px;height:' + Math.round(px * .7) + 'px}</style></head><body><div>' + B.mark('reverse') + '</div></body></html>';
+  [48, 96, 192].forEach((px) => shot(gIcon(px), 'favicon-' + px + '.png', px, px));
+  // favicon.ico at the root (crawlers and old browsers ask for it): an ICO wrapping the 48px PNG
+  try {
+    const png = fs.readFileSync(path.join(OUT, 'favicon-48.png'));
+    const ico = Buffer.alloc(22); ico.writeUInt16LE(0, 0); ico.writeUInt16LE(1, 2); ico.writeUInt16LE(1, 4);
+    ico.writeUInt8(48, 6); ico.writeUInt8(48, 7); ico.writeUInt8(0, 8); ico.writeUInt8(0, 9); ico.writeUInt16LE(1, 10); ico.writeUInt16LE(32, 12); ico.writeUInt32LE(png.length, 14); ico.writeUInt32LE(22, 18);
+    fs.writeFileSync(path.join(OUT, 'favicon.ico'), Buffer.concat([ico, png]));
+  } catch (e) { console.warn('  ! could not make favicon.ico'); }
   const extra = G.buildSite(raw, { version, ogCss: fontCss + brandCss });
   Object.entries(extra.ogCards).forEach(([k, html]) => shot(html, 'assets/og/' + k + '.png', 1200, 630));
   // Branded PDFs of resources written in the console
