@@ -1,5 +1,5 @@
 {
-  "version": "1.31.0",
+  "version": "1.31.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -396,6 +396,12 @@
       "title": "Chapter logos",
       "installedAt": "2026-12-10T11:16:59.473Z",
       "files": 11
+    },
+    {
+      "version": "1.31.1",
+      "title": "Workers' Training Manual: revised from reviews",
+      "installedAt": "2026-12-10T13:53:25.508Z",
+      "files": 2
     }
   ]
 }
