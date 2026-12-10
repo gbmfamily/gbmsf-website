@@ -120,6 +120,9 @@
       c.breakInfo = G.calendar.status(c, today, c.periods);
       c.onBreak = c.breakInfo.onBreak;
       c.horizon = G.calendar.horizon(c, today);
+      c.semester = c.breakInfo.semester || null;
+      c.nextSemester = G.calendar.nextSemester(c, today);
+      c.meetingNames = {}; (c.meetings || []).forEach((m) => { if (m && m.id) c.meetingNames[m.id] = m.title || ''; });
       c.sessions = liveSessions(c.executives, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
       const cs = currentSession(c.executives, today);
       c.currentSession = (cs && c.sessions.find((s) => s.session === cs.session)) || null;
@@ -177,9 +180,9 @@
     /* Each chapter's dates: its weekly programmes + its own one-offs + national programmes */
     chapters.forEach((c) => {
       const evs = events.filter((e) => e.chapter === c.slug || !e.chapter || e.chapter === 'national');
-      c.upcoming = G.calendar.occurrences(c, { from: today, to: c.horizon, events: evs });
+      c.upcoming = G.calendar.occurrences(c, { from: today, to: c.horizon, events: evs, today });
       const first = (c.dates || []).map((d) => d.date).concat(events.filter((e) => e.chapter === c.slug && e.date).map((e) => e.date)).sort()[0];
-      c.past = first && first < today ? G.calendar.occurrences(c, { from: first, to: U.addDays(today, -1), events: events.filter((e) => e.chapter === c.slug) })
+      c.past = first && first < today ? G.calendar.occurrences(c, { from: first, to: U.addDays(today, -1), events: events.filter((e) => e.chapter === c.slug), today })
         .filter((o) => !o.cancelled && (o.kind === 'event' || o.topic || o.preacher || o.bibleText || o.extra)).reverse() : [];
       c.next = c.upcoming.find((o) => !o.cancelled) || null;
     });

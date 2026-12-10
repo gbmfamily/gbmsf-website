@@ -257,6 +257,8 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .service--past .service__date { background: var(--gb-ink-3); }
 .break-banner { border-radius: var(--radius-lg); background: var(--gb-yellow); color: var(--gb-navy); padding: clamp(1.4rem, 3vw, 2.2rem); display: grid; gap: .5rem; border: 3px dashed var(--gb-navy); }
 .break-banner h3 { margin: 0; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.break-banner--x { background: #FFE1DF; border-color: var(--gb-red-deep); }
+.semester-line { margin: 0 0 1.2rem; padding: .6rem 1rem; border-radius: 999px; background: var(--gb-mist, #EEF3FF); color: var(--gb-navy); font-size: .95rem; text-align: center; }
 .weekly { display: grid; gap: .6rem; }
 .weekly__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; padding: .8rem 1rem; border-radius: 14px; background: var(--gb-mist); font-weight: 700; }
 .weekly__row > span:nth-child(2) { color: var(--gb-red-deep); font-family: var(--font-display); }

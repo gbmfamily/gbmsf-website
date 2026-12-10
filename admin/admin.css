@@ -441,3 +441,12 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 }
 .lk, .lk > *, .lk__body, .lk__group, .lk__gbody { min-width: 0; }
 @media (max-width: 700px) { .tabs--select .icon-btn, .tabs--select > .muted:last-child { display: none; } }
+/* 1.34.0 flexible semesters */
+.cal-sem { margin: .8rem 0; }
+.cal-warns { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; gap: .3rem; }
+.cal-warns li { margin: 0; }
+.cal-break { border: 1px solid var(--line, #E3E5F0); border-radius: 12px; padding: .6rem .7rem; display: grid; gap: .4rem; }
+.cal-break.is-x { border-color: #F3B5AF; background: #FFF6F5; }
+.cal-keep { flex: 2 1 16rem; display: flex; flex-wrap: wrap; gap: .3rem .9rem; align-items: center; padding-bottom: .35rem; }
+.cal-keep .field__label { width: 100%; }
+.cal-keep__item { display: inline-flex; gap: .35rem; align-items: center; font-size: .9rem; }

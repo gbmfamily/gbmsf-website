@@ -215,7 +215,7 @@
     const meetings = (c.meetings || []).filter((x) => x.title);
     const live = c.upcoming.filter((o) => !o.cancelled);
     const scheduleBlock = '<div data-schedule>' + X.breakBanner(ctx, c) +
-      (live.length ? live.slice(0, 8).map((o, i) => X.nextServiceCard(ctx, c, o, i > 0)).join('') : '<div class="empty">' + (c.onBreak && !c.breakInfo.resume ? 'Dates for the next semester will be posted soon.' : 'Dates will be posted soon.') + '</div>') +
+      (live.length ? live.slice(0, 8).map((o, i) => X.nextServiceCard(ctx, c, o, i > 0)).join('') : '<div class="empty">' + X.noDatesText(c) + '</div>') +
       (c.upcoming.length > 1 ? '<h3 style="margin-top:2rem;font-size:1.2rem">Coming up</h3><ul class="schedule" data-upcoming data-limit="3">' + c.upcoming.slice(0, 14).map((o) => X.serviceItem(ctx, o)).join('') + '</ul>' : '') +
       '<p style="margin-top:1rem"><a class="link-arrow" href="' + ctx.url(c.path + 'services/') + '">Full calendar</a></p>' +
       (meetings[0] ? '<p class="muted" style="margin:.6rem 0 0;font-size:.92rem">First time? Message us and someone will meet you and bring you in.</p>' : '') + '</div>';
@@ -266,9 +266,9 @@
     const months = []; rows.forEach((r) => { const k = r.d.slice(0, 7); let g = months.find((x) => x.k === k); if (!g) months.push(g = { k, rows: [] }); g.rows.push(r.html); });
     const crumbs = [...c.crumbs, { name: 'Calendar', path: c.path + 'services/' }];
     const body = X.pageHero(ctx, { blue: true, crumbs, eyebrow: c.title, title: 'Calendar', lead: 'Every programme, national ones included.' }) + chapterTabs(ctx, c, 'calendar') +
-      '<section class="section"><div class="container container--narrow">' + X.breakBanner(ctx, c) +
+      '<section class="section"><div class="container container--narrow">' + X.breakBanner(ctx, c) + X.semesterLine(ctx, c) +
       '<div class="events-head"><h2>Coming up</h2>' + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Follow on your calendar') : '') + '</div>' +
-      (months.length ? '<div data-cal-weeks="2">' + months.map((g) => '<div class="cal-month" data-month><h3>' + U.MONTHS[+g.k.slice(5) - 1] + ' ' + g.k.slice(0, 4) + '</h3><ul class="schedule" data-upcoming>' + g.rows.join('') + '</ul></div>').join('') + '<p class="cal-more" hidden><button type="button" class="btn btn--ghost" data-cal-more>Show more</button></p></div>' : '<div class="empty">Dates will be posted soon.</div>') +
+      (months.length ? '<div data-cal-weeks="2">' + months.map((g) => '<div class="cal-month" data-month><h3>' + U.MONTHS[+g.k.slice(5) - 1] + ' ' + g.k.slice(0, 4) + '</h3><ul class="schedule" data-upcoming>' + g.rows.join('') + '</ul></div>').join('') + '<p class="cal-more" hidden><button type="button" class="btn btn--ghost" data-cal-more>Show more</button></p></div>' : '<div class="empty">' + X.noDatesText(c) + '</div>') +
       (Object.keys(bySession).length ? '<h2 style="margin-top:3rem">Past services</h2>' + Object.keys(bySession).sort().reverse().map((k) => '<div class="session-group"><h3>' + esc(k) + ' Academic Session</h3><ul class="schedule">' + bySession[k].map((o) => X.serviceItem(ctx, o, true)).join('') + '</ul></div>').join('') : '') + '</div></section>' +
       X.nextRow(ctx, [['Plan your visit', c.path + '#visit'], ['All events', '/events/']]);
     return { path: c.path + 'services/', title: c.title + ' calendar', description: 'Programmes, Sunday service topics and ministers at ' + c.title + ', ' + c.name + ', plus past services by academic session.', body, nav: 'chapters', crumbs, ogKey: 'chapter-' + c.slug };
@@ -490,8 +490,8 @@
   function llms(ctx) {
     const m = ctx.m, s = m.settings, a = m.about;
     const ch = (c) => {
-      const meet = (c.meetings || []).filter((x) => x.title).map((x) => x.title + (x.day ? ' (' + x.day + 's' + (x.time ? ', ' + U.fmtTimes(x.time, x.endTime) : '') + ')' : '')).join('; ');
-      return '- [' + c.title + '](' + ctx.abs(c.path) + '): ' + c.typeLabel + ' at ' + c.name + ', ' + c.city + ', ' + c.state + ', Nigeria.' + (meet ? ' Meetings: ' + meet + '.' : '') + (c.next && !c.onBreak ? ' Next service: ' + U.fmtDate(c.next.date, 'long') + (c.next.topic ? ', "' + c.next.topic + '"' : '') + (c.next.preacher ? ', minister ' + c.next.preacher : '') + '.' : '') + (c.onBreak && c.break.resumeDate ? ' Currently on break; resumes ' + U.fmtDate(c.break.resumeDate, 'long') + '.' : '');
+      const meet = (c.meetings || []).filter((x) => x.title).map((x) => x.title + (x.day ? ' (' + x.day + 's' + (x.time ? ', ' + U.fmtTimes(x.time, x.endTime) : '') + (x.paused ? ', paused for now' : '') + ')' : '')).join('; ');
+      return '- [' + c.title + '](' + ctx.abs(c.path) + '): ' + c.typeLabel + ' at ' + c.name + ', ' + c.city + ', ' + c.state + ', Nigeria.' + (meet ? ' Meetings: ' + meet + '.' : '') + (c.next && !c.onBreak ? ' Next service: ' + U.fmtDate(c.next.date, 'long') + (c.next.topic ? ', "' + c.next.topic + '"' : '') + (c.next.preacher ? ', minister ' + c.next.preacher : '') + '.' : '') + (c.onBreak ? ' ' + (c.breakInfo.kind === 'suspended' ? 'Academic activities currently suspended' : 'Currently on break') + (c.breakInfo.resume ? '; resumes ' + U.fmtDate(c.breakInfo.resume, 'long') : '; resumption date to be announced') + '.' : '') + (!c.onBreak && c.semester && c.semester.tba ? ' Semester end date to be announced.' : '');
     };
     return '# ' + s.siteName + ' (' + s.shortName + ')\n\n> ' + s.description + ' Motto: "' + s.motto + '". Vision: "Bringing many sons to glory" (Hebrews 2:10).\n\n' +
       'GBMSF is the student arm of Grace Bible Mission (headquarters: ' + s.headquarters + '). It is part of the Grace Bible Mission Youth Ministry. Membership is open to undergraduate students of recognised Nigerian tertiary institutions who have received Jesus Christ as Lord and Saviour.\n\n' +
@@ -809,7 +809,7 @@
     const place = [v.name && !/to be confirmed/i.test(v.name) ? v.name : '', v.address].filter(Boolean).join(', ');
     const map = v.mapLink || (typeof v.lat === 'number' && typeof v.lng === 'number' && !v.approximate ? mapsQ(v.lat + ',' + v.lng) : (place ? mapsQ(place) : ''));
     const evs = ctx.m.events.filter((e) => e.chapter === c.slug || isNational(e));
-    const occ = G.calendar.occurrences(c, { from: U.addDays(ctx.m.today, -28), to: c.horizon, events: evs });
+    const occ = G.calendar.occurrences(c, { from: U.addDays(ctx.m.today, -28), to: c.horizon, events: evs, today: ctx.m.today });
     const out = occ.map((o) => {
       if (o.kind === 'event') return eventEntry(ctx, o.event);
       const online = o.link && /^https?:\/\//.test(o.link) ? o.link : '';
@@ -826,7 +826,10 @@
     const when = (x.day ? x.day + 's' : 'Day TBC') + (x.time ? ' · ' + U.fmtTimes(x.time, x.endTime) : ' · time TBC');
     const lim = U.addDays(ctx.m.today, 42);
     const offs = (c.upcoming || []).filter((o) => o.meetingId === x.id && o.cancelled && o.date <= lim);
+    const p = c.periods && G.calendar.offOn(c, ctx.m.today, c.periods);
+    const state = x.paused ? 'Paused for now' + (x.pauseNote ? ' (' + x.pauseNote + ')' : '') : p && (p.keep || []).indexOf(x.id) >= 0 ? 'Still holding' + (p.note ? ' (' + p.note + ')' : '') : '';
     return '<div class="weekly__row"><span>' + esc(x.title) + (x.venue ? '<small class="weekly__venue">' + I.pin + esc(x.venue) + '</small>' : '') + '</span><span>' + esc(when) + '</span>' +
+      (state ? '<span class="weekly__off"><b>' + esc(state) + '</b></span>' : '') +
       (offs.length ? '<span class="weekly__off">' + offs.map((o) => '<b data-d="' + esc(o.date) + '">Not holding ' + esc(U.weekday(o.date).slice(0, 3) + ' ' + U.fmtDate(o.date, 'dm')) + (o.reason ? ' (' + esc(o.reason) + ')' : '') + '</b>').join('') + '</span>' : '') + '</div>';
   }
   const calLink = (ctx, href, kind, gcal, label) => '<a class="cal-link" href="' + ctx.url(href) + '" download data-cal="' + kind + '"' + (gcal ? ' data-gcal="' + esc(gcal) + '"' : '') + '>' + I.calendar + '<span>' + label + '</span></a>';

@@ -116,7 +116,8 @@
   }
   /** A stretch with no programmes, shown in the full calendar list */
   function breakItem(ctx, p) {
-    return '<li class="service service--break" data-date="' + esc(p.from || '') + '" data-end="' + esc(p.to || '9999-12-31') + '"><div class="service__date"><small>Break</small><b>' + G.brand.flame('#1B1464') + '</b></div><div><h4>' + (p.reason ? esc(p.reason) : 'Break') + '</h4><p>' + (p.from ? U.fmtDate(p.from, 'dm') : 'Now') + (p.to ? ' – ' + U.fmtDate(p.to, 'dm') : '') + (p.resume ? ' · we resume ' + U.fmtDate(p.resume, 'long') : ' · next semester dates coming soon') + '</p></div></li>';
+    const w = G.calendar.words(p), lc = w.head.charAt(0).toLowerCase() + w.head.slice(1);
+    return '<li class="service service--break" data-date="' + esc(p.from || '') + '" data-end="' + esc(p.to || '9999-12-31') + '"><div class="service__date"><small>' + (p.kind === 'suspended' ? 'Paused' : 'Break') + '</small><b>' + G.brand.flame('#1B1464') + '</b></div><div><h4>' + esc(p.reason || w.eyebrow) + '</h4><p>' + (p.from ? 'From ' + U.fmtDate(p.from, 'dm') : 'Now') + (p.to ? ' to ' + U.fmtDate(p.to, 'dm') : '') + ' · ' + esc(lc) + '</p>' + (p.note ? '<p>' + esc(p.note) + '</p>' : '') + '</div></li>';
   }
   function nextServiceCard(ctx, c, o, hidden) {
     const v = realVenue(o.venue);
@@ -136,9 +137,21 @@
     const today = ctx.m.today;
     return (c.periods || []).filter((p) => (!p.to || p.to >= today) && (!p.from || p.from <= (c.horizon || today))).map((p) => {
       const show = (!p.from || p.from <= today) && (!p.to || p.to >= today);
-      return '<div class="break-banner" data-break data-from="' + esc(p.from || '') + '" data-to="' + esc(p.to || '') + '"' + (show ? '' : ' hidden') + '><span class="eyebrow" style="color:var(--gb-red-deep);margin:0">' + G.brand.flame() + 'On break</span><h3>' +
-        (p.resume ? 'We resume on ' + U.fmtDate(p.resume, 'long') : 'Next semester dates coming soon') + '</h3><p style="margin:0;font-weight:600">' + esc(p.reason || 'See you when school resumes!') + '</p></div>';
+      const w = G.calendar.words(p, c.meetingNames);
+      return '<div class="break-banner' + (p.kind === 'suspended' ? ' break-banner--x' : '') + '" data-break data-from="' + esc(p.from || '') + '" data-to="' + esc(p.to || '') + '"' + (show ? '' : ' hidden') + '><span class="eyebrow" style="color:var(--gb-red-deep);margin:0">' + G.brand.flame() + esc(w.eyebrow) + '</span><h3>' +
+        esc(w.head) + '</h3>' + w.text.map((t, i) => '<p style="margin:' + (i ? '.35rem' : '0') + ' 0 0;font-weight:' + (i ? 500 : 600) + '">' + esc(t) + '</p>').join('') + '</div>';
     }).join('');
+  }
+  /* Where the chapter is in its semester. An end date not known yet reads "to be announced". */
+  function semesterLine(ctx, c) {
+    const s = c.semester, n = c.nextSemester;
+    if (s && !c.onBreak) return '<p class="semester-line"><b>' + esc(s.name || 'This semester') + '</b> · Semester ends: ' + (s.to ? U.fmtDate(s.to, 'long') : 'to be announced') + '</p>';
+    if (n && c.onBreak && c.breakInfo.kind === 'gap') return '<p class="semester-line"><b>' + esc(n.name || 'Next semester') + '</b> · Starts ' + U.fmtDate(n.from, 'long') + '</p>';
+    return '';
+  }
+  function noDatesText(c) {
+    if (!c.onBreak) return 'Dates will be posted soon.';
+    return c.breakInfo.resume ? 'Programmes resume on ' + U.fmtDate(c.breakInfo.resume, 'long') + '.' : c.breakInfo.kind === 'gap' ? 'Next semester dates to be announced.' : 'Resumption date to be announced.';
   }
   function eventCard(ctx, e) {
     const d = U.dateParts(e.date);
@@ -151,7 +164,7 @@
     return '<a class="card card--link" href="' + ctx.url(p.path) + '" data-chapter="' + esc(p.chapter) + '"><div class="card__media">' + img(ctx, p.cover, p.title, 'post', { compact: true, variant: p.chapterObj ? 'navy' : '' }) + '</div><div class="card__body"><div class="card__meta"><span>' + (p.chapterObj ? esc(p.chapterObj.title) : 'GBMSF National') + '</span><span>' + U.fmtDate(p.date, 'short') + '</span></div><h3>' + esc(p.title) + '</h3><p>' + esc(U.truncate(p.summary || U.stripHtml(ctx.md(p.body)), 150)) + '</p></div></a>';
   }
   function chapterCard(ctx, c) {
-    const nxt = c.onBreak ? 'On break' + (c.breakInfo.resume ? ' · back ' + U.fmtDate(c.breakInfo.resume, 'dm') : '') : (c.meetings && c.meetings[0] && c.meetings[0].day ? c.meetings[0].day + 's' + (c.meetings[0].time ? ' · ' + U.fmtTimes(c.meetings[0].time, c.meetings[0].endTime) : '') : 'Meeting times on the page');
+    const nxt = c.onBreak ? G.calendar.words(c.breakInfo).short : (c.meetings && c.meetings[0] && c.meetings[0].day ? c.meetings[0].day + 's' + (c.meetings[0].time ? ' · ' + U.fmtTimes(c.meetings[0].time, c.meetings[0].endTime) : '') : 'Meeting times on the page');
     return '<a class="chapter-card' + (c.type === 'cell' ? ' chapter-card--cell' : '') + '" href="' + ctx.url(c.path) + '"><div class="chapter-card__top">' + G.brand.chapterLockup(c.label, 'color') + '</div><div class="chapter-card__body">' + badge(c) + '<h3>' + esc(c.name) + '</h3><p>' + I.pin.replace('<svg', '<svg width="15" height="15" style="display:inline;vertical-align:-2px;margin-right:4px;color:#F60700"') + esc(c.city + ', ' + c.state) + '</p><p style="font-weight:700;color:var(--gb-navy)">' + esc(nxt) + '</p></div></a>';
   }
   function mapEmbed(ctx, c) {
@@ -308,5 +321,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { subnav, nextRow, hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { subnav, nextRow, hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, semesterLine, noDatesText, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

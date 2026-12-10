@@ -841,10 +841,10 @@
     var sess = cc.executives || [], cur = G.model.currentSession(sess, t), inc = sess.filter(function (s) { return G.model.isIncoming(s, sess, t); })[0];
     var mem = cur ? (cur.members || []) : [], named = mem.filter(function (m) { return m.name; }), withPhoto = named.filter(function (m) { return m.photo; });
     out.team = cur ? cur.session : ''; out.named = named.length; out.offices = mem.length; out.photos = withPhoto.length;
-    out.onBreak = !!st.onBreak; out.resume = st.resume;
+    out.onBreak = !!st.onBreak; out.resume = st.resume; out.kind = st.kind;
     var venueOk = cc.venue && cc.venue.name && !/to be confirmed/i.test(cc.venue.name);
     var ct = cc.contact || {}, contactOk = ct.phone || ct.whatsapp || ct.email || ct.instagram || ct.facebook;
-    if (st.onBreak) out.badges.push(['On break' + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : ''), 'y']);
+    if (st.onBreak) out.badges.push([(st.kind === 'suspended' ? 'Suspended' : 'On break') + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : ' · back TBA'), 'y']);
     if (!cur || !named.length) { out.badges.push(['No current team', 'r']); out.issues++; }
     else if (named.length < mem.length) out.badges.push([(mem.length - named.length) + ' vacant', '']);
     if (named.length && withPhoto.length < named.length) { out.badges.push([(named.length - withPhoto.length) + ' without photo', '']); }
@@ -1133,7 +1133,7 @@
       var x = get(c), st = x.hl, nx = x.nx;
       return h('div', { class: 'card' },
         h('div', { class: 'card__top', html: G.brand.chapterLockup(chapterLogoLabel(c), 'color') }),
-        st.onBreak ? h('p', { class: 'pill pill--y' }, 'On break' + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : ''))
+        st.onBreak ? h('p', { class: 'pill ' + (st.kind === 'suspended' ? 'pill--r' : 'pill--y') }, (st.kind === 'suspended' ? 'Suspended' : 'On break') + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : ' · back TBA'))
           : nx ? h('p', null, h('b', null, 'Next: '), U.fmtDate(nx.date, 'dm') + ' · ' + (nx.topic ? nx.title + ': ' + nx.topic : nx.title) + (nx.preacher ? ' · ' + nx.preacher : ''))
           : h('p', { class: 'pill pill--r' }, 'Nothing in the next 2 weeks'),
         x.noDetails ? h('p', { class: 'muted small' }, x.noDetails + ' service' + (x.noDetails === 1 ? '' : 's') + ' in the next 2 weeks without a topic') : null,
@@ -1559,12 +1559,12 @@
     var t = today();
     if (mode === 'past') return { from: U.addDays(t, -400), to: U.addDays(t, -1) };
     if (mode === 'semester' && c) {
-      var sem = CALX.semesterOf(c, t) || (c.semesters || []).filter(function (s) { return s && s.from > t && s.to; }).sort(function (a, b) { return a.from.localeCompare(b.from); })[0];
-      if (sem) return { from: sem.from, to: sem.to, sem: sem };
+      var sem = CALX.semesterOf(c, t) || CALX.nextSemester(c, t);
+      if (sem) return { from: sem.from, to: sem.to || CALX.horizon(c, t), sem: sem };
     }
     return { from: t, to: c ? CALX.horizon(c, t) : U.addDays(t, 730) };
   }
-  function calOcc(slug, c, r, ownOnly) { return CALX.occurrences(c || {}, { from: r.from, to: r.to, events: eventsFor(slug, ownOnly), withBreaks: !!c }); }
+  function calOcc(slug, c, r, ownOnly) { return CALX.occurrences(c || {}, { from: r.from, to: r.to, events: eventsFor(slug, ownOnly), withBreaks: !!c, today: today() }); }
   /* Clashes: in a chapter, with its own dates and national programmes; on the National tab, with every chapter's dates. */
   function calClashes(slug, list, r) {
     var live = list.filter(function (o) { return !(o.off && !o.detail); });
@@ -1627,7 +1627,8 @@
     if (tg.kind === 'weekly') {
       if (s.time && s.time !== tg.m.time) { o.time = s.time; if (s.endTime) o.endTime = s.endTime; } else if (s.endTime && s.endTime !== tg.m.endTime) o.endTime = s.endTime;
       if (s.cancelled) { o.cancelled = true; if (s.reason) o.reason = s.reason; }
-      CALX.upsert(c, tg.m.id, s.date, o);
+      var dd = CALX.upsert(c, tg.m.id, s.date, o);
+      if (!s.cancelled && CALX.offFor(c, tg.m, s.date)) dd.held = true; // listed in the spreadsheet: hold it even in a break
       return;
     }
     var e = tg.e;
@@ -1652,6 +1653,8 @@
         var hit = CALX.clashes([me], others)[me.key] || [];
         if (slug === 'national') Object.keys(state.data.chapters).forEach(function (k) { var cc = state.data.chapters[k]; CALX.migrate(cc); (CALX.clashes([me], CALX.occurrences(cc, { from: s.date, to: s.date, events: eventsFor(k, true) }))[me.key] || []).forEach(function (b) { hit.push({ title: chapterName(k) + ': ' + b.title, time: b.time, endTime: b.endTime }); }); });
         if (hit.length) warn = '⚠ Same time as ' + hit.slice(0, 2).map(function (b) { return (b.national && slug !== 'national' ? 'national programme ' : '') + b.title; }).join('; ');
+        var offp = tg.kind === 'weekly' && !s.cancelled && CALX.offFor(c, tg.m, s.date);
+        if (offp) warn = (warn ? warn + '. ' : '⚠ ') + 'In a ' + (offp.kind === 'suspended' ? 'suspension' : offp.kind === 'paused' ? 'pause' : 'break') + ': it will be held anyway';
       }
       return { s: s, tg: tg, probs: probs, what: what, warn: warn };
     });
@@ -1692,16 +1695,111 @@
     return box;
   }
   function calStatus(c) {
-    var t = today(), st = CALX.status(c, t, CALX.periods(c)), sem = CALX.semesterOf(c, t);
-    if (st.onBreak) return h('span', { class: 'pill pill--y' }, 'On break' + (st.reason ? ' (' + st.reason + ')' : '') + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : (c.semesters || []).length ? ' · add next semester' : ''));
-    if (sem) { var wk = Math.floor((U.parseDate(t) - U.parseDate(sem.from)) / 6048e5) + 1; return h('span', { class: 'pill pill--g' }, (sem.name || 'Semester') + ' · week ' + wk + ' · ends ' + U.fmtDate(sem.to, 'dm')); }
+    var t = today(), st = CALX.status(c, t, CALX.periods(c)), sem = st.semester;
+    if (st.onBreak) return h('span', { class: 'pill ' + (st.kind === 'suspended' ? 'pill--r' : 'pill--y') }, (st.kind === 'suspended' ? 'Suspended' : 'On break') + (st.reason ? ' (' + st.reason + ')' : '') + (st.resume ? ' · back ' + U.fmtDate(st.resume, 'dm') : st.kind === 'gap' ? ' · add next semester' : ' · back: not known yet'));
+    if (sem) { var wk = Math.floor((U.parseDate(t) - U.parseDate(sem.from)) / 6048e5) + 1; return h('span', { class: 'pill pill--g' }, (sem.name || 'Semester') + ' · week ' + wk + ' · ends ' + (sem.to ? U.fmtDate(sem.to, 'dm') : 'TBA')); }
     return (c.semesters || []).length ? null : h('span', { class: 'pill' }, 'No semester dates: weekly programmes run every week');
+  }
+  /* Semester & breaks: plan one semester at a time. Only a name and a start date are needed; anything not known yet can wait. */
+  function semPanel(slug, c) {
+    var t = today(), per = CALX.periods(c), st = CALX.status(c, t, per), act = state.calSem && state.calSem.slug === slug ? state.calSem : null;
+    var meets = (c.meetings || []).filter(function (m) { return m && m.id && m.title; });
+    var open = function (kind, extra) { state.calSem = Object.assign({ slug: slug, kind: kind }, extra || {}); render(); };
+    var cur = (c.breaks || []).filter(function (b) { return b && b.from && b.from <= t && !b.to; })[0] || (st.onBreak && st.kind !== 'gap' && per.filter(function (p) { return p.src && p.from <= t && (!p.to || p.to >= t); }).map(function (p) { return p.src; })[0]) || null;
+    var warns = CALX.checks(c, t);
+    return h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, 'Semester & breaks'), calStatus(c)),
+      h('p', { class: 'muted small' }, 'Plan one semester at a time. Leave a date blank if it is not known: the site says "to be announced".'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn-p', onclick: function () { open('new', { name: '', from: '', to: '' }); } }, '+ Start a new semester'),
+        cur ? h('button', { class: 'btn-s', onclick: function () { open('resume', { b: cur, back: cur.to ? U.addDays(cur.to, 1) : '', push: true }); } }, 'Set the resumption date')
+          : h('button', { class: 'btn-s', onclick: function () { open('suspend', { from: t, reason: '', back: '', note: '', keep: [] }); } }, 'Suspend activities (strike, lockdown…)')),
+      act ? semAction(c, act, meets, st) : null,
+      warns.length ? h('ul', { class: 'cal-warns' }, warns.map(function (x) { return h('li', { class: x.level === 'warn' ? 'cal-clash' : 'muted small' }, (x.level === 'warn' ? '⚠ ' : '') + x.text); })) : null,
+      h('h3', { class: 'h4', style: { margin: '1.2rem 0 .4rem' } }, 'Semesters'),
+      rangeRows(c.semesters, [['name', 'Semester', 'text', 'e.g. First semester 2026/27'], ['from', 'Starts', 'date'], ['to', 'Ends (blank if not known)', 'date']], '+ Add a semester', { name: '', from: '', to: '' }),
+      h('h3', { class: 'h4', style: { margin: '1.2rem 0 .4rem' } }, 'Breaks & suspensions'),
+      breakRows(c, meets));
+  }
+  function semAction(c, a, meets, st) {
+    var close = function () { state.calSem = null; render(); };
+    var inp = function (k, type, label, ph) { var i = h('input', { type: type, placeholder: ph || '', oninput: function (e) { a[k] = e.target.value; } }); i.value = a[k] || ''; return h('label', { class: 'field' + (type === 'text' ? '' : ' field--half') }, h('span', { class: 'field__label' }, label), i); };
+    if (a.kind === 'new') return h('div', { class: 'cal-add cal-sem' }, h('h3', { class: 'h4' }, 'Start a new semester'),
+      h('div', { class: 'form grid2' }, inp('name', 'text', 'Name', 'e.g. Second semester 2026/27'), inp('from', 'date', 'Starts'), inp('to', 'date', 'Ends (optional)')),
+      h('p', { class: 'muted small' }, 'No end date yet? Leave it blank and add it when the school announces it.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn-p', onclick: function () {
+        if (!String(a.name || '').trim() || !a.from) { toast('Give the semester a name and a start date.', 'warn'); return; }
+        if (a.to && a.to < a.from) toast('The end date is before the start. It is saved, but treated as not known until you fix it.', 'warn');
+        c.semesters.push({ name: a.name.trim(), from: a.from, to: a.to || '' });
+        c.semesters.sort(function (x, y) { return String(x.from || '9').localeCompare(String(y.from || '9')); });
+        state.calSem = null; markDirty(); toast('Semester added. Publish when ready.'); render();
+      } }, 'Add semester'), h('button', { class: 'btn-g', onclick: close }, 'Cancel')));
+    if (a.kind === 'suspend') return h('div', { class: 'cal-add cal-sem' }, h('h3', { class: 'h4' }, 'Suspend activities'),
+      h('div', { class: 'form grid2' }, inp('from', 'date', 'From'), inp('back', 'date', 'Back on (if known)'), inp('reason', 'text', 'Reason (shown on the site)', 'e.g. ASUU strike, Lockdown'), inp('note', 'text', 'Note (optional)', 'e.g. Sunday service holds online on Zoom')),
+      keepBoxes(a, meets, 'Keep running anyway:'),
+      h('p', { class: 'muted small' }, 'Weekly programmes stop from this date. Topics already planned are kept and come back when you set the resumption date.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn-p', onclick: function () {
+        if (!a.from) { toast('Choose the date activities stop.', 'warn'); return; }
+        var b = { kind: 'suspended', from: a.from, to: a.back ? U.addDays(a.back, -1) : '', reason: String(a.reason || '').trim() || 'Academic activities suspended' };
+        if (String(a.note || '').trim()) b.note = a.note.trim(); if (a.keep && a.keep.length) b.keep = a.keep.slice();
+        c.breaks.push(b); state.calSem = null; markDirty(); toast('Suspended. The site says "Resumption date to be announced" until you set one. Publish when ready.'); render();
+      } }, 'Suspend'), h('button', { class: 'btn-g', onclick: close }, 'Cancel')));
+    if (a.kind === 'resume') {
+      var b = a.b, sem = CALX.semesterOf(c, b.from || today());
+      var days = function () { return a.back && b.from ? Math.round((U.parseDate(a.back) - U.parseDate(b.from)) / 864e5) : 0; };
+      var pushBox = sem && sem.to ? (function () { var cb = h('input', { type: 'checkbox', onchange: function (e) { a.push = e.target.checked; } }); cb.checked = !!a.push; return h('label', { class: 'field field--bool' }, cb, h('span', null, h('span', { class: 'field__label' }, 'Also move the end of ' + (sem.name || 'the semester') + ' (now ' + U.fmtDate(sem.to, 'dm') + ') later by the length of the ' + (b.kind === 'suspended' ? 'suspension' : 'break')))); })() : null;
+      return h('div', { class: 'cal-add cal-sem' }, h('h3', { class: 'h4' }, 'Resumption date' + (b.reason ? ': ' + b.reason : '')),
+        h('div', { class: 'form grid2' }, inp('back', 'date', 'Back on')), pushBox,
+        h('p', { class: 'muted small' }, 'Changed again later? Just set the new date here or in the list below. Dates move by themselves.'),
+        h('div', { class: 'row' }, h('button', { class: 'btn-p', onclick: function () {
+          if (!a.back) { toast('Choose the day activities resume.', 'warn'); return; }
+          if (b.from && a.back <= b.from) { toast('The resumption date must be after ' + U.fmtDate(b.from, 'dm') + '.', 'warn'); return; }
+          var old = b.to ? U.addDays(b.to, 1) : '';
+          b.to = U.addDays(a.back, -1);
+          if (pushBox && a.push && sem.src) { var n = old ? Math.round((U.parseDate(a.back) - U.parseDate(old)) / 864e5) : days(); sem.src.to = U.addDays(sem.src.to, n); }
+          state.calSem = null; markDirty(); toast('Back on ' + U.fmtDate(a.back, 'long') + '. Publish when ready.'); render();
+        } }, 'Save'), h('button', { class: 'btn-g', onclick: close }, 'Cancel')));
+    }
+    return null;
+  }
+  function keepBoxes(obj, meets, label) {
+    if (!meets.length) return null;
+    var has = function (id) { return Array.isArray(obj.keep) && obj.keep.indexOf(id) >= 0; };
+    return h('div', { class: 'cal-keep' }, h('span', { class: 'field__label' }, label), meets.map(function (m) {
+      var cb = h('input', { type: 'checkbox', onchange: function (e) {
+        var list = (Array.isArray(obj.keep) ? obj.keep : []).filter(function (x) { return x !== m.id; });
+        if (e.target.checked) list.push(m.id);
+        if (list.length) obj.keep = list; else delete obj.keep;
+        markDirty();
+      } });
+      cb.checked = has(m.id); return h('label', { class: 'cal-keep__item' }, cb, m.title);
+    }));
+  }
+  /* Breaks: "Back on" is the day programmes return (stored as the last day off, `to`). Blank = not known yet. */
+  function breakRows(c, meets) {
+    var box = h('div', { class: 'cal-ranges' });
+    c.breaks.forEach(function (b, i) {
+      if (!b) return;
+      var field = function (label, el) { return h('label', { class: 'field' }, h('span', { class: 'field__label' }, label), el); };
+      var kind = h('select', { onchange: function (e) { if (e.target.value === 'suspended') b.kind = 'suspended'; else delete b.kind; markDirty(); render(); } }, [['', 'Break'], ['suspended', 'Suspension']].map(function (o) { return h('option', { value: o[0], selected: (b.kind || '') === o[0] || null }, o[1]); }));
+      var from = h('input', { type: 'date', oninput: function (e) { b.from = e.target.value; markDirty(); }, onchange: function () { render(); } }); from.value = b.from || '';
+      var back = h('input', { type: 'date', oninput: function (e) { b.to = e.target.value ? U.addDays(e.target.value, -1) : ''; markDirty(); }, onchange: function () { render(); } }); back.value = b.to ? U.addDays(b.to, 1) : '';
+      var why = h('input', { type: 'text', placeholder: b.kind === 'suspended' ? 'e.g. ASUU strike' : 'e.g. Exams, Mid-semester break', oninput: function (e) { b.reason = e.target.value; markDirty(); } }); why.value = b.reason || '';
+      var note = h('input', { type: 'text', placeholder: 'e.g. Prayer meeting holds online', oninput: function (e) { if (e.target.value) b.note = e.target.value; else delete b.note; markDirty(); } }); note.value = b.note || '';
+      box.appendChild(h('div', { class: 'cal-break' + (b.kind === 'suspended' ? ' is-x' : '') },
+        h('div', { class: 'cal-range' }, field('Type', kind), field('From', from), field('Back on (blank if not known)', back), field('Reason (shown on the site)', why),
+          h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Remove', onclick: function () { c.breaks.splice(i, 1); markDirty(); render(); } }, '✕')),
+        h('div', { class: 'cal-range' }, field('Note (optional)', note), keepBoxes(b, meets, 'Keep running:'))));
+    });
+    box.appendChild(h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { c.breaks.push({ from: '', to: '', reason: '' }); markDirty(); render(); } }, '+ Add a break'));
+    return box;
   }
   /* One date in the list, and its editor when open */
   function calRow(slug, c, o, clash) {
     var open = state.calOpen === o.key, d = U.dateParts(o.date), isBreak = !!(o.off && !o.detail);
     var tags = [];
-    if (isBreak) tags.push(['Break' + (o.off.reason ? ': ' + o.off.reason : ''), 'pill--y']);
+    if (isBreak) tags.push([(o.off.kind === 'suspended' ? 'Suspended' : o.off.kind === 'paused' ? 'Paused' : 'Break') + (o.off.reason ? ': ' + o.off.reason : ''), o.off.kind === 'suspended' ? 'pill--r' : 'pill--y']);
+    if (isBreak && o.planned) tags.push(['Planned details kept', '']);
+    if (o.during) tags.push(['Holds during the ' + (o.during.kind === 'suspended' ? 'suspension' : 'break'), 'pill--g']);
     if (o.cancelled) tags.push(['Cancelled' + (o.reason ? ': ' + o.reason : ''), 'pill--r']);
     if (o.kind === 'event') tags.push([o.national ? 'National' : 'One-off', o.national ? 'pill--b' : '']);
     if (o.extra) tags.push(['Extra date', '']);
@@ -1727,7 +1825,8 @@
           h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Delete "' + e.title + '" completely, with its page?\n\nTo tell people it is not holding, use "Cancel it" instead.')) { allEvents().splice(allEvents().indexOf(e), 1); state.calOpen = null; markDirty(); render(); } } }, 'Delete')));
     }
     var det = (c.dates || []).filter(function (x) { return x.meeting === o.meetingId && x.date === o.date; })[0];
-    if (isBreak) return h('div', { class: 'cal-ed' }, h('p', { class: 'muted' }, 'No ' + o.programme + ' on this date because of the break.'), h('button', { class: 'btn-s', onclick: function () { CALX.upsert(c, o.meetingId, o.date, { notes: '' }).held = true; markDirty(); render(); } }, 'Hold it anyway on this date'));
+    if (isBreak) return h('div', { class: 'cal-ed' }, h('p', { class: 'muted' }, 'No ' + o.programme + ' on this date: ' + (o.off.kind === 'paused' ? 'it is paused (Every week).' : o.off.kind === 'suspended' ? 'activities are suspended.' : 'it is a break.') +
+      (o.planned ? ' What was planned (' + [o.planned.topic, o.planned.preacher].filter(Boolean).join(', ') + ') is kept and shows again if the dates change.' : '')), h('button', { class: 'btn-s', onclick: function () { CALX.upsert(c, o.meetingId, o.date, { notes: '' }).held = true; markDirty(); render(); } }, 'Hold it anyway on this date'));
     if (!det) { det = { meeting: o.meetingId, date: o.date }; c.dates.push(det); }
     var keys = Object.keys(det).filter(function (k) { return k !== 'meeting' && k !== 'date' && k.charAt(0) !== '_'; });
     return h('div', { class: 'cal-ed', onchange: function () { render(); } },
@@ -1802,11 +1901,7 @@
     var nClash = occ.filter(function (o) { return clashes[o.key]; }).length;
     return [head('Calendar', 'Plan the whole semester at once, then change, cancel or add dates any time. National programmes show on every chapter\'s calendar.', [h('button', { class: 'btn-g', onclick: function () { preview(nat ? '/events/' : chapterPath(slug) + 'services/'); } }, 'Preview')]),
       list.length > 7 ? calTabs(slug) : tabs(list.map(function (x) { return [x._slug, x.shortName + (x.campus ? ' ' + x.campus : '')]; }).concat([['national', 'National'], ['all', 'All programmes']]), slug, function (s) { state.calOpen = null; state.calAdd = null; go('calendar', s); }),
-      c ? h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, 'Semester & breaks'), calStatus(c)),
-        h('p', { class: 'muted small' }, 'Weekly programmes run only inside a semester and never in a break. Between semesters the page says "On break, we resume on …" by itself.'),
-        rangeRows(c.semesters, [['name', 'Semester', 'text', 'e.g. First semester 2026/27'], ['from', 'Starts', 'date'], ['to', 'Ends', 'date']], '+ Add a semester', { name: '', from: '', to: '' }),
-        h('h3', { class: 'h4', style: { margin: '1.2rem 0 .4rem' } }, 'Breaks inside a semester'),
-        rangeRows(c.breaks, [['from', 'From', 'date'], ['to', 'To (last day off)', 'date'], ['reason', 'Reason (shown on the site)', 'text', 'e.g. Exams, Mid-semester break']], '+ Add a break', { from: '', to: '', reason: '' })) : null,
+      c ? semPanel(slug, c) : null,
       c ? h('section', { class: 'panel', onchange: function () { CALX.ensureIds(c); render(); } }, h('h2', { class: 'h3' }, 'Every week'), h('p', { class: 'muted small' }, 'Set each regular programme once. It fills every week of the semester below.'),
         form([{ k: 'meetings', t: 'list', l: 'Weekly programmes', item: 'title', add: '+ Add a weekly programme', fields: S.meeting }], c)) : null,
       h('section', { class: 'panel row row--between svc-csv' }, h('div', null, h('b', null, 'Plan many dates at once. '), h('span', { class: 'muted' }, 'Fill the spreadsheet in Excel or Google Sheets, save it as CSV, then import it. Dates like 7/12/2026 mean 7 December. Write "Cancelled" under Status to cancel a date.')),

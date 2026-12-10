@@ -126,7 +126,8 @@
       { k: 'faqs', t: 'list', l: 'Extra questions & answers (optional)', item: 'q', fields: [{ k: 'q', t: 'text', l: 'Question' }, { k: 'a', t: 'textarea', l: 'Answer' }] }
     ],
     meeting: [{ k: 'title', t: 'text', l: 'Programme', ph: 'e.g. Sunday Worship Service' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Starts', half: true }, { k: 'endTime', t: 'time', l: 'Ends', half: true },
-      { k: 'venue', t: 'text', l: 'Venue, if not the usual one', half: true, ph: 'e.g. Hall 3 common room' }, { k: 'address', t: 'text', l: 'Address / landmark (optional)', half: true }, { k: 'link', t: 'url', l: 'Online link (optional)', h: 'Only if people can join online.' }],
+      { k: 'venue', t: 'text', l: 'Venue, if not the usual one', half: true, ph: 'e.g. Hall 3 common room' }, { k: 'address', t: 'text', l: 'Address / landmark (optional)', half: true }, { k: 'link', t: 'url', l: 'Online link (optional)', h: 'Only if people can join online.' },
+      { k: 'paused', t: 'bool', l: 'Paused for now', h: 'No dates show until you untick this.', half: true }, { k: 'pauseNote', t: 'text', l: 'Note while paused (optional)', half: true, ph: 'e.g. Back after exams' }],
     calDate: [
       { k: 'topic', t: 'text', l: 'Topic / sermon title' },
       { k: 'preacher', t: 'text', l: 'Minister / preacher', half: true }, { k: 'bibleText', t: 'text', l: 'Bible text', half: true },
