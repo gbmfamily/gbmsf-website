@@ -81,20 +81,18 @@
         {
           "group": "Administration & Records",
           "office": "Financial Secretary",
-          "name": "",
+          "name": "Oyindamola Omotosho",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "oyindamola-omotosho"
         },
         {
           "group": "Administration & Records",
           "office": "Organizing Secretary",
-          "name": "",
+          "name": "Femi Ademola",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "femi-ademola"
         },
         {
           "group": "Administration & Records",
@@ -108,56 +106,50 @@
         {
           "group": "Spiritual Growth & Missions",
           "office": "Bible Study Secretary",
-          "name": "",
-          "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "name": "Enoch Agboola",
+          "photo": "media/2026/enoch-agboola-74czr.jpg",
+          "level": "",
+          "person": "enoch-agboola"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Prayer, Evangelism & Outreach Secretary",
-          "name": "",
+          "name": "Joanna Adegboye",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "joanna-adegboye"
         },
         {
           "group": "Spiritual Growth & Missions",
           "office": "Music Secretary",
-          "name": "",
+          "name": "Emmanuel Oduniyi",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "emmanuel-oduniyi"
         },
         {
           "group": "Welfare & Community",
           "office": "Brothers' Coordinator",
-          "name": "",
+          "name": "Samuel Owoyale",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "samuel-owoyale"
         },
         {
           "group": "Welfare & Community",
           "office": "Sisters' Coordinator",
-          "name": "",
+          "name": "Precious Adegoke",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "precious-adegoke"
         },
         {
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
-          "name": "",
+          "name": "Ifeoluwa Omisakin",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "ifeoluwa-omisakin"
         },
         {
           "group": "Welfare & Community",
@@ -176,6 +168,20 @@
           "chapter": "",
           "course": "",
           "level": ""
+        },
+        {
+          "group": "Spiritual Growth & Missions",
+          "office": "Departmental Secretary, SGM",
+          "person": "testimony-opeyemi",
+          "name": "Testimony Opeyemi",
+          "photo": ""
+        },
+        {
+          "group": "Chapters & Growth",
+          "office": "Departmental Secretary, CHG",
+          "person": "valentina-oyebode",
+          "name": "Valentina Oyebode",
+          "photo": ""
         }
       ]
     },

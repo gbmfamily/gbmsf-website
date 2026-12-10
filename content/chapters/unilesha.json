@@ -57,70 +57,70 @@
   },
   "executives": [
     {
-      "session": "2025/2026",
+      "session": "2026/2027",
       "current": true,
       "theme": "",
       "groupPhoto": "",
       "members": [
         {
           "office": "President",
-          "name": "",
+          "name": "Christianah Asiyanbi",
           "photo": "",
-          "course": ""
+          "person": "christianah-asiyanbi"
         },
         {
           "office": "Vice-President / Sisters' Coordinator",
-          "name": "",
+          "name": "Miracle Odeh",
           "photo": "",
-          "course": ""
+          "person": "miracle-odeh"
         },
         {
           "office": "General Secretary",
-          "name": "",
+          "name": "Omolola Oyebode",
           "photo": "",
-          "course": ""
+          "person": "omolola-oyebode"
         },
         {
           "office": "Assistant General Secretary",
-          "name": "",
+          "name": "Precious Ajetomobi",
           "photo": "",
-          "course": ""
+          "person": "precious-ajetomobi"
         },
         {
           "office": "Financial Secretary",
-          "name": "",
+          "name": "Opeyemi Adediwura",
           "photo": "",
-          "course": ""
+          "person": "opeyemi-adediwura"
         },
         {
           "office": "Welfare Secretary",
-          "name": "",
+          "name": "Faith Ayeni",
           "photo": "",
-          "course": ""
+          "person": "faith-ayeni"
         },
         {
           "office": "Bible Study Secretary",
-          "name": "",
+          "name": "Samuel Owoyale",
           "photo": "",
-          "course": ""
+          "person": "samuel-owoyale"
         },
         {
-          "office": "Outreach Secretary",
-          "name": "",
+          "office": "Evamgelism Secretary",
+          "name": "Ibrahim Olayinka",
           "photo": "",
-          "course": ""
+          "person": "ibrahim-olayinka"
         },
         {
           "office": "Prayer Secretary",
-          "name": "",
+          "name": "Happiness Oyebade",
           "photo": "",
-          "course": ""
+          "person": "happiness-oyebade"
         },
         {
           "office": "Organizing Secretary",
-          "name": "",
+          "name": "Precious Jonathan",
           "photo": "",
-          "course": ""
+          "person": "precious-jonathan"
         },
         {
           "office": "Publicity Secretary",
@@ -130,15 +130,15 @@
         },
         {
           "office": "Music Secretary",
-          "name": "",
+          "name": "Ebunoluwa Oyebade",
           "photo": "",
-          "course": ""
+          "person": "ebunoluwa-oyebade"
         },
         {
           "office": "Drama Secretary",
-          "name": "",
+          "name": "Oluwakemi Olanrewaju",
           "photo": "",
-          "course": ""
+          "person": "oluwakemi-olanrewaju"
         },
         {
           "office": "Academic Secretary",
@@ -154,9 +154,15 @@
         },
         {
           "office": "Chief Usher",
-          "name": "",
+          "name": "Racheal Olowookere",
           "photo": "",
-          "course": ""
+          "person": "racheal-olowookere"
+        },
+        {
+          "office": "Assistant Bible Study Secretary",
+          "person": "ibrahim-olayinka",
+          "name": "Ibrahim Olayinka",
+          "photo": ""
         }
       ]
     }
