@@ -22,9 +22,10 @@
   const types = { campus: { label: 'Campus Fellowship', short: 'Campus' }, cell: { label: 'Cell Fellowship', short: 'Cell' } };
 
 
-  /* Universities with more than one campus. Fellowships that share a short name (e.g. UNIOSUN) are
-     campuses of one university: once there are two or more, /uniosun/ becomes a university page and
-     each campus lives at /uniosun/<campus>/. A university with one fellowship keeps /<slug>/. */
+  /* Chapter names follow the constitution (7.4.4): "GBMSF <short name>", plus the campus or town when the
+     university has more than one campus ("GBMSF UNIOSUN Osogbo"). A chapter with a Campus filled in, or
+     two chapters sharing a short name, make that university a hub: /uniosun/ is the home for all its
+     fellowships and each campus lives at /uniosun/<campus>/. A university with one campus keeps /<slug>/. */
   function campusInfo(list) {
     const out = {}, groups = {};
     (list || []).filter((c) => c && c.slug).forEach((c) => {
@@ -32,16 +33,26 @@
       (groups[g] = groups[g] || []).push(c);
     });
     Object.keys(groups).forEach((g) => {
-      const members = groups[g], multi = members.length > 1;
+      const members = groups[g], multi = members.length > 1 || members.some((c) => String(c.campus || '').trim());
+      const used = {};
       members.forEach((c) => {
         const short = String(c.shortName || c.slug).trim(), campus = String(c.campus || '').trim();
-        const campusSlug = U.slugify(campus || (multi ? c.slug.replace(new RegExp('^' + g + '-?'), '') || 'main' : ''));
-        out[c.slug] = { uniShort: short, campus, multi, groupSlug: g, campusSlug,
+        let campusSlug = U.slugify(campus || (multi ? c.slug.replace(new RegExp('^' + g + '-?'), '') || 'main' : ''));
+        if (multi && used[campusSlug]) campusSlug = U.slugify(c.slug);
+        used[campusSlug] = 1;
+        out[c.slug] = { uniShort: short, campus, multi, groupSlug: g, campusSlug, count: members.length,
           shortName: campus ? short + ' ' + campus : short,
           path: multi ? '/' + g + '/' + campusSlug + '/' : '/' + c.slug + '/' };
       });
     });
     return out;
+  }
+  /* Logo line under "GBMSF": a campus chapter shows its campus ("UNIOSUN OSOGBO") instead of the old "UNIOSUN CHAPTER" */
+  function chapterLabel(c, short, campus) {
+    const label = String(c.label || '').trim(), S = String(short || '').toUpperCase();
+    if (!campus) return label || S + (c.type === 'cell' ? ' CELL' : ' CHAPTER');
+    if (!label || label.toUpperCase() === S + ' CHAPTER' || label.toUpperCase() === S + ' CELL' || label.toUpperCase() === S) return (S + ' ' + campus).toUpperCase();
+    return label;
   }
   function universityName(c) { return String(c.university || '').trim() || String(c.name || c.shortName || '').split(',')[0].trim(); }
 
@@ -63,7 +74,7 @@
     return out.sort((a, b) => a.short.localeCompare(b.short));
   }
 
-  function chapterTitle(c) { return 'GBMSF ' + c.shortName + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter'); }
+  function chapterTitle(c) { return 'GBMSF ' + c.shortName; }
 
   function sortSessions(list) { return (list || []).slice().sort((a, b) => U.sessionKey(b.session) - U.sessionKey(a.session)); }
   /* An incoming team stays hidden until its "takes office on" date (or until it is ticked as current). */
@@ -98,7 +109,7 @@
     const chapters = (raw.chapters || []).filter((c) => c && c.slug).map((c0) => {
       const c = JSON.parse(JSON.stringify(c0));
       const ci = campuses[c.slug];
-      Object.assign(c, { uniShort: ci.uniShort, campus: ci.campus, multiCampus: ci.multi, groupSlug: ci.groupSlug, shortName: ci.shortName, university: resolveUniName(c, (raw.settings && raw.settings.universities) || []) });
+      Object.assign(c, { uniShort: ci.uniShort, campus: ci.campus, multiCampus: ci.multi, groupSlug: ci.groupSlug, shortName: ci.shortName, label: chapterLabel(c, ci.uniShort, ci.campus), oldPath: '/' + c.slug + '/', university: resolveUniName(c, (raw.settings && raw.settings.universities) || []) });
       c.title = chapterTitle(c);
       c.typeLabel = (types[c.type] || types.campus).label;
       c.path = ci.path;
@@ -122,6 +133,13 @@
       let u = universities.find((x) => x.slug === c.groupSlug);
       if (!u) universities.push(u = { slug: c.groupSlug, shortName: c.uniShort, name: c.university, path: '/' + c.groupSlug + '/', chapters: [] });
       u.chapters.push(c); c.universityObj = u;
+    });
+    /* Menus and chips: a university with two or more campus chapters is one entry (its hub); otherwise each chapter */
+    const places = [];
+    chapters.forEach((c) => {
+      const u = c.universityObj;
+      if (u && u.chapters.length > 1) { if (!places.some((p) => p.uni === u)) places.push({ uni: u, label: u.shortName, path: u.path, note: u.chapters.length + ' campuses', featured: u.chapters.some((x) => x.featured) }); }
+      else places.push({ chapter: c, label: c.shortName, path: c.path, note: (c.type === 'cell' ? 'Cell' : 'Campus') + ' · ' + (c.city || ''), typeLabel: c.typeLabel, featured: !!c.featured });
     });
     chapters.forEach((c) => {
       c.crumbs = c.universityObj ? [{ name: 'Chapters', path: '/chapters/' }, { name: c.uniShort, path: c.universityObj.path }, { name: c.campus || c.shortName, path: c.path }] : [{ name: 'Chapters', path: '/chapters/' }, { name: c.shortName, path: c.path }];
@@ -214,8 +232,8 @@
     resources.forEach((r) => { r.collectionObj = resourceCollections.find((c) => c.name === r.collection) || null; });
     const featuredResources = resources.filter((r) => r.featured).sort((a, b) => String(a.featuredOrder || 999).localeCompare(String(b.featuredOrder || 999), undefined, { numeric: true }));
 
-    return { settings, about, chapters, chapterBySlug, universities, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { settings, about, chapters, chapterBySlug, universities, places, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
-  G.model = { prepare, campusInfo, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
+  G.model = { prepare, campusInfo, chapterLabel, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

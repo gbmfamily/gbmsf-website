@@ -69,6 +69,7 @@
       state.data = parseAll(state.original); state.baseline = null;
       if (state.installed) restoreDraft(); else state.view = 'updates';
       if (state.installed && fixNames(state.data)) { state.nameFix = true; toast('Spelling fixed: UNILESHA. Press Publish to put it live.'); }
+      if (state.installed && fixCampusNames(state.data)) { state.nameFix = true; toast('Chapter names updated (e.g. GBMSF UNIOSUN Osogbo). Press Publish to put it live.'); }
       render();
     });
   }
@@ -114,6 +115,23 @@
       moved.forEach(function (m) { if (!list.some(function (r) { return r.from === m[0]; })) list.push({ from: m[0], to: m[1] }); });
     }
     return n + moved.length;
+  }
+  /* Campus chapter names (1.30.0, constitution 7.4.4): a chapter whose university has more than one campus is
+     "GBMSF <short> <campus>". Updates the logo line ("UNIOSUN CHAPTER" → "UNIOSUN OSOGBO") and "GBMSF UNIOSUN"
+     in that chapter's own text. Runs on the live content; Publish saves it. */
+  function fixCampusNames(d) {
+    var n = 0, ci = G.model.campusInfo(Object.keys(d.chapters || {}).map(function (k) { return Object.assign({ slug: k }, d.chapters[k]); }));
+    Object.keys(d.chapters || {}).forEach(function (k) {
+      var c = d.chapters[k], i = ci[k], campus = String(c.campus || '').trim();
+      if (!i || !campus) return;
+      var label = G.model.chapterLabel(c, i.uniShort, campus);
+      if (label !== c.label) { c.label = label; n++; }
+      var esc = function (x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+      var re = new RegExp('GBMSF ' + esc(i.uniShort) + '(?! ' + esc(campus) + ')(?![A-Za-z0-9])( (Chapter|Cell)\\b)?', 'g');
+      var walk = function (o) { Object.keys(o).forEach(function (key) { var v = o[key]; if (key === 'label' || key.charAt(0) === '_') return; if (typeof v === 'string') { var w = v.replace(re, 'GBMSF ' + i.uniShort + ' ' + campus); if (w !== v) { o[key] = w; n++; } } else if (v && typeof v === 'object') walk(v); }); };
+      walk(c);
+    });
+    return n;
   }
   function serialize(d) {
     var out = {};
@@ -300,7 +318,7 @@
         break;
       }
       case 'chapter': {
-        var opts = (f.national ? [['national', 'GBMSF National']] : [['', '(none)']]).concat(Object.keys(state.data.chapters).map(function (s) { var c = state.data.chapters[s]; return [s, 'GBMSF ' + c.shortName + (c.campus ? ' ' + c.campus : '') + ' ' + (c.type === 'cell' ? 'Cell' : 'Chapter')]; }));
+        var opts = (f.national ? [['national', 'GBMSF National']] : [['', '(none)']]).concat(Object.keys(state.data.chapters).map(function (s) { var c = state.data.chapters[s]; return [s, 'GBMSF ' + c.shortName + (c.campus ? ' ' + c.campus : '') ]; }));
         inp = h('select', { onchange: function (e) { set(e.target.value); } }, opts.map(function (o) { return h('option', { value: o[0] }, o[1]); })); inp.value = v || opts[0][0]; break;
       }
       case 'colour': {
@@ -1425,7 +1443,8 @@
       var short = prompt('Short name of the institution (e.g. UNILAG)'); if (!short) return;
       var same = Object.keys(state.data.chapters).filter(function (k) { return U.slugify(state.data.chapters[k].shortName || k) === U.slugify(short); });
       var campus = '', slug = U.slugify(short);
-      if (same.length) {
+      if (!same.length) { campus = (prompt('Does ' + short.toUpperCase() + ' have more than one campus? If yes, type this campus or town (e.g. Osogbo). If not, leave it empty.') || '').trim(); if (campus) slug = U.slugify(short + ' ' + campus); }
+      else {
         campus = (prompt(short.toUpperCase() + ' already has a fellowship. Is this one on another campus of the same university?\n\nType the name of this new campus (e.g. Ikire), or Cancel.') || '').trim();
         if (!campus) return;
         slug = U.slugify(short + ' ' + campus);
@@ -1433,10 +1452,19 @@
         same.forEach(function (k) { var o = state.data.chapters[k]; if (!String(o.campus || '').trim()) { var oc = (prompt('Which campus is the existing ' + (o.shortName || k) + ' fellowship on? (e.g. Osogbo)', '') || '').trim(); if (oc) o.campus = oc; } if (!o.university && o.name) o.university = String(o.name).split(',')[0].trim(); });
       }
       var cell = confirm('Is it a CELL fellowship?\n\nOK = Cell fellowship\nCancel = Campus fellowship');
-      state.data.chapters[slug] = { slug: slug, type: cell ? 'cell' : 'campus', shortName: short.toUpperCase(), name: same.length && state.data.chapters[same[0]].university ? state.data.chapters[same[0]].university + ', ' + campus + ' Campus' : '', university: same.length ? (state.data.chapters[same[0]].university || '') : '', campus: campus, label: short.toUpperCase() + (campus ? ' ' + campus.toUpperCase() : '') + (cell ? ' CELL' : ' CHAPTER'), city: '', state: '', alsoKnownAs: [], tagline: '', intro: '', about: '', heroPhoto: '', venue: { name: '', address: '', lat: '', lng: '', approximate: true }, meetings: [{ title: cell ? 'Cell Meeting' : 'Sunday Worship Service', day: cell ? '' : 'Sunday', time: '' }], contact: {}, break: { active: false }, services: [], executives: [{ session: (new Date().getFullYear() - 1) + '/' + new Date().getFullYear(), current: true, members: (cell ? ['Cell Leader', 'Secretary', 'Treasurer'] : ['President', 'Vice-President', 'General Secretary']).map(function (o) { return { office: o, name: '', photo: '' }; }) }], faqs: [] };
+      state.data.chapters[slug] = { slug: slug, type: cell ? 'cell' : 'campus', shortName: short.toUpperCase(), name: same.length && state.data.chapters[same[0]].university ? state.data.chapters[same[0]].university + ', ' + campus + ' Campus' : '', university: same.length ? (state.data.chapters[same[0]].university || '') : '', campus: campus, label: short.toUpperCase() + (campus ? ' ' + campus.toUpperCase() : (cell ? ' CELL' : ' CHAPTER')), city: '', state: '', alsoKnownAs: [], tagline: '', intro: '', about: '', heroPhoto: '', venue: { name: '', address: '', lat: '', lng: '', approximate: true }, meetings: [{ title: cell ? 'Cell Meeting' : 'Sunday Worship Service', day: cell ? '' : 'Sunday', time: '' }], contact: {}, break: { active: false }, services: [], executives: [{ session: (new Date().getFullYear() - 1) + '/' + new Date().getFullYear(), current: true, members: (cell ? ['Cell Leader', 'Secretary', 'Treasurer'] : ['President', 'Vice-President', 'General Secretary']).map(function (o) { return { office: o, name: '', photo: '' }; }) }], faqs: [] };
       markDirty(); go('chapters', slug);
     } }, '+ Add chapter')]),
-      h('div', { class: 'cards' }, list.map(function (c) { return h('button', { class: 'card card--btn', onclick: function () { go('chapters', c._slug); } }, h('div', { class: 'card__top', html: G.brand.chapterLockup(c.label || c.shortName, 'color') }), h('b', null, c.name || (c.shortName + (c.campus ? ' ' + c.campus : ''))), h('span', { class: 'muted' }, (c.type === 'cell' ? 'Cell' : 'Campus') + ' fellowship · ' + chapterPath(c._slug))); }))];
+      chapterGroups(list)];
+  }
+  /* Chapters grouped by university: a university with several campuses gets a heading with its hub address (/uniosun/) */
+  function chapterGroups(list) {
+    var ci = G.model.campusInfo(list.map(function (c) { return Object.assign({ slug: c._slug }, c); })), groups = [], singles = [];
+    var card = function (c) { var i = ci[c._slug] || {}; return h('button', { class: 'card card--btn', onclick: function () { go('chapters', c._slug); } }, h('div', { class: 'card__top', html: G.brand.chapterLockup(G.model.chapterLabel(c, i.uniShort || c.shortName, i.campus || ''), 'color') }), h('b', null, 'GBMSF ' + (i.shortName || c.shortName)), h('span', { class: 'muted' }, (c.type === 'cell' ? 'Cell' : 'Campus') + ' fellowship · ' + (i.path || chapterPath(c._slug)))); };
+    list.forEach(function (c) { var i = ci[c._slug]; if (i && i.multi) { var g = groups.filter(function (x) { return x.slug === i.groupSlug; })[0]; if (!g) groups.push(g = { slug: i.groupSlug, short: i.uniShort, uni: c.university || String(c.name || '').split(',')[0], list: [] }); g.list.push(c); } else singles.push(c); });
+    if (!groups.length) return h('div', { class: 'cards' }, list.map(card));
+    return h('div', null, groups.map(function (g) { return h('div', { style: 'margin-bottom:1.5rem' }, h('h3', { style: 'margin:0 0 .25rem' }, g.short + ' · ' + g.uni), h('p', { class: 'muted', style: 'margin:0 0 .75rem' }, 'Home for all ' + g.short + ' fellowships: /' + g.slug + '/ · ' + g.list.length + (g.list.length === 1 ? ' campus' : ' campuses')), h('div', { class: 'cards' }, g.list.map(card))); }),
+      singles.length ? h('div', null, h('h3', { style: 'margin:0 0 .75rem' }, 'Other chapters'), h('div', { class: 'cards' }, singles.map(card))) : null);
   }
 
   function siteView() {
@@ -1760,7 +1788,7 @@
     return [head(inst ? 'Installed! 🔥' : 'Published! 🔥', inst ? '"' + (inst.title || 'Update') + '" (v' + inst.version + ') is now on GitHub. The website will rebuild in about 2 minutes.' : 'Your changes are saved on GitHub. The website will update in about 2 minutes.'),
       h('section', { class: 'panel' }, h('div', { class: 'row' }, h('a', { class: 'btn-p', href: site, target: '_blank', rel: 'noopener' }, 'Open the website'), h('a', { class: 'btn-g', href: 'https://github.com/' + CFG.owner + '/' + CFG.repo + '/actions', target: '_blank', rel: 'noopener' }, 'Watch the build'), h('button', { class: 'btn-g', onclick: function () { go('home'); } }, 'Back to the console')),
         h('p', { class: 'muted small' }, 'If the website hasn\'t changed after 5 minutes, open "Watch the build": a red ✕ means something needs fixing.')),
-      inst && state.nameFix && changes().length ? h('div', { class: 'alert' }, h('b', null, 'One more step: '), 'press Publish to apply the UNILESHA spelling fix. ', h('button', { class: 'btn-s', onclick: function () { go('publish'); } }, 'Go to Publish')) : null];
+      inst && state.nameFix && changes().length ? h('div', { class: 'alert' }, h('b', null, 'One more step: '), 'press Publish to apply the chapter name updates. ', h('button', { class: 'btn-s', onclick: function () { go('publish'); } }, 'Go to Publish')) : null];
   }
 
   function render() {

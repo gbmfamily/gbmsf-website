@@ -209,7 +209,8 @@
     const a = (key, path, label) => '<li><a href="' + ctx.url(path) + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a></li>';
     const ddLink = (path, label, note) => '<a href="' + ctx.url(path) + '">' + label + (note ? ' <small>' + note + '</small>' : '') + '</a>';
     const group = (keys, label, links) => '<li><details><summary' + (keys.indexOf(cur) >= 0 ? ' class="is-current"' : '') + '>' + label + '</summary><div class="dropdown">' + links + '</div></details></li>';
-    const dd = m.chapters.map((c) => ddLink(c.path, esc(c.shortName), esc(c.type === 'cell' ? 'Cell · ' : 'Campus · ') + esc(c.city))).join('');
+    const places = m.places || m.chapters.map((c) => ({ label: c.shortName, path: c.path, note: (c.type === 'cell' ? 'Cell · ' : 'Campus · ') + c.city, typeLabel: c.typeLabel }));
+    const dd = places.map((p) => ddLink(p.path, esc(p.label), esc(p.note))).join('');
     const aboutDd = ddLink('/about/', 'About us', 'Vision &amp; mission') + ddLink('/beliefs/', 'What we believe', 'Articles of Faith') + ddLink('/leadership/', 'Leadership', 'Coordinator &amp; executives') + ddLink('/contact/', 'Contact', '');
     /* Phone menu: chapters first (why most visitors come), then the rest as a compact grid */
     const mm = (path, label) => '<a href="' + ctx.url(path) + '">' + label + '</a>';
@@ -221,7 +222,7 @@
       '<button class="menu-btn" type="button" data-menu-open aria-expanded="false" aria-controls="mobile-menu">' + I.menu + 'Menu</button></div></header>' +
       '<div class="mobile-menu" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Menu"><div class="mobile-menu__top"><a href="' + ctx.url('/') + '" aria-label="GBMSF home">' + G.brand.horizontal('reverse') + '</a><button class="close-btn" type="button" data-menu-close aria-label="Close menu">' + I.close + '</button></div><nav>' +
       '<a class="mm-head" href="' + ctx.url('/chapters/') + '">Chapters</a>' +
-      '<div class="mm-chapters">' + m.chapters.map((c) => '<a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + '<small>' + esc(c.typeLabel) + '</small></a>').join('') + '</div>' +
+      '<div class="mm-chapters">' + places.map((p) => '<a href="' + ctx.url(p.path) + '">' + esc(p.label) + '<small>' + esc(p.typeLabel || p.note) + '</small></a>').join('') + '</div>' +
       '<div class="mm-links">' + mm('/events/', 'Events') + (hymns ? mm('/hymns/', 'Hymns') : '') + (hasRes ? mm('/resources/', 'Resources') : '') + mm('/blog/', 'Blog') + mm('/about/', 'About us') + mm('/beliefs/', 'What we believe') + mm('/leadership/', 'Leadership') + mm('/contact/', 'Contact') + '</div></nav>' +
       '<div class="flame-row" style="background-image:var(--flames-red);margin-top:2rem"></div></div>';
   }
@@ -240,11 +241,11 @@
   /* GoatCounter visitor statistics: only the code (e.g. gbmsf) or a full https://gbmsf.goatcounter.com link is accepted. */
   function gcCode(ctx) { const m = String(ctx.m.settings.goatcounter || '').trim().toLowerCase().match(/^(?:https?:\/\/)?([a-z0-9-]+)(?:\.goatcounter\.com)?\/?/); return m ? m[1] : ''; }
   function footer(ctx) {
-    const m = ctx.m, s = m.settings;
+    const m = ctx.m, s = m.settings, fp = m.places || m.chapters.map((c) => ({ label: c.shortName, path: c.path, chapter: c }));
     const socials = ['instagram', 'facebook', 'x', 'youtube', 'tiktok'].filter((k) => s.social && s.social[k]).map((k) => '<a href="' + esc(socialUrl(k, s.social[k])) + '" target="_blank" rel="noopener" aria-label="' + socialName(k) + '">' + I[k] + '</a>').join('');
     return '<footer class="site-footer"><div class="site-footer__flames" style="background-image:var(--flames-navy)"></div><div class="container footer-grid"><div class="footer-brand">' + G.brand.stacked('reverse', { className: 'footer-logo' }) +
       '<p>' + esc(s.tagline) + '. The students\' fellowship of Grace Bible Mission. <b style="color:#FFD35D">' + esc(s.motto) + '!</b></p>' + (socials ? '<div class="socials">' + socials + '</div>' : '') + '</div>' +
-      '<div><h4>Chapters</h4><ul>' + m.chapters.slice(0, m.chapters.length > 8 ? 7 : 8).map((c) => '<li><a href="' + ctx.url(c.path) + '">' + esc(c.shortName) + ' <span style="opacity:.6;font-weight:500">· ' + esc(c.type === 'cell' ? 'Cell' : 'Campus') + '</span></a></li>').join('') + (m.chapters.length > 8 ? '<li><a href="' + ctx.url('/chapters/') + '" style="color:#FFD35D">All ' + m.chapters.length + ' chapters →</a></li>' : '') + '</ul></div>' +
+      '<div><h4>Chapters</h4><ul>' + fp.slice(0, fp.length > 8 ? 7 : 8).map((p) => '<li><a href="' + ctx.url(p.path) + '">' + esc(p.label) + ' <span style="opacity:.6;font-weight:500">· ' + esc(p.uni ? p.note : p.chapter && p.chapter.type === 'cell' ? 'Cell' : 'Campus') + '</span></a></li>').join('') + (fp.length > 8 ? '<li><a href="' + ctx.url('/chapters/') + '" style="color:#FFD35D">All ' + m.chapters.length + ' chapters →</a></li>' : '') + '</ul></div>' +
       '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li>' + (ctx.m.resources && ctx.m.resources.length ? '<li><a href="' + ctx.url('/resources/') + '">Resources</a></li>' : '') + (ctx.m.settings.hymnsOn ? '<li><a href="' + ctx.url('/hymns/') + '">Hymns</a></li>' : '') + '<li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
       '<div><h4>Family</h4><ul>' + (s.familyLinks || []).map((l) => '<li><a class="parent-link" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ' + I.external.replace('<svg', '<svg width="14" height="14"') + '</a></li>').join('') + '</ul></div></div>' +
       '<div class="container footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(s.siteName) + '. All rights reserved.</span><span><a href="' + ctx.url('/brand/') + '">Brand &amp; design system</a> · <a href="' + ctx.url('/sitemap.xml') + '">Sitemap</a></span></div></footer>';
