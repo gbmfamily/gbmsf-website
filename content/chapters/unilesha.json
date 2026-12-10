@@ -27,22 +27,32 @@
   },
   "meetings": [
     {
-      "title": "Sunday Worship Service",
+      "title": "Sunday School",
+      "id": "sunday-school",
       "day": "Sunday",
-      "time": "",
-      "id": "sunday-worship-service"
+      "time": "08:00",
+      "endTime": "09:00"
     },
     {
-      "title": "Mid-week Bible Study",
-      "day": "Wednesday",
-      "time": "",
-      "id": "mid-week-bible-study"
+      "title": "Sunday Worship Service",
+      "day": "Sunday",
+      "time": "09:00",
+      "id": "sunday-worship-service",
+      "endTime": "11:00"
+    },
+    {
+      "title": "Bible Study",
+      "day": "Monday",
+      "time": "17:00",
+      "id": "mid-week-bible-study",
+      "endTime": "18:00"
     },
     {
       "title": "Prayer Meeting",
-      "day": "Friday",
-      "time": "",
-      "id": "prayer-meeting"
+      "day": "Wednesday",
+      "time": "17:00",
+      "id": "prayer-meeting",
+      "endTime": "18:00"
     }
   ],
   "contact": {
@@ -168,24 +178,8 @@
     }
   ],
   "faqs": [],
-  "dates": [
-    {
-      "meeting": "sunday-worship-service",
-      "date": "2026-12-13"
-    },
-    {
-      "meeting": "sunday-worship-service",
-      "date": "2026-12-20"
-    },
-    {
-      "meeting": "sunday-worship-service",
-      "date": "2026-12-27"
-    },
-    {
-      "meeting": "sunday-worship-service",
-      "date": "2027-01-03"
-    }
-  ],
+  "dates": [],
   "semesters": [],
-  "breaks": []
+  "breaks": [],
+  "crest": "media/crests/unilesha-5atds.png"
 }
