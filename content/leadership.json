@@ -35,18 +35,16 @@
           "office": "President",
           "name": "Amos Oyeyemi",
           "photo": "",
-          "chapter": "lautech",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "amos-oyeyemi"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Administration & Records (General Secretary)",
           "name": "Samuel Adunni",
           "photo": "",
-          "chapter": "uniosun",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "samuel-adunni"
         },
         {
           "group": "Cabinet",
@@ -61,27 +59,24 @@
           "office": "Vice President, Welfare & Community",
           "name": "Precious Adegoke",
           "photo": "",
-          "chapter": "oau",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "precious-adegoke"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Chapters & Growth",
           "name": "Oreoluwa Otitoola",
           "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
-          "chapter": "uniosun",
-          "course": "Nursing Science",
-          "level": "500L"
+          "level": "500L",
+          "person": "oreoluwa-otitoola"
         },
         {
           "group": "Administration & Records",
           "office": "Assistant General Secretary",
           "name": "Alice Fasoro",
           "photo": "",
-          "chapter": "",
-          "course": "",
-          "level": ""
+          "level": "",
+          "person": "alice-fasoro"
         },
         {
           "group": "Administration & Records",
@@ -204,9 +199,8 @@
           "office": "Vice President, Administration & Records (General Secretary)",
           "name": "Samuel Adunni",
           "photo": "",
-          "chapter": "uniosun",
-          "university": "UNIOSUN",
-          "level": ""
+          "level": "",
+          "person": "samuel-adunni"
         },
         {
           "group": "Cabinet",
@@ -221,10 +215,8 @@
           "office": "Vice President, Welfare & Community",
           "name": "Oreoluwa Otitoola",
           "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
-          "chapter": "uniosun",
-          "course": "Nursing Science",
           "level": "400L",
-          "university": "UNIOSUN"
+          "person": "oreoluwa-otitoola"
         },
         {
           "group": "Cabinet",
@@ -289,34 +281,30 @@
           "office": "Brothers' Coordinator",
           "name": "Samuel Adunni",
           "photo": "",
-          "chapter": "uniosun",
-          "university": "UNIOSUN"
+          "person": "samuel-adunni"
         },
         {
           "group": "Welfare & Community",
           "office": "Sisters' Coordinator",
           "name": "Oreoluwa Otitoola",
           "photo": "media/2026/oreoluwa-otitoola-t5zyo.jpg",
-          "chapter": "uniosun",
-          "course": "Nursing Science",
           "level": "400L",
-          "university": "UNIOSUN"
+          "sessionPhoto": "media/2026/oreoluwa-otitoola-t5zyo.jpg",
+          "person": "oreoluwa-otitoola"
         },
         {
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Precious Adegoke",
           "photo": "",
-          "chapter": "oau",
-          "university": "OAU"
+          "person": "precious-adegoke"
         },
         {
           "group": "Welfare & Community",
           "office": "Students/Teens Ex-Officio I",
           "name": "Alice Fasoro",
           "photo": "",
-          "chapter": "",
-          "university": "UNIOSUN"
+          "person": "alice-fasoro"
         },
         {
           "group": "Welfare & Community",

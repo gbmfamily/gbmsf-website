@@ -73,7 +73,8 @@
     },
     {
       "id": "eunice-fatima-ganiyu",
-      "name": "Eunice Fatima Ganiyu"
+      "name": "Fatima Ganiyu",
+      "formerNames": []
     },
     {
       "id": "adeola-okunade",
@@ -86,6 +87,61 @@
     {
       "id": "ifeoluwa-omisakin",
       "name": "Ifeoluwa Omisakin"
+    },
+    {
+      "id": "amos-oyeyemi",
+      "name": "Amos Oyeyemi",
+      "chapter": "lautech"
+    },
+    {
+      "id": "samuel-adunni",
+      "name": "Samuel Adunni",
+      "chapter": "uniosun",
+      "university": "UNIOSUN"
+    },
+    {
+      "id": "oreoluwa-otitoola",
+      "name": "Oreoluwa Otitoola",
+      "photo": "media/2026/oreoluwa-otitoola-3p6ai.jpg",
+      "course": "Nursing Science",
+      "chapter": "uniosun",
+      "university": "UNIOSUN"
+    },
+    {
+      "id": "alice-fasoro",
+      "name": "Alice Fasoro",
+      "university": "UNIOSUN"
+    },
+    {
+      "id": "precious-adegoke",
+      "name": "Precious Adegoke",
+      "chapter": "oau",
+      "university": "OAU"
+    },
+    {
+      "id": "rejoice-akinloye",
+      "name": "Rejoice Akinloye",
+      "formerNames": []
+    },
+    {
+      "id": "kehinde-adebayo",
+      "name": "Kehinde Adebayo",
+      "formerNames": []
+    },
+    {
+      "id": "daniel-egbeleke",
+      "name": "Daniel Egbeleke",
+      "formerNames": []
+    },
+    {
+      "id": "taiwo-adebayo",
+      "name": "Taiwo Adebayo",
+      "formerNames": []
+    },
+    {
+      "id": "emmanuel-lawrence",
+      "name": "Emmanuel Lawrence",
+      "formerNames": []
     }
   ],
   "notSame": []

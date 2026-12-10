@@ -73,11 +73,11 @@
           "office": "President",
           "name": "Amos Oyeyemi",
           "photo": "",
-          "course": ""
+          "person": "amos-oyeyemi"
         },
         {
           "office": "Vice-President",
-          "name": "Eunice Fatima Ganiyu",
+          "name": "Fatima Ganiyu",
           "photo": "",
           "person": "eunice-fatima-ganiyu"
         },
@@ -95,51 +95,51 @@
         },
         {
           "office": "Financial Secretary",
-          "name": "",
+          "name": "Rejoice Akinloye",
           "photo": "",
-          "course": ""
+          "person": "rejoice-akinloye"
         },
         {
           "office": "Welfare Secretary",
-          "name": "",
+          "name": "Rejoice Akinloye",
           "photo": "",
-          "course": ""
+          "person": "rejoice-akinloye"
         },
         {
           "office": "Bible Study Secretary",
-          "name": "",
+          "name": "Adeola Okunade",
           "photo": "",
-          "course": ""
+          "person": "adeola-okunade"
         },
         {
-          "office": "Outreach Secretary",
-          "name": "",
+          "office": "Evangelism Secretary",
+          "name": "Kehinde Adebayo",
           "photo": "",
-          "course": ""
+          "person": "kehinde-adebayo"
         },
         {
           "office": "Prayer Secretary",
-          "name": "",
+          "name": "Daniel Egbeleke",
           "photo": "",
-          "course": ""
+          "person": "daniel-egbeleke"
         },
         {
           "office": "Organizing Secretary",
-          "name": "",
+          "name": "Taiwo Adebayo",
           "photo": "",
-          "course": ""
+          "person": "taiwo-adebayo"
         },
         {
-          "office": "Publicity Secretary",
-          "name": "",
+          "office": "Media Secretary",
+          "name": "Daniel Egbeleke",
           "photo": "",
-          "course": ""
+          "person": "daniel-egbeleke"
         },
         {
           "office": "Music Secretary",
-          "name": "",
+          "name": "Ololade Adegbite",
           "photo": "",
-          "course": ""
+          "person": "ololade-adegbite"
         },
         {
           "office": "Drama Secretary",
@@ -161,9 +161,9 @@
         },
         {
           "office": "Chief Usher",
-          "name": "",
+          "name": "Emmanuel Lawrence",
           "photo": "",
-          "course": ""
+          "person": "emmanuel-lawrence"
         }
       ]
     }
