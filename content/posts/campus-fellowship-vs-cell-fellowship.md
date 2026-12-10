@@ -2,9 +2,8 @@
 title: "Campus fellowship or cell fellowship: what's the difference?"
 date: "2026-12-07"
 chapter: "national"
-author: "GBMSF National"
+authors: [{"name":"GBMSF National"}]
 summary: "GBMSF has two kinds of chapters on campuses. Here's what each one offers, and how to find the right one for you."
-cover: ""
 tags: ["About GBMSF"]
 ---
 
@@ -16,7 +15,7 @@ A campus fellowship is a fully established chapter. It holds Sunday services, mi
 
 Right now GBMSF has campus fellowships at:
 
-- [University of Ilesha (UNIILESHA)](/uniilesha/)
+- [University of Ilesha (UNILESHA)](/unilesha/)
 - [Ladoke Akintola University of Technology (LAUTECH), Ogbomoso](/lautech/)
 - [Osun State University (UNIOSUN), Osogbo Campus](/uniosun/)
 

@@ -4,7 +4,7 @@
   "siteUrl": "https://gbmsf.org",
   "tagline": "Bringing many sons to glory",
   "motto": "Jesus Army",
-  "description": "GBMSF is the students' fellowship of Grace Bible Mission: a Christ-centred family for university, polytechnic and college students in Nigeria, with campus fellowships at UNIILESHA, LAUTECH and UNIOSUN and cell fellowships at FUTA and OAU.",
+  "description": "GBMSF is the students' fellowship of Grace Bible Mission: a Christ-centred family for university, polytechnic and college students in Nigeria, with campus fellowships at UNILESHA, LAUTECH and UNIOSUN and cell fellowships at FUTA and OAU.",
   "annualTheme": "Shinning Light",
   "email": "hello@gbmsf.org",
   "phone": "+234 916 065 2059",
@@ -20,12 +20,14 @@
     {
       "label": "Grace Bible Mission Youth Ministry",
       "url": "https://youth.gbmfamily.org",
-      "note": ""
+      "note": "",
+      "show": false
     },
     {
       "label": "Grace Bible Mission",
       "url": "https://gbmfamily.org",
-      "note": ""
+      "note": "",
+      "show": true
     }
   ],
   "headquarters": "No 1, Grace Bible Mission Street, Oke-Onitii Area, Osogbo, Osun State, Nigeria",
@@ -49,5 +51,11 @@
       "state": ""
     }
   ],
-  "goatcounter": "gbmsf"
+  "goatcounter": "gbmsf",
+  "redirects": [
+    {
+      "from": "/uniilesha/",
+      "to": "/unilesha/"
+    }
+  ]
 }

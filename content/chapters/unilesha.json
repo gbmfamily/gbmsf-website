@@ -1,9 +1,9 @@
 {
-  "slug": "uniilesha",
+  "slug": "unilesha",
   "type": "campus",
-  "shortName": "UNIILESHA",
+  "shortName": "UNILESHA",
   "name": "University of Ilesha",
-  "label": "UNIILESHA CHAPTER",
+  "label": "UNILESHA CHAPTER",
   "city": "Ilesa",
   "state": "Osun State",
   "alsoKnownAs": [
@@ -11,13 +11,13 @@
     "University of Ilesa",
     "Ilesa"
   ],
-  "tagline": "Your church home at UNIILESHA, Ilesa.",
-  "intro": "GBMSF UNIILESHA is the UNIILESHA campus fellowship of Grace Bible Mission Students' Fellowship. We are a full church home for students at University of Ilesha in Ilesa: Sunday worship, mid-week Bible study, prayer, discipleship and a family that walks with you from your first year to graduation.",
+  "tagline": "Your church home at UNILESHA, Ilesa.",
+  "intro": "GBMSF UNILESHA is the UNILESHA campus fellowship of Grace Bible Mission Students' Fellowship. We are a full church home for students at University of Ilesha in Ilesa: Sunday worship, mid-week Bible study, prayer, discipleship and a family that walks with you from your first year to graduation.",
   "about": "",
   "heroPhoto": "",
   "founded": "",
   "venue": {
-    "name": "GBMSF UniIlesha Auditorium",
+    "name": "GBMSF Unilesha Auditorium",
     "address": "Behind Olive Hospital, along Ore-Ofe Quarters, Beside Energy Filling Station, Imola, Ilesa, Osun State",
     "lat": 7.604875,
     "lng": 4.696895,
