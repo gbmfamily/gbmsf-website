@@ -490,3 +490,17 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .dup select { padding: .5rem .6rem; border-radius: 10px; border: 1px solid #D9D8EA; font: inherit; }
 .fold { grid-column: 1 / -1; }
 .fold > summary { cursor: pointer; color: #0064FF; font-weight: 700; padding: .2rem 0; }
+
+/* Wall banners (1.37.0) */
+.bn-wrap { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; margin-bottom: 1rem; }
+@media (max-width: 900px) { .bn-wrap { grid-template-columns: 1fr; } }
+.bn-pic { display: flex; align-items: center; justify-content: center; min-height: 320px; background: #eef0f6; border-radius: 10px; padding: .75rem; }
+.bn-img { width: 100%; height: auto; display: block; box-shadow: 0 6px 24px rgba(27, 20, 100, .18); background: #fff; }
+.bn-right .field { margin-bottom: .9rem; }
+.bn-warn { margin: .2rem 0 1rem; padding: .7rem .9rem .7rem 1.8rem; background: #fff7e0; border: 1px solid #f2d58a; border-radius: 8px; font-size: .9rem; }
+.bn-ok { margin: .2rem 0 1rem; padding: .6rem .9rem; background: #e9f8ef; border: 1px solid #b6e3c6; border-radius: 8px; font-size: .9rem; color: #14532d; }
+.bn-dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem .9rem; margin: 0 0 1rem; font-size: .92rem; }
+.bn-dl dt { font-weight: 700; color: var(--muted, #555); }
+.bn-dl dd { margin: 0; }
+.bn-progs { margin: 0; padding-left: 1.1rem; }
+.bn-status { min-height: 1.2em; margin-top: .4rem; }

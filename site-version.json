@@ -1,5 +1,5 @@
 {
-  "version": "1.36.0",
+  "version": "1.37.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -444,6 +444,12 @@
       "title": "Chapter logos by fellowship type",
       "installedAt": "2026-12-10T16:11:38.015Z",
       "files": 5
+    },
+    {
+      "version": "1.37.0",
+      "title": "Wall banners for every chapter",
+      "installedAt": "2026-12-10T20:33:38.432Z",
+      "files": 7
     }
   ]
 }

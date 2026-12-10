@@ -372,7 +372,7 @@
         /* Type, short name or campus changed on the same form: redraw the logo (1.36.0) */
         var redraw = function () { if (!document.body.contains(prev)) { if (prev._seen) document.removeEventListener('change', redraw); return; } prev._seen = 1; var l = logoLabel(inp.value); inp.placeholder = logoLabel(''); prev.innerHTML = G.brand.chapterLockup(l, 'color'); prevW.innerHTML = G.brand.chapterLockup(l, 'reverse'); };
         document.addEventListener('change', redraw);
-        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png')),
+        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png'), (function () { var sl = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; return sl ? h('button', { type: 'button', class: 'btn-g', onclick: function () { go('banners', sl); } }, 'Wall banner') : null; })()),
           (function () { var slug = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; if (!slug) return null; var url = String((state.data.settings || {}).siteUrl || 'https://gbmsf.org').replace(/\/+$/, '') + '/brand/' + slug + '/'; return h('p', { class: 'muted small', style: { marginTop: '.4rem' } }, 'For designers: all logo files are at ', h('a', { href: url, target: '_blank', rel: 'noopener' }, url.replace(/^https?:\/\//, '')), ' (updates by itself after you publish).'); })());
       }
       case 'maplink': {
@@ -1659,7 +1659,7 @@
     ['Every week', [['calendar', 'Calendar', 'calendar'], ['blog', 'Blog', 'book']]],
     ['People', [['people', 'Leaders & executives', 'users']]],
     ['Fellowships', [['chapters', 'Chapters', 'pin'], ['universities', 'Universities', 'school']]],
-    ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail']]],
+    ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail'], ['banners', 'Wall banners', 'banner']]],
     ['Outreach', [['scan', 'Scan & Discover', 'qr']]],
     ['Website', [['analytics', 'Analytics', 'chart'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['updates', 'Updates', 'download']]]
   ];
@@ -2591,6 +2591,100 @@
       h('li', null, 'When a phone number or email changes, update it in the console, publish, and download the letterhead again.'))));
     return out;
   }
+  /* ---------- wall banners (1.37.0): the approved 5 x 7 ft welcome banner for any chapter ---------- */
+  function pickCrest(slug) {
+    return new Promise(function (res) {
+      var inp = h('input', { type: 'file', accept: 'image/*', style: 'position:fixed;left:-9999px' });
+      document.body.appendChild(inp);
+      inp.onchange = function () {
+        var f = inp.files[0]; inp.remove(); if (!f) return res(null);
+        var img = new Image(), rd = new FileReader();
+        rd.onload = function () { img.src = rd.result; };
+        img.onerror = function () { toast('That file is not a picture this browser can open. Use PNG or JPG.', 'err'); res(null); };
+        img.onload = function () {
+          var max = 1600, s = Math.min(1, max / Math.max(img.width, img.height));
+          var c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          var dataUrl = c.toDataURL('image/png'); /* PNG keeps a see-through background */
+          var rel = 'media/crests/' + slug + '-' + Math.random().toString(36).slice(2, 7) + '.png';
+          state.pending['content/' + rel] = { b64: dataUrl.split(',')[1], dataUrl: dataUrl };
+          if (c.width < 600) toast('That logo is small (' + c.width + 'px). On a 5 ft banner it may look soft; a bigger one is better.', 'warn');
+          res(rel);
+        };
+        rd.readAsDataURL(f);
+      };
+      inp.click();
+    });
+  }
+  var bannerCache = {};
+  function bannersView() {
+    var B = window.GBMSF_BANNER, list = chapters();
+    var out = [head('Wall banners', 'The 5 × 7 ft welcome banner in the approved design, for any chapter. Pick a chapter, check the picture, then download the print file.')];
+    if (!list.length) return out.concat([h('section', { class: 'panel' }, h('p', null, 'Add a chapter first.'))]);
+    var slug = state.sub && state.data.chapters[state.sub] ? state.sub : list[0]._slug, c = state.data.chapters[slug];
+    var form = state.bannerForm = state.bannerForm && state.bannerForm.slug === slug ? state.bannerForm : { slug: slug };
+    var o = B.dataFor(state.data, slug, { tagline: form.tagline, email: form.email });
+    var KNOWN = { UNIOSUN: 'media/crests/uniosun.png' }; /* the university logo on the first banner */
+    var crestRel = c.crest === 'none' ? '' : o.crest || KNOWN[String(c.shortName || '').toUpperCase()] || '';
+    o.crestUrl = crestRel ? mediaUrl(crestRel) : '';
+    var pend = changes().length;
+    var sel = h('select', { onchange: function (e) { go('banners', e.target.value); } }, optionNodes(chapterOptions()));
+    sel.value = slug;
+    var pic = h('div', { class: 'bn-pic' }, h('span', { class: 'muted small' }, 'Drawing the banner…'));
+    var status = h('p', { class: 'muted small bn-status' }, '');
+    var key = JSON.stringify([o.label, o.name, o.url, o.email, o.tagline, o.tiles, crestRel]);
+    var art = bannerCache[key] || (bannerCache = {}, bannerCache[key] = B.build(o));
+    art.then(function (a) { return B.preview(a, 1000); }).then(function (cv) { pic.innerHTML = ''; cv.className = 'bn-img'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Banner preview for GBMSF ' + o.name); pic.appendChild(cv); })
+      .catch(function (e) { pic.textContent = 'Could not draw the banner: ' + e.message; });
+    var busy = false;
+    function run(label, fn, ext) {
+      if (busy) return; busy = true; status.textContent = label + '…';
+      art.then(function (a) { return fn(a, function (i, n) { status.textContent = label + '… ' + Math.round(i / n * 100) + '%'; }); })
+        .then(function (blob) { var el = h('a', { href: URL.createObjectURL(blob), download: o.file + ext }); document.body.appendChild(el); el.click(); el.remove(); status.textContent = 'Downloaded ' + o.file + ext + ' (' + (blob.size / 1048576).toFixed(1) + ' MB).'; })
+        .catch(function (e) { status.textContent = ''; toast(e.message, 'err'); })
+        .then(function () { busy = false; });
+    }
+    var warn = o.warn.slice();
+    if (!o.tiles.length) warn.unshift('No weekly programmes yet. Add them in Calendar, then come back.');
+    if (!o.email) warn.push('No chapter email. Add it under Chapters → ' + o.name + ' → Contact (or type one below).');
+    if (!crestRel) warn.push('No university logo: the top-right circle is left out. Upload one below if you have it.');
+    var crestBox = h('div', { class: 'row', style: { alignItems: 'center', gap: '.6rem' } },
+      crestRel ? h('img', { src: mediaUrl(crestRel), alt: '', style: { width: '56px', height: '56px', objectFit: 'contain', borderRadius: '50%', background: '#fff', border: '1px solid var(--line, #ddd)' } }) : null,
+      h('button', { type: 'button', class: 'btn-s', onclick: function () { pickCrest(slug).then(function (rel) { if (!rel) return; c.crest = rel; markDirty(); render(); }); } }, crestRel ? 'Change' : 'Upload university logo'),
+      crestRel ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { c.crest = 'none'; markDirty(); render(); } }, 'Leave it out') : null);
+    var tag = h('input', { type: 'text', value: o.tagline, onchange: function (e) { form.tagline = e.target.value; render(); } });
+    var mail = h('input', { type: 'text', value: o.email, placeholder: 'e.g. ' + slug + '@gbmsf.org', onchange: function (e) { form.email = e.target.value.trim(); render(); } });
+    var progs = o.tiles.length ? h('ul', { class: 'bn-progs' }, o.tiles.map(function (t) { return h('li', null, h('b', null, t.day.charAt(0) + t.day.slice(1).toLowerCase() + ': '), t.items.map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ')); })) : null;
+    out.push(h('div', { class: 'bn-wrap' },
+      h('section', { class: 'panel bn-left' }, pic),
+      h('section', { class: 'panel bn-right' },
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Chapter'), sel),
+        pend ? h('p', { class: 'muted small' }, 'Uses the details as they are in the console now, including your ' + pend + ' unpublished change' + (pend > 1 ? 's' : '') + '.') : null,
+        warn.length ? h('ul', { class: 'bn-warn' }, warn.map(function (w) { return h('li', null, w); })) : h('p', { class: 'bn-ok' }, 'Ready to print.'),
+        h('h2', { class: 'h3' }, 'On the banner'),
+        h('dl', { class: 'bn-dl' },
+          h('dt', null, 'Logo'), h('dd', null, 'GBMSF ' + o.label),
+          h('dt', null, 'Name'), h('dd', null, 'GBMSF ' + o.name),
+          h('dt', null, 'Web + QR code'), h('dd', null, o.url.replace(/^https?:\/\//, '')),
+          h('dt', null, 'Programmes'), h('dd', null, progs || 'None yet', h('button', { type: 'button', class: 'btn-s btn-s--ghost', style: { marginTop: '.3rem' }, onclick: function () { go('calendar', slug); } }, 'Change in Calendar'))),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'University logo (top right, optional)'), crestBox, h('span', { class: 'field__help' }, 'PNG with a see-through background looks best. Saved with the chapter, so Publish keeps it. Other campuses of the same university use it too.')),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Email on the banner'), mail),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Line under the name'), tag),
+        h('h2', { class: 'h3' }, 'Download'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn-p', disabled: !o.tiles.length, onclick: function () { run('Making the print PDF', function (a, step) { return B.pdf(a, 150, step); }, '-PRINT.pdf'); } }, 'Print PDF (150 dpi)'),
+          h('button', { class: 'btn-g', disabled: !o.tiles.length, onclick: function () { run('Making the JPG', function (a, step) { return B.jpg(a, 150, step).catch(function () { toast('Not enough memory for 150 dpi; making 100 dpi instead.', 'warn'); return B.jpg(a, 100, step); }); }, '-150dpi.jpg'); } }, 'JPG (150 dpi)'),
+          h('button', { class: 'btn-g', onclick: function () { run('Making the picture', function (a) { return B.preview(a, 1600).then(function (cv) { return new Promise(function (r) { cv.toBlob(r, 'image/png'); }); }); }, '-preview.png'); } }, 'Preview PNG')),
+        h('p', { class: 'muted small', style: { marginTop: '.5rem' } }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); art.then(function (a) { if (!B.printWindow(a)) toast('Allow pop-ups for this page.', 'err'); }); } }, 'Vector PDF'), ': opens a print window; choose "Save as PDF" (Chrome or Edge), margins None, Background graphics on.'),
+        status)));
+    out.push(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Printing'), h('ul', { class: 'prose' },
+      h('li', null, 'Size 5 × 7 ft (1.52 × 2.13 m), portrait. The files have 2 cm extra on every side for trimming (bleed): 1.56 × 2.17 m in all. Tell the printer "print at 5 × 7 ft, trim the 2 cm bleed".'),
+      h('li', null, 'Most flex printers want the JPG or the print PDF. 150 dpi is plenty at this size.'),
+      h('li', null, 'Flex banner, frontlit, 440 gsm or heavier, solvent / eco-solvent outdoor inks, matte. Hemmed edges with brass eyelets every 30–45 cm.'),
+      h('li', null, 'Before paying for the print, open the preview on a computer and scan the QR code with a phone: it must open the chapter page.'),
+      h('li', null, 'Use Chrome or Edge on a computer to make the files (about 20–40 seconds). Phones can show the picture but are too small to make the print file.'))));
+    return out;
+  }
   function universities() { return G.model.uniList(state.data.settings, chapters()); }
   function addUniversity() {
     var short = prompt('Short name of the university, as students say it (for example UNILAG, FUOYE, OOU):');
@@ -2663,7 +2757,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }
