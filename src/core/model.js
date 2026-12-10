@@ -47,13 +47,16 @@
     });
     return out;
   }
-  /* Logo line under "GBMSF" (constitution 7.4): the university short name, plus the campus when the
-     university has more than one: "UNIOSUN OSOGBO", "LAUTECH", "OAU". The old "X CHAPTER" / "X CELL"
-     lines become the new form; any other label typed in the console is kept. */
+  /* Logo line under "GBMSF" (agreed 2026-12-10, 1.36.0): the word after the institution follows the fellowship type.
+     Cell fellowship: "FUTA CELL". Campus fellowship at an institution with several campuses: institution + campus,
+     no extra word ("UNIOSUN OSOGBO"). Campus fellowship at a single-campus institution: "LAUTECH CHAPTER".
+     Older automatic lines ("LAUTECH", "FUTA", "X CHAPTER", "X CELL") become the right one; any other label
+     typed in the console is kept. */
   function chapterLabel(c, short, campus) {
     const label = String(c.label || '').trim().replace(/\s+/g, ' ').toUpperCase(), S = String(short || c.shortName || '').trim().toUpperCase();
-    const auto = (S + (campus ? ' ' + campus : '')).toUpperCase();
-    const old = [S, S + ' CHAPTER', S + ' CELL', auto + ' CHAPTER', auto + ' CELL', auto];
+    const base = (S + (campus ? ' ' + campus : '')).toUpperCase();
+    const auto = c.type === 'cell' ? base + ' CELL' : campus ? base : base + ' CHAPTER';
+    const old = [S, S + ' CHAPTER', S + ' CELL', base, base + ' CHAPTER', base + ' CELL'];
     return !label || old.indexOf(label) >= 0 ? auto : label;
   }
   function universityName(c) { return String(c.university || '').trim() || String(c.name || c.shortName || '').split(',')[0].trim(); }

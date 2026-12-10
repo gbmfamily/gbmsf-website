@@ -60,8 +60,8 @@
 
   /* Word gap in chapter sub-labels, as set in the brand deck (0.55 cap between words, less the letter tracking) */
   const SUB_SPACE = 0.35;
-  /* Chapter lockup: "GBMSF" + red sub-label: the university short name, plus the campus when the
-     university has more than one ("UNIOSUN OSOGBO", "LAUTECH"), as in the brand deck. */
+  /* Chapter lockup: "GBMSF" + red sub-label (model.chapterLabel): "LAUTECH CHAPTER", "FUTA CELL",
+     "UNIOSUN OSOGBO", lettered as in the brand deck. */
   function chapterLockup(label, variant, opts) {
     const c = B.campus;
     const navy = recolor('#1b1464', variant), red = recolor('#f60700', variant);

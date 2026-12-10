@@ -1,5 +1,5 @@
 {
-  "version": "1.35.0",
+  "version": "1.36.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -438,6 +438,12 @@
       "title": "One person, many roles + chapter logo pages",
       "installedAt": "2026-12-10T16:01:50.997Z",
       "files": 12
+    },
+    {
+      "version": "1.36.0",
+      "title": "Chapter logos by fellowship type",
+      "installedAt": "2026-12-10T16:11:38.015Z",
+      "files": 5
     }
   ]
 }

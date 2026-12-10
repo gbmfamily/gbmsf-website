@@ -104,7 +104,7 @@
       { k: 'campus', t: 'text', l: 'Campus (optional)', ph: 'Osogbo', half: true, h: 'Only if the university has more than one campus. The name becomes GBMSF UNIOSUN Osogbo, and /uniosun/ becomes the home for all its campuses.' },
       { k: 'featured', t: 'bool', l: 'Always feature on the home page', h: 'Once there are more than 6 chapters, the home page shows 6 at a time and changes them on every visit. Ticked chapters are always among them.' },
       { k: 'type', t: 'select', l: 'Type', options: [['campus', 'Campus fellowship (a full church home)'], ['cell', 'Cell fellowship (members also attend a church)']] },
-      { k: 'label', t: 'lockup', l: 'Chapter logo', h: 'Made from the short name, plus the campus if any: GBMSF LAUTECH, GBMSF UNIOSUN OSOGBO. Used on the site, social images and letterheads. Leave empty unless you need a different line.' },
+      { k: 'label', t: 'lockup', l: 'Chapter logo', h: 'Set by itself from the fellowship type: LAUTECH CHAPTER, FUTA CELL, or UNIOSUN OSOGBO for a campus of a multi-campus university. Leave empty unless you need a different line.' },
       { k: 'city', t: 'text', l: 'City / town' },
       { k: 'state', t: 'text', l: 'State', ph: 'Osun State' },
       { k: 'alsoKnownAs', t: 'tags', l: 'Other names people search for', h: 'Comma separated, e.g. Great Ife, OAU Ife. Helps Google and AI search find this chapter.' },

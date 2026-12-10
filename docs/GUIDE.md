@@ -47,6 +47,8 @@ Each person is saved **once**: name, photo, course, university, home chapter and
 
 ### Chapter logos for designers
 
+The line under GBMSF comes from the fellowship type: a cell fellowship reads **FUTA CELL**, a campus fellowship reads **LAUTECH CHAPTER**, and a campus of a university with several campuses reads **UNIOSUN OSOGBO**. Set *Type* and *Campus* in **Chapters → chapter → Basics** and the logo follows.
+
 Every chapter has a logo page at **gbmsf.org/brand/&lt;chapter&gt;/** (e.g. gbmsf.org/brand/uniosun/). It has the logo, the white logo and the stacked logos, as SVG and PNG, plus **Download all (ZIP)**, the colours and the fonts. All chapters are listed, with a search box, on **gbmsf.org/brand/** under *Chapter logos*. The pages are made from the chapters on the site, so a new or renamed chapter or campus gets its page when you publish. Find the link for any chapter in **Chapters → chapter → Basics → Chapter logo** (*For designers*), or in the footer of any chapter page.
 
 ## Everyday tasks

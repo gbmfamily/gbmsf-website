@@ -126,7 +126,7 @@
     Object.keys(d.chapters || {}).forEach(function (k) {
       var c = d.chapters[k], i = ci[k], campus = String(c.campus || '').trim();
       if (!i) return;
-      /* 1.31.0: logo line drops CHAPTER / CELL ("LAUTECH CHAPTER" → "LAUTECH", "UNIOSUN OSOGBO") */
+      /* 1.36.0: logo line by fellowship type ("LAUTECH CHAPTER", "FUTA CELL", "UNIOSUN OSOGBO") */
       var label = G.model.chapterLabel(c, i.uniShort, i.campus);
       if (label !== c.label) { c.label = label; n++; }
       if (!campus) return;
@@ -369,6 +369,9 @@
           } }, (variant === 'reverse' ? 'White ' : '') + kind.toUpperCase());
         };
         inp = h('input', { type: 'text', placeholder: logoLabel(''), oninput: function (e) { var val = e.target.value.toUpperCase(); set(val); var l = logoLabel(val); prev.innerHTML = G.brand.chapterLockup(l, 'color'); prevW.innerHTML = G.brand.chapterLockup(l, 'reverse'); } }); inp.value = v || '';
+        /* Type, short name or campus changed on the same form: redraw the logo (1.36.0) */
+        var redraw = function () { if (!document.body.contains(prev)) { if (prev._seen) document.removeEventListener('change', redraw); return; } prev._seen = 1; var l = logoLabel(inp.value); inp.placeholder = logoLabel(''); prev.innerHTML = G.brand.chapterLockup(l, 'color'); prevW.innerHTML = G.brand.chapterLockup(l, 'reverse'); };
+        document.addEventListener('change', redraw);
         return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png')),
           (function () { var slug = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; if (!slug) return null; var url = String((state.data.settings || {}).siteUrl || 'https://gbmsf.org').replace(/\/+$/, '') + '/brand/' + slug + '/'; return h('p', { class: 'muted small', style: { marginTop: '.4rem' } }, 'For designers: all logo files are at ', h('a', { href: url, target: '_blank', rel: 'noopener' }, url.replace(/^https?:\/\//, '')), ' (updates by itself after you publish).'); })());
       }
@@ -1465,7 +1468,7 @@
     return { settings: d.settings, about: d.about, leadership: d.leadership, people: d.people, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), resources: Object.keys(d.resources || {}).map(function (s) { return Object.assign({ slug: s }, d.resources[s]); }), scan: scanRaw(d), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
   }
   function scanRaw(d) { var sc = d.scan || {}, list = function (k) { return Object.keys(sc[k] || {}).map(function (s) { return Object.assign({ slug: s }, sc[k][s]); }); }; return { settings: sc.settings || {}, questions: list('questions'), campuses: list('campuses') }; }
-  /* The logo line for a chapter, as the site makes it: "UNIOSUN OSOGBO", "LAUTECH" */
+  /* The logo line for a chapter, as the site makes it: "LAUTECH CHAPTER", "FUTA CELL", "UNIOSUN OSOGBO" */
   function chapterLogoLabel(c, label) {
     var list = Object.keys(state.data.chapters || {}).map(function (k) { return Object.assign({ slug: k }, state.data.chapters[k]); });
     var slug = c._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === c; })[0];
