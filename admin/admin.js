@@ -68,6 +68,7 @@
       state.installed = !!state.original['content/settings.json'];
       state.data = parseAll(state.original); state.baseline = null;
       if (state.installed) restoreDraft(); else state.view = 'updates';
+      if (state.installed && fixNames(state.data)) { state.nameFix = true; toast('Spelling fixed: UNILESHA. Press Publish to put it live.'); }
       render();
     });
   }
@@ -91,6 +92,28 @@
     ((d.settings && d.settings.parentLinks) || []).forEach(function (l) { if (l && l.show == null) l.show = !/youth\./i.test(l.url || ''); });
     Object.keys(d.posts).forEach(function (k) { var q = d.posts[k]; if (!Array.isArray(q.authors) && (q.author || q.authorUnit)) q.authors = [{ name: q.author || '', role: q.authorUnit || '' }]; delete q.author; delete q.authorUnit; });
     return d;
+  }
+  /* Chapter-name spelling fixes (1.29.4): UNIILESHA → UNILESHA everywhere, incl. slugs. Old web addresses
+     go into settings.redirects so links keep working. Runs on the live content; Publish saves it. */
+  var NAME_FIXES = [[/uni{2}lesha/gi, function (w) { return w === w.toUpperCase() ? 'UNILESHA' : w.charAt(0) === 'U' ? 'Unilesha' : 'unilesha'; }]];
+  function fixNames(d) {
+    var n = 0, moved = [];
+    var fix = function (v) { if (typeof v !== 'string' || /(^|\/)media\/|\.(jpe?g|png|webp|gif|svg|pdf|docx?)$/i.test(v)) return v; var o = v; NAME_FIXES.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) n++; return v; };
+    var walk = function (o) { if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) o[i] = typeof o[i] === 'object' && o[i] ? walk(o[i]) : fix(o[i]); return o; } if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (k.charAt(0) !== '_' && k !== 'redirects') o[k] = typeof o[k] === 'object' && o[k] ? walk(o[k]) : fix(o[k]); }); return o; };
+    var rekey = function (obj, pathOf) { Object.keys(obj || {}).forEach(function (k) { var k2 = fix(k); if (k2 !== k && !obj[k2]) { obj[k2] = obj[k]; delete obj[k]; if (pathOf) moved.push([pathOf(k), pathOf(k2)]); } }); };
+    var evSlugs = ((d.events && d.events.events) || []).map(function (e) { return e && e.slug; });
+    ['settings', 'about', 'leadership', 'events', 'chapters', 'posts', 'resources', 'scan'].forEach(function (k) { if (d[k]) walk(d[k]); });
+    ((d.events && d.events.events) || []).forEach(function (e, i) { if (e && evSlugs[i] && e.slug !== evSlugs[i]) moved.push(['/events/' + evSlugs[i] + '/', '/events/' + e.slug + '/']); });
+    rekey(d.chapters, function (s) { return '/' + s + '/'; });
+    rekey(d.posts, function (s) { var p = d.posts[s] || d.posts[fix(s)]; return p && p.chapter && p.chapter !== 'national' ? null : '/blog/' + s + '/'; });
+    rekey(d.resources, function (s) { return '/resources/' + s + '/'; });
+    if (d.scan) { rekey(d.scan.campuses); rekey(d.scan.questions); }
+    moved = moved.filter(function (m) { return m[0] && m[1]; });
+    if (moved.length) {
+      var list = Array.isArray(d.settings.redirects) ? d.settings.redirects : (d.settings.redirects = []);
+      moved.forEach(function (m) { if (!list.some(function (r) { return r.from === m[0]; })) list.push({ from: m[0], to: m[1] }); });
+    }
+    return n + moved.length;
   }
   function serialize(d) {
     var out = {};
@@ -1736,7 +1759,8 @@
     var inst = state.justInstalled; state.justInstalled = null;
     return [head(inst ? 'Installed! 🔥' : 'Published! 🔥', inst ? '"' + (inst.title || 'Update') + '" (v' + inst.version + ') is now on GitHub. The website will rebuild in about 2 minutes.' : 'Your changes are saved on GitHub. The website will update in about 2 minutes.'),
       h('section', { class: 'panel' }, h('div', { class: 'row' }, h('a', { class: 'btn-p', href: site, target: '_blank', rel: 'noopener' }, 'Open the website'), h('a', { class: 'btn-g', href: 'https://github.com/' + CFG.owner + '/' + CFG.repo + '/actions', target: '_blank', rel: 'noopener' }, 'Watch the build'), h('button', { class: 'btn-g', onclick: function () { go('home'); } }, 'Back to the console')),
-        h('p', { class: 'muted small' }, 'If the website hasn\'t changed after 5 minutes, open "Watch the build": a red ✕ means something needs fixing.'))];
+        h('p', { class: 'muted small' }, 'If the website hasn\'t changed after 5 minutes, open "Watch the build": a red ✕ means something needs fixing.')),
+      inst && state.nameFix && changes().length ? h('div', { class: 'alert' }, h('b', null, 'One more step: '), 'press Publish to apply the UNILESHA spelling fix. ', h('button', { class: 'btn-s', onclick: function () { go('publish'); } }, 'Go to Publish')) : null];
   }
 
   function render() {

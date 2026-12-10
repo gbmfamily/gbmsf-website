@@ -1,5 +1,5 @@
 {
-  "version": "1.29.3",
+  "version": "1.29.4",
   "installed": [
     {
       "version": "1.0.0",
@@ -372,6 +372,12 @@
       "title": "Hymns: new tagline",
       "installedAt": "2026-12-09T13:54:28.663Z",
       "files": 1
+    },
+    {
+      "version": "1.29.4",
+      "title": "UNILESHA spelling fix",
+      "installedAt": "2026-12-10T10:49:31.678Z",
+      "files": 7
     }
   ]
 }
