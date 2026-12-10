@@ -92,6 +92,43 @@
     return s.find((x) => x.current || (today && x.startsOn && x.startsOn <= today)) || s[0] || null;
   }
   const filled = (members) => (members || []).filter((m) => m && String(m.name || '').trim());
+  /* Office rows with their person's details filled in (people.js); rows with no name are vacant and not shown */
+  const team = (members, PI) => (members || []).filter(Boolean).map((r) => G.people.resolve(r, PI.byId)).filter((m) => String(m.name || '').trim());
+  /* Join everyone's roles up (1.35.0): the same person on several teams or sessions is one person.
+     Each row gets `also` (their other roles in the same session), `isMain` and `path` (profile page);
+     each session gets `persons` (each person once, at their main role). Returns the profile list. */
+  function linkPeople(teams, PI) {
+    const roles = {};
+    teams.forEach((t) => t.s.people.forEach((p, i) => {
+      p.session = t.s.session; p.sessionSlug = t.s.slug; p.where = t.where; p.teamPath = t.path; p.order = i; p.teamCurrent = !!t.s.current;
+      p.whereLabel = t.where ? t.where.title : 'National';
+      const id = G.people.who(p);
+      if (id) (roles[id] = roles[id] || []).push(p);
+    }));
+    const profiles = [];
+    Object.keys(roles).forEach((id) => {
+      const rs = roles[id], person = PI.byId[id];
+      const path = '/people/' + id + '/';
+      const bySess = {};
+      rs.forEach((r) => { (bySess[U.sessionKey(r.session) + '|' + r.session] = bySess[U.sessionKey(r.session) + '|' + r.session] || []).push(r); });
+      Object.keys(bySess).forEach((k) => {
+        const list = bySess[k].sort((a, b) => (a.where ? 1 : 0) - (b.where ? 1 : 0) || a.order - b.order); // national first, then team order
+        const main = list.find((r) => r.main) || list[0];
+        list.forEach((r) => { r.isMain = r === main; r.path = path; r.also = list.filter((x) => x !== r).map((x) => ({ office: x.office, where: x.where === r.where ? '' : x.whereLabel })); });
+      });
+      const sorted = rs.slice().sort((a, b) => U.sessionKey(b.session) - U.sessionKey(a.session) || (a.isMain ? -1 : 0) - (b.isMain ? -1 : 0) || (a.where ? 1 : 0) - (b.where ? 1 : 0) || a.order - b.order);
+      const latest = sorted[0];
+      const homeCh = person.chapter && person.chapter !== 'national' ? person.chapter : (sorted.find((r) => r.where) || {}).where;
+      profiles.push({ id, path, name: person.name, photo: latest.photo || person.photo || '', course: person.course || '', university: person.university || '', bio: person.bio || '', link: person.link || '',
+        chapter: typeof homeCh === 'string' ? homeCh : (homeCh ? homeCh.slug : ''), level: latest.level || '', current: rs.some((r) => r.teamCurrent), main: sorted.find((r) => r.isMain && r.session === latest.session) || latest, roles: sorted });
+    });
+    teams.forEach((t) => {
+      const seen = {};
+      t.s.persons = t.s.people.filter((p) => { const id = G.people.who(p); if (!id) return true; if (seen[id]) return false; const main = t.s.people.find((x) => G.people.who(x) === id && x.isMain) || p; seen[id] = main; return true; })
+        .map((p) => { const id = G.people.who(p); return id ? seen[id] : p; });
+    });
+    return profiles.sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   function prepare(raw, opts) {
     opts = opts || {};
@@ -107,6 +144,7 @@
     try { basePath = new URL(settings.siteUrl).pathname.replace(/\/+$/, ''); } catch (e) { basePath = ''; }
     const about = raw.about || {};
 
+    const PI = G.people.index(raw.people);
     const campuses = campusInfo(raw.chapters);
     const chapters = (raw.chapters || []).filter((c) => c && c.slug).map((c0) => {
       const c = JSON.parse(JSON.stringify(c0));
@@ -123,7 +161,7 @@
       c.semester = c.breakInfo.semester || null;
       c.nextSemester = G.calendar.nextSemester(c, today);
       c.meetingNames = {}; (c.meetings || []).forEach((m) => { if (m && m.id) c.meetingNames[m.id] = m.title || ''; });
-      c.sessions = liveSessions(c.executives, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
+      c.sessions = liveSessions(c.executives, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: team(s.members, PI) }));
       const cs = currentSession(c.executives, today);
       c.currentSession = (cs && c.sessions.find((s) => s.session === cs.session)) || null;
       c.sessions.forEach((s) => { s.current = s === c.currentSession; });
@@ -160,11 +198,13 @@
     });
     const currentCoordinator = coordinators.find((p) => p.current) || null;
     const previousCoordinators = coordinators.filter((p) => !p.current);
-    const national = liveSessions(L.national, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: filled(s.members) }));
+    const national = liveSessions(L.national, today).map((s) => Object.assign({}, s, { slug: U.sessionSlug(s.session), people: team(s.members, PI) }));
     const nc = currentSession(L.national, today);
     const nationalCurrent = (nc && national.find((s) => s.session === nc.session)) || null;
     national.forEach((s) => { s.current = s === nationalCurrent; });
-    const presMember = nationalCurrent && (nationalCurrent.members || []).find((p) => p && /^\s*(national\s+)?president\s*$/i.test(p.office || ''));
+    const people = linkPeople(national.map((s) => ({ s, where: null, path: '/leadership/' + s.slug + '/' }))
+      .concat(...chapters.map((c) => c.sessions.map((s) => ({ s, where: c, path: c.path + 'executives/' + s.slug + '/' })))), PI);
+    const presMember = nationalCurrent && nationalCurrent.people.find((p) => p && /^\s*(national\s+)?president\s*$/i.test(p.office || ''));
     const nationalPresident = presMember ? Object.assign({ session: nationalCurrent.session }, presMember) : null;
 
     const events = ((raw.events && raw.events.events) || raw.events || []).filter((e) => e && e.title).map((e) => {
@@ -237,8 +277,8 @@
     resources.forEach((r) => { r.collectionObj = resourceCollections.find((c) => c.name === r.collection) || null; });
     const featuredResources = resources.filter((r) => r.featured).sort((a, b) => String(a.featuredOrder || 999).localeCompare(String(b.featuredOrder || 999), undefined, { numeric: true }));
 
-    return { settings, about, chapters, chapterBySlug, universities, places, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { settings, about, chapters, chapterBySlug, universities, places, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, people, peopleIndex: PI, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
-  G.model = { prepare, campusInfo, chapterLabel, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions };
+  G.model = { prepare, campusInfo, chapterLabel, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions, linkPeople };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

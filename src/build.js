@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const OUT = path.resolve(ROOT, args.includes('--out') ? args[args.indexOf('--out') + 1] : '_site');
 const NO_IMAGES = args.includes('--no-images');
 
-['util', 'icons', 'brand-data', 'brand', 'calendar', 'model', 'components', 'qr', 'scan', 'pages'].forEach((f) => require('./core/' + f + '.js'));
+['util', 'icons', 'brand-data', 'brand', 'calendar', 'people', 'model', 'components', 'qr', 'scan', 'pages'].forEach((f) => require('./core/' + f + '.js'));
 const G = globalThis.GBMSF;
 
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { if (fs.existsSync(p)) { console.error('✖ Could not read ' + path.relative(ROOT, p) + ': ' + e.message); process.exit(1); } return fallback; } };
@@ -22,6 +22,7 @@ const raw = {
   settings: readJson(path.join(C, 'settings.json'), {}),
   about: readJson(path.join(C, 'about.json'), {}),
   leadership: readJson(path.join(C, 'leadership.json'), {}),
+  people: readJson(path.join(C, 'people.json'), { people: [] }),
   events: readJson(path.join(C, 'events.json'), { events: [] }),
   scan: (function () { // Scan & Discover: content/scan/scan.json + questions/*.json + campuses/*.json
     const D = path.join(C, 'scan'), list = (sub) => fs.existsSync(path.join(D, sub)) ? fs.readdirSync(path.join(D, sub)).filter((f) => f.endsWith('.json')).map((f) => Object.assign({ slug: f.replace(/\.json$/, '') }, readJson(path.join(D, sub, f)))) : [];

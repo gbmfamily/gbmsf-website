@@ -70,17 +70,19 @@
       if (state.installed) restoreDraft(); else state.view = 'updates';
       if (state.installed && fixNames(state.data)) { state.nameFix = true; toast('Spelling fixed: UNILESHA. Press Publish to put it live.'); }
       if (state.installed && fixCampusNames(state.data)) { state.nameFix = true; toast('Chapter names and logos updated (e.g. GBMSF UNIOSUN Osogbo). Press Publish to put it live.'); }
+      if (state.installed) { var np = setupPeople(state.data), nd = duplicates(state.data).length; if (np || nd) { state.nameFix = true; toast((np ? np + ' people now have one record each for all their roles. ' : '') + (nd ? nd + ' possible duplicate' + (nd > 1 ? 's' : '') + ' to review in Leaders › Possible duplicates. ' : '') + (np ? 'Press Publish to put it live.' : ''), nd ? 'warn' : 'ok'); } }
       render();
     });
   }
   function parseAll(files) {
-    var d = { settings: {}, about: {}, leadership: { coordinators: [], national: [] }, events: { events: [] }, chapters: {}, posts: {}, resources: {}, scan: { settings: {}, questions: {}, campuses: {} } };
+    var d = { settings: {}, about: {}, people: { people: [], notSame: [] }, leadership: { coordinators: [], national: [] }, events: { events: [] }, chapters: {}, posts: {}, resources: {}, scan: { settings: {}, questions: {}, campuses: {} } };
     Object.keys(files).forEach(function (p) {
       var t = files[p], m;
       try {
         if (p === 'content/settings.json') d.settings = JSON.parse(t);
         else if (p === 'content/about.json') d.about = JSON.parse(t);
         else if (p === 'content/leadership.json') d.leadership = JSON.parse(t);
+        else if (p === 'content/people.json') d.people = JSON.parse(t);
         else if (p === 'content/events.json') d.events = JSON.parse(t);
         else if ((m = p.match(/^content\/chapters\/(.+)\.json$/))) d.chapters[m[1]] = JSON.parse(t);
         else if ((m = p.match(/^content\/resources\/(.+)\.json$/))) d.resources[m[1]] = JSON.parse(t);
@@ -140,7 +142,9 @@
     var j = function (o) { return JSON.stringify(o, function (k, v) { return k.charAt(0) === '_' ? undefined : v; }, 2) + '\n'; };
     out['content/settings.json'] = j(d.settings);
     out['content/about.json'] = j(d.about);
+    syncPeople(d);
     out['content/leadership.json'] = j(d.leadership);
+    if ((d.people && d.people.people && d.people.people.length) || (state.original && state.original['content/people.json'] != null)) out['content/people.json'] = j(peopleData(d));
     out['content/events.json'] = j(d.events);
     Object.keys(d.chapters).forEach(function (s) { out['content/chapters/' + s + '.json'] = j(d.chapters[s]); });
     Object.keys(d.resources || {}).forEach(function (s) { out['content/resources/' + s + '.json'] = j(d.resources[s]); });
@@ -341,8 +345,9 @@
         inp.value = U.hymnNums(v).join(', '); hshow(U.hymnNums(v));
         return h('label', { class: 'field' + (f.half ? ' field--half' : '') }, lab, inp, help, hprev);
       }
+      case 'who': return whoField(f, obj, ctx);
       case 'strings': return stringsField(f, obj, lab, help);
-      case 'image': return imageField(f, obj, set, lab, help);
+      case 'image': if (f.fold && !v) return h('details', { class: 'field fold' }, h('summary', null, f.l), imageField(f, obj, set, h('span'), help)); return imageField(f, obj, set, lab, help);
       case 'file': return fileField(f, obj, set, lab, help);
       case 'group': {
         obj[f.k] = obj[f.k] || {};
@@ -364,7 +369,8 @@
           } }, (variant === 'reverse' ? 'White ' : '') + kind.toUpperCase());
         };
         inp = h('input', { type: 'text', placeholder: logoLabel(''), oninput: function (e) { var val = e.target.value.toUpperCase(); set(val); var l = logoLabel(val); prev.innerHTML = G.brand.chapterLockup(l, 'color'); prevW.innerHTML = G.brand.chapterLockup(l, 'reverse'); } }); inp.value = v || '';
-        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png')));
+        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png')),
+          (function () { var slug = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; if (!slug) return null; var url = String((state.data.settings || {}).siteUrl || 'https://gbmsf.org').replace(/\/+$/, '') + '/brand/' + slug + '/'; return h('p', { class: 'muted small', style: { marginTop: '.4rem' } }, 'For designers: all logo files are at ', h('a', { href: url, target: '_blank', rel: 'noopener' }, url.replace(/^https?:\/\//, '')), ' (updates by itself after you publish).'); })());
       }
       case 'maplink': {
         inp = h('input', { type: 'url', placeholder: 'https://maps.app.goo.gl/… or https://www.google.com/maps/@7.51,4.52…', onchange: function (e) {
@@ -929,7 +935,7 @@
       var named = list.filter(function (m) { return m.name; }).length, pics = list.filter(function (m) { return m.name && m.photo; }).length;
       wrap.appendChild(h('div', { class: 'row row--between team__head' }, h('span', null, h('span', { class: 'field__label' }, f.l), h('span', { class: 'muted small' }, ' · ' + list.length + ' offices')), teamViewSeg(draw)));
       if (pref('team.view', 'grid') === 'list') { var lf = listField(f, obj, ctx); lf.removeChild(lf.firstChild); wrap.appendChild(lf); return; }
-      wrap.appendChild(h('div', { class: 'pgrid' }, list.map(function (m, i) { return personCard(m, [m.level, m.course].filter(Boolean).join(' · '), function () { editPerson(list, i, f.fields, draw); }); }),
+      wrap.appendChild(h('div', { class: 'pgrid' }, list.map(function (m, i) { var pr = personById(m.person), also = pr ? rowsOf(pr.id).filter(function (x) { return x.m !== m && x.s === obj; }).length : 0; return personCard(m, [m.level, pr ? pr.course : m.course, also ? 'also ' + also + ' more here' : ''].filter(Boolean).join(' · '), function () { editPerson(list, i, f.fields, draw); }, !m.person && m.name ? h('span', { class: 'pill pill--y pcard__when' }, 'Not linked') : null); }),
         h('button', { type: 'button', class: 'pcard pcard--add', onclick: function () { list.push({}); markDirty(); editPerson(list, list.length - 1, f.fields, draw); } }, h('span', { class: 'pcard__pic' }, h('span', { class: 'pcard__ph' }, '+')), h('span', { class: 'pcard__txt' }, h('b', null, 'Add an office')))));
     }
     draw();
@@ -943,7 +949,7 @@
       var title = h('h2', { class: 'h3', style: { margin: 0, flex: 1 } }, (m.office || 'New office') + (m.name ? ': ' + m.name : ''));
       var box = h('div', { class: 'pick__box pedit__box' },
         h('div', { class: 'row' }, title, h('span', { class: 'muted small' }, (i + 1) + ' of ' + list.length), h('button', { type: 'button', class: 'btn-p', onclick: close }, 'Done')),
-        form(fields, m, { onChange: function () { title.textContent = (m.office || 'New office') + (m.name ? ': ' + m.name : ''); } }),
+        form(fields, m, { onChange: function () { title.textContent = (m.office || 'New office') + (m.name ? ': ' + m.name : ''); }, redraw: function () { show(); } }),
         h('div', { class: 'row row--between pedit__foot' },
           h('div', { class: 'row' },
             h('button', { type: 'button', class: 'btn-g', disabled: i === 0 || null, onclick: function () { i--; show(); } }, '← Previous'),
@@ -957,55 +963,343 @@
     }
     show();
   }
-  /* Everyone: every leader in every chapter and session, in one searchable photo grid */
-  function everyone() {
-    var out = [], t = today(), L = state.data.leadership || {};
+  /* ---------- People records (1.35.0): one person, many roles ----------
+     content/people.json holds each person once. An office row points to them with `person: id` and keeps a
+     copy of the name and photo (synced here before every save). Same-name rows are never joined without
+     the admin: they go on the "Possible duplicates" list. */
+  var PP = G.people;
+  function peopleData(d) { d = d || state.data; d.people = d.people || {}; d.people.people = d.people.people || []; d.people.notSame = d.people.notSame || []; return d.people; }
+  function personById(id, d) { return id ? peopleData(d).people.filter(function (p) { return p.id === id; })[0] || null : null; }
+  /* Every office row in every team: { m, i, s, sessions, owner, where, when } */
+  function allRows(d) {
+    d = d || state.data;
+    var out = [], t = today(), L = d.leadership || {};
     var addTeam = function (owner, sessions, where) {
       var cur = G.model.currentSession(sessions || [], t);
       (sessions || []).forEach(function (s) {
         var when = G.model.isIncoming(s, sessions, t) ? 'incoming' : cur && cur.session === s.session ? 'current' : 'past';
-        (s.members || []).forEach(function (m, i) { out.push({ m: m, i: i, s: s, when: when, where: where, owner: owner }); });
+        (s.members || []).forEach(function (m, i) { if (m) out.push({ m: m, i: i, s: s, sessions: sessions, when: when, where: where, owner: owner }); });
       });
     };
     addTeam('national', L.national, { slug: 'national', label: 'National', uni: '' });
-    chapters().forEach(function (c) { addTeam(c._slug, c.executives, { slug: c._slug, label: chapterNm(c), uni: c.shortName }); });
+    Object.keys(d.chapters || {}).forEach(function (k) { var c = d.chapters[k]; addTeam(k, c.executives, { slug: k, label: c.shortName + (c.campus ? ' ' + c.campus : ''), uni: c.shortName }); });
+    return out;
+  }
+  function rowsOf(id, d) { return allRows(d).filter(function (x) { return x.m.person === id; }); }
+  function whereText(x) { return x.owner === 'national' ? 'National' + (x.m.group ? ' · ' + x.m.group : '') : 'GBMSF ' + x.where.label; }
+  /* Keep each row's copy of name and photo in step with its person; details live on the person only */
+  function syncPeople(d) {
+    d = d || state.data;
+    var P = peopleData(d), by = {}; P.people.forEach(function (p) { by[p.id] = p; });
+    allRows(d).forEach(function (x) {
+      var m = x.m, p = m.person && by[m.person];
+      if (m.person && !p) { delete m.person; return; }
+      if (!p) return;
+      m.name = p.name || '';
+      m.photo = m.sessionPhoto || p.photo || '';
+      ['course', 'university', 'chapter'].forEach(function (k) { delete m[k]; });
+      if (!m.sessionPhoto) delete m.sessionPhoto;
+      if (!m.main) delete m.main;
+    });
+  }
+  function newPerson(name, from, d) {
+    var P = peopleData(d), by = {}; P.people.forEach(function (p) { by[p.id] = p; });
+    var p = { id: PP.newId(name, by), name: String(name || '').trim() };
+    if (from) ['photo', 'course', 'university', 'chapter'].forEach(function (k) { if (from[k] && String(from[k]).trim()) p[k] = from[k]; });
+    P.people.push(p);
+    return p;
+  }
+  function linkRow(m, p) {
+    ['course', 'university', 'chapter'].forEach(function (k) { if (m[k] && !p[k]) p[k] = m[k]; });
+    if (m.photo && !p.photo) p.photo = m.photo;
+    else if (m.photo && p.photo && m.photo !== p.photo && !m.person) m.sessionPhoto = m.photo; // a different photo for that session stays with that session
+    m.person = p.id; m.name = p.name;
+  }
+  /* Set up records for names that appear once (nothing joined). Names that look alike wait for review. */
+  function setupPeople(d) {
+    var P = peopleData(d), rows = allRows(d).filter(function (x) { return !x.m.person && String(x.m.name || '').trim(); }), n = 0;
+    var bucket = {}, add = function (n, ref) { PP.blocks(n).forEach(function (b) { (bucket[b] = bucket[b] || []).push({ n: n, ref: ref }); }); };
+    rows.forEach(function (x) { add(x.m.name, x); });
+    P.people.forEach(function (p) { [p.name].concat(p.formerNames || []).forEach(function (n) { add(n, p); }); });
+    rows.forEach(function (x) {
+      var nm = x.m.name;
+      var alike = PP.blocks(nm).some(function (b) { return (bucket[b] || []).some(function (o) { return o.ref !== x && PP.likeness(nm, o.n); }); });
+      if (alike) return;
+      var p = newPerson(nm, x.m, d); linkRow(x.m, p); n++;
+    });
+    if (n) syncPeople(d);
+    return n;
+  }
+  /* Possible duplicates: groups of person records and not-yet-linked rows whose names look alike */
+  function duplicates(d) {
+    var P = peopleData(d), items = [];
+    P.people.forEach(function (p) { items.push({ kind: 'person', p: p, name: p.name, names: [p.name].concat(p.formerNames || []), key: p.id }); });
+    allRows(d).forEach(function (x) { if (!x.m.person && String(x.m.name || '').trim()) items.push({ kind: 'row', x: x, name: x.m.name, names: [x.m.name], key: 'row' }); });
+    var not = {}; P.notSame.forEach(function (pr) { if (pr && pr.length === 2) { not[pr[0] + '|' + pr[1]] = 1; not[pr[1] + '|' + pr[0]] = 1; } });
+    var sig = items.map(function (x) { return x.key + ':' + x.names.join('/'); }).join('|') + '#' + P.notSame.length;
+    if (dupCache && dupCache.sig === sig && dupCache.d === d) return dupCache.out;
+    var parent = items.map(function (x, i) { return i; }), find = function (i) { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+    var how = {}, bucket = {}, pairs = {};
+    items.forEach(function (x, i) { x.names.forEach(function (n) { PP.blocks(n).forEach(function (b) { (bucket[b] = bucket[b] || []).push(i); }); }); });
+    Object.keys(bucket).forEach(function (b) { var l = bucket[b]; for (var u = 0; u < l.length; u++) for (var v = u + 1; v < l.length; v++) if (l[u] !== l[v]) pairs[Math.min(l[u], l[v]) + ',' + Math.max(l[u], l[v])] = 1; });
+    Object.keys(pairs).forEach(function (pk) {
+      var ij = pk.split(','), i = +ij[0], j = +ij[1];
+      var a = items[i], b = items[j];
+      if (a.kind === 'person' && b.kind === 'person' && not[a.key + '|' + b.key]) return;
+      var l = ''; a.names.forEach(function (na) { b.names.forEach(function (nb) { var x = PP.likeness(na, nb); if (x === 'same' || (x && !l)) l = x; }); });
+      if (!l) return;
+      var ri = find(i), rj = find(j); if (ri !== rj) parent[rj] = ri;
+      how[i + '|' + j] = l;
+    });
+    var groups = {};
+    items.forEach(function (x, i) { var r = find(i); (groups[r] = groups[r] || []).push(x); });
+    var out = Object.keys(groups).map(function (k) { return groups[k]; }).filter(function (g) { return g.length > 1; }).map(function (g) {
+      var exact = g.every(function (x) { return PP.key(x.name) === PP.key(g[0].name); });
+      return { items: g, exact: exact };
+    });
+    dupCache = { sig: sig, d: d, out: out };
+    return out;
+  }
+  var dupCache = null;
+  /* Join a group into one person. `keep` = the record whose details win (or null: the first with a photo) */
+  function mergeGroup(group, keep, d) {
+    d = d || state.data;
+    var P = peopleData(d), recs = group.items.filter(function (x) { return x.kind === 'person'; }).map(function (x) { return x.p; });
+    var target = keep || recs.filter(function (p) { return p.photo; })[0] || recs[0];
+    if (!target) { var first = group.items.filter(function (x) { return x.m || x.x; })[0]; target = newPerson(first.x.m.name, first.x.m, d); }
+    group.items.forEach(function (x) {
+      if (x.kind === 'row') { if (x.x.m.person !== target.id) linkRow(x.x.m, target); return; }
+      var p = x.p; if (p === target) return;
+      ['photo', 'course', 'university', 'chapter', 'bio', 'link'].forEach(function (k) { if (p[k] && !target[k]) target[k] = p[k]; });
+      var fn = (target.formerNames || []).concat(p.formerNames || []); if (PP.key(p.name) !== PP.key(target.name)) fn.push(p.name);
+      target.formerNames = fn.filter(function (v, i, a) { return v && a.indexOf(v) === i && PP.key(v) !== PP.key(target.name); }); if (!target.formerNames.length) delete target.formerNames;
+      allRows(d).forEach(function (r) { if (r.m.person === p.id) { if (p.photo && p.photo !== target.photo && !r.m.sessionPhoto) r.m.sessionPhoto = p.photo; r.m.person = target.id; } });
+      P.people.splice(P.people.indexOf(p), 1);
+      P.notSame = P.notSame.map(function (pr) { return pr.map(function (id) { return id === p.id ? target.id : id; }); }).filter(function (pr) { return pr[0] !== pr[1]; });
+    });
+    syncPeople(d); markDirty();
+    return target;
+  }
+  /* Different people with alike names: each gets their own record, remembered as not the same */
+  function notSameGroup(group, d) {
+    var P = peopleData(d), ids = [];
+    group.items.forEach(function (x) {
+      if (x.kind === 'person') { ids.push(x.p.id); return; }
+      var p = newPerson(x.x.m.name, x.x.m, d); linkRow(x.x.m, p); ids.push(p.id);
+    });
+    for (var i = 0; i < ids.length; i++) for (var j = i + 1; j < ids.length; j++) P.notSame.push([ids[i], ids[j]]);
+    syncPeople(d); markDirty();
+  }
+  /* People whose names match what is being typed, best first */
+  function suggestPeople(q, skipId) {
+    var t = String(q || '').trim(); if (t.length < 2) return [];
+    return peopleData().people.filter(function (p) { return p.id !== skipId; }).map(function (p) {
+      var names = [p.name].concat(p.formerNames || []), how = '';
+      names.forEach(function (n) { var l = PP.likeness(t, n); if (l === 'same') how = 'same'; else if (!how && PP.typed(t, n)) how = 'typed'; else if (!how && l) how = 'close'; });
+      return { p: p, how: how };
+    }).filter(function (x) { return x.how; }).sort(function (a, b) { var o = { same: 0, typed: 1, close: 2 }; return o[a.how] - o[b.how] || a.p.name.localeCompare(b.p.name); }).slice(0, 6);
+  }
+  function rolesLine(id) {
+    var rs = rowsOf(id).sort(function (a, b) { return U.sessionKey(b.s.session) - U.sessionKey(a.s.session); });
+    if (!rs.length) return 'No roles yet';
+    var r = rs[0]; return (r.m.office || 'Office not set') + ', ' + whereText(r) + ' ' + (r.s.session || '') + (rs.length > 1 ? ' · +' + (rs.length - 1) + ' more' : '');
+  }
+  function personMini(p, sub, extra) {
+    return h('div', { class: 'who__card' }, h('span', { class: 'who__pic' }, personPic(p)), h('span', { class: 'who__txt' }, h('b', null, p.name || 'No name'), h('small', null, sub || '')), extra || null);
+  }
+  /* The "Who holds this office?" field on an office row */
+  function whoField(f, m, ctx) {
+    var box = h('div', { class: 'field who' });
+    var redraw = function () { syncPeople(); markDirty(); if (ctx && ctx.redraw) ctx.redraw(); else draw(); };
+    function draw() {
+      box.innerHTML = '';
+      box.appendChild(h('span', { class: 'field__label' }, f.l));
+      var p = personById(m.person);
+      if (p) {
+        var others = rowsOf(p.id).filter(function (x) { return x.m !== m; });
+        box.appendChild(personMini(p, [[p.course, p.university].filter(Boolean).join(' · '), others.length ? 'Also ' + others.map(function (x) { return (x.m.office || '?') + (x.s.session !== (ctx && ctx.session) ? ' (' + x.s.session + ')' : ''); }).slice(0, 3).join(', ') + (others.length > 3 ? '…' : '') : ''].filter(Boolean).join(' · '),
+          h('span', { class: 'row who__act' },
+            h('button', { type: 'button', class: 'btn-s', onclick: function () { openPersonEditor(p.id, redraw); } }, 'Edit person'),
+            h('button', { type: 'button', class: 'btn-g', onclick: function () { delete m.person; m.name = ''; m.photo = ''; delete m.sessionPhoto; delete m.main; markDirty(); draw(); } }, 'Someone else'))));
+        box.appendChild(h('span', { class: 'field__help' }, 'Photo, course and details are saved once on the person and shared by all their roles.'));
+        return;
+      }
+      if (String(m.name || '').trim()) { // an older row: name typed on the row, not linked yet
+        var sug = suggestPeople(m.name);
+        box.appendChild(personMini(m, 'Not linked to a person yet'));
+        box.appendChild(h('div', { class: 'who__list' }, sug.map(function (x) {
+          return h('button', { type: 'button', class: 'who__opt', onclick: function () { linkRow(m, x.p); redraw(); } }, h('b', null, 'Same as ' + x.p.name), h('small', null, (x.how === 'close' ? 'Similar name · ' : '') + rolesLine(x.p.id)));
+        }), h('button', { type: 'button', class: 'who__opt who__opt--new', onclick: function () {
+          var p2 = newPerson(m.name, m); linkRow(m, p2); redraw(); } }, h('b', null, sug.length ? 'A different person: make a new record' : 'Make a person record for ' + m.name))));
+        return;
+      }
+      var q = h('input', { type: 'search', placeholder: 'Type their name…', autocomplete: 'off', class: 'who__q' });
+      var list = h('div', { class: 'who__list' });
+      var show = function () {
+        list.innerHTML = ''; var t = q.value.trim(); if (t.length < 2) return;
+        var sug = suggestPeople(t), same = sug.filter(function (x) { return x.how === 'same'; });
+        sug.forEach(function (x) { list.appendChild(h('button', { type: 'button', class: 'who__opt', onclick: function () { linkRow(m, x.p); redraw(); } }, h('span', { class: 'who__pic who__pic--s' }, personPic(x.p)), h('span', null, h('b', null, x.p.name), h('small', null, (x.how === 'close' ? 'Similar name · ' : '') + rolesLine(x.p.id))), h('span', { class: 'pill pill--b' }, 'Use this person'))); });
+        if (same.length) list.appendChild(h('p', { class: 'who__warn' }, 'Someone called ' + same[0].p.name + ' is already on record. Use them, unless this is a different person.'));
+        list.appendChild(h('button', { type: 'button', class: 'who__opt who__opt--new', onclick: function () { var p3 = newPerson(t); linkRow(m, p3); redraw(); openPersonEditor(p3.id, redraw); } }, h('b', null, '+ New person called "' + t + '"')));
+      };
+      q.oninput = show;
+      box.appendChild(q); box.appendChild(list);
+      box.appendChild(h('span', { class: 'field__help' }, 'Leave empty if the office is vacant: it will not show on the website.'));
+    }
+    draw();
+    return box;
+  }
+  /* One person: details once, every role they hold */
+  function openPersonEditor(id, done) {
+    var ov, close = function () { ov.remove(); document.removeEventListener('keydown', esc); syncPeople(); if (done) done(); };
+    var esc = function (e) { if (e.key === 'Escape' && !document.querySelector('.pick:not(.pperson)')) close(); };
+    function show() {
+      var p = personById(id); if (!p) return close();
+      var rows = rowsOf(id).sort(function (a, b) { return U.sessionKey(b.s.session) - U.sessionKey(a.s.session) || (a.owner === 'national' ? -1 : 0) - (b.owner === 'national' ? -1 : 0) || a.i - b.i; });
+      var bySess = {}; rows.forEach(function (x) { (bySess[x.s.session] = bySess[x.s.session] || []).push(x); });
+      var title = h('h2', { class: 'h3', style: { margin: 0, flex: 1 } }, p.name || 'New person');
+      var roleRow = function (x) {
+        var group = bySess[x.s.session], isMain = x.m.main || (!group.some(function (y) { return y.m.main; }) && group[0] === x);
+        return h('div', { class: 'prole' },
+          group.length > 1 ? h('button', { type: 'button', class: 'prole__star' + (isMain ? ' is-on' : ''), title: isMain ? 'Main role this session' : 'Make this the main role this session', onclick: function () { group.forEach(function (y) { delete y.m.main; }); x.m.main = true; markDirty(); show(); } }, isMain ? '★' : '☆') : h('span', { class: 'prole__star prole__star--none' }),
+          h('button', { type: 'button', class: 'prole__go', onclick: function () { close(); state.focusPerson = { owner: x.owner, session: x.s.session, i: x.i }; go('people', x.owner); } },
+            h('span', { class: 'prole__ses' }, x.s.session || ''), h('b', null, x.m.office || 'Office not set'), h('small', null, whereText(x) + (x.when !== 'past' ? ' · ' + (x.when === 'current' ? 'current' : 'incoming') : ''))));
+      };
+      var schema = [
+        { k: 'name', t: 'text', l: 'Full name', req: true, h: 'Changing it updates every team they are on.' },
+        { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 },
+        { k: 'course', t: 'text', l: 'Course (optional)', half: true },
+        { k: 'university', t: 'university', l: 'University (optional)', half: true },
+        { k: 'chapter', t: 'chapter', l: 'Home chapter (optional)', half: true },
+        { k: 'link', t: 'text', l: 'Public link (optional)', half: true, h: 'Only if they want it shown, e.g. their LinkedIn. No phone numbers.' },
+        { k: 'bio', t: 'textarea', l: 'Short bio (optional)', h: 'One or two sentences for their page on the website.' },
+        { k: 'formerNames', t: 'strings', l: 'Earlier names (optional)', h: 'Kept for searching in the console only. Not shown on the website.' }];
+      var box = h('div', { class: 'pick__box pedit__box' },
+        h('div', { class: 'row' }, title, h('span', { class: 'muted small' }, 'Web page: /people/' + p.id + '/'), h('button', { type: 'button', class: 'btn-p', onclick: close }, 'Done')),
+        h('div', { class: 'proles' }, h('h3', { class: 'h4' }, 'Roles · ' + rows.length, rows.length > 1 ? h('span', { class: 'muted small' }, '  ★ = main role, shown first on their card') : null), rows.length ? rows.map(roleRow) : h('p', { class: 'muted' }, 'No roles yet. Add them to an office on a team, or below.'),
+          addRoleBox(p, show)),
+        h('h3', { class: 'h4', style: { margin: '.4rem 0 0' } }, 'Details'),
+        form(schema, p, { onChange: function (k) { if (k === 'name') title.textContent = p.name || 'New person'; } }),
+        h('div', { class: 'row row--between pedit__foot' },
+          h('button', { type: 'button', class: 'btn-g', onclick: function () { mergeInto(p, show); } }, 'Same person as someone else…'),
+          rows.length ? h('span', { class: 'muted small' }, 'To remove a role, open it and choose "Someone else" or remove the office.') :
+            h('button', { type: 'button', class: 'btn-s btn-s--danger', style: { marginTop: 0 }, onclick: function () { if (confirm('Delete ' + (p.name || 'this person') + '? They have no roles.')) { var P = peopleData(); P.people.splice(P.people.indexOf(p), 1); P.notSame = P.notSame.filter(function (pr) { return pr.indexOf(p.id) < 0; }); markDirty(); close(); } } }, 'Delete person')));
+      if (ov) ov.replaceChild(box, ov.firstChild); else { ov = h('div', { class: 'pick pedit pperson', onclick: function (e) { if (e.target === ov) close(); } }, box); document.body.appendChild(ov); document.addEventListener('keydown', esc); }
+    }
+    show();
+  }
+  /* Add a role from the person's side: pick a team, a session and an office (a vacant one, or a new one) */
+  function addRoleBox(p, redraw) {
+    var wrap = h('details', { class: 'prole-add' }, h('summary', null, '+ Add a role'));
+    var teamSel = h('select', null, optionNodes([['national', 'National executives']].concat(chapterOptions())));
+    var sessSel = h('select'), offSel = h('select'), newOff = h('input', { type: 'text', placeholder: 'Office, e.g. Welfare Secretary', hidden: true });
+    var sessionsOf = function (o) { return o === 'national' ? (state.data.leadership.national || []) : ((state.data.chapters[o] || {}).executives || []); };
+    var fillSess = function () { var ss = sessionsOf(teamSel.value).slice().sort(function (a, b) { return U.sessionKey(b.session) - U.sessionKey(a.session); }); sessSel.innerHTML = ''; ss.forEach(function (s, i) { sessSel.appendChild(h('option', { value: String(i) }, s.session || '(no name)')); }); sessSel._list = ss; fillOff(); };
+    var fillOff = function () { var s = (sessSel._list || [])[+sessSel.value]; offSel.innerHTML = ''; ((s && s.members) || []).forEach(function (m, i) { if (!m.person && !String(m.name || '').trim()) offSel.appendChild(h('option', { value: String(i) }, (m.office || 'Office') + ' (vacant)')); }); offSel.appendChild(h('option', { value: 'new' }, '+ A new office…')); newOff.hidden = offSel.value !== 'new'; };
+    teamSel.onchange = fillSess; sessSel.onchange = fillOff; offSel.onchange = function () { newOff.hidden = offSel.value !== 'new'; };
+    var add = h('button', { type: 'button', class: 'btn-s', onclick: function () {
+      var s = (sessSel._list || [])[+sessSel.value]; if (!s) { toast('That team has no academic session yet. Start one in its Leaders page first.', 'warn'); return; }
+      s.members = s.members || [];
+      var m;
+      if (offSel.value === 'new') { if (!newOff.value.trim()) { newOff.focus(); return; } m = { office: newOff.value.trim() }; if (teamSel.value === 'national') m.group = ''; s.members.push(m); }
+      else m = s.members[+offSel.value];
+      linkRow(m, p); syncPeople(); markDirty(); toast('Added: ' + m.office + ', ' + s.session + '.'); redraw();
+    } }, 'Add role');
+    wrap.appendChild(h('div', { class: 'row prole-add__row' }, teamSel, sessSel, offSel, newOff, add));
+    fillSess();
+    return wrap;
+  }
+  function mergeInto(p, redraw) {
+    var name = prompt('Type the other person\'s name (the one to join into ' + p.name + '):'); if (!name) return;
+    var sug = suggestPeople(name, p.id); if (!sug.length) { toast('No one by that name.', 'warn'); return; }
+    var o = sug[0].p;
+    if (!confirm('Join "' + o.name + '" (' + rolesLine(o.id) + ') into "' + p.name + '"?\n\nTheir roles move to ' + p.name + ' and the duplicate record is removed. You can still discard changes before publishing.')) return;
+    mergeGroup({ items: [{ kind: 'person', p: p }, { kind: 'person', p: o }] }, p); redraw();
+  }
+  /* Review list: likely duplicates, joined only when the admin says so */
+  function duplicatesView() {
+    var groups = duplicates();
+    var exact = groups.filter(function (g) { return g.exact; });
+    var entry = function (x) {
+      if (x.kind === 'person') { var rs = rowsOf(x.p.id); return personMini(x.p, rs.length ? rs.map(function (r) { return (r.m.office || '?') + ', ' + whereText(r) + ' ' + r.s.session; }).join(' · ') : 'No roles'); }
+      return personMini(x.x.m, (x.x.m.office || '?') + ', ' + whereText(x.x) + ' ' + x.x.s.session + ' · not linked yet');
+    };
+    var card = function (g) {
+      var recs = g.items.filter(function (x) { return x.kind === 'person'; });
+      var keep = null, keepSel = recs.length > 1 ? h('select', { onchange: function (e) { keep = recs[+e.target.value].p; } }, recs.map(function (x, i) { return h('option', { value: String(i) }, 'Keep name and photo of: ' + x.p.name + (x.p.photo ? ' (has photo)' : '')); })) : null;
+      if (keepSel) keep = recs[0].p;
+      var names = g.items.map(function (x) { return x.name; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), keepName = names[0];
+      if (!recs.length && names.length > 1) keepSel = h('select', { onchange: function (e) { keepName = e.target.value; } }, names.map(function (n) { return h('option', { value: n }, 'Spell the name: ' + n); }));
+      return h('section', { class: 'panel dup' }, h('div', { class: 'row row--between' }, h('b', null, g.exact ? 'Same name' : 'Similar names'), h('span', { class: 'muted small' }, g.items.length + ' entries')),
+        h('div', { class: 'dup__list' }, g.items.map(entry)), keepSel,
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn-p', onclick: function () { var t = mergeGroup(g, keep); if (!recs.length && keepName && t.name !== keepName) { t.formerNames = (t.formerNames || []).concat([t.name]); t.name = keepName; syncPeople(); } toast('Joined into ' + t.name + '. Publish to put it live.'); render(); } }, 'Same person: join'),
+          h('button', { type: 'button', class: 'btn-g', onclick: function () { notSameGroup(g); toast('Kept apart. They won\'t be suggested again.'); render(); } }, 'Not the same')));
+    };
+    return [h('p', { class: 'muted' }, groups.length ? 'These names look alike. Join entries that are the same person, so their roles show together and their photo is shared. Nothing is joined until you say so.' : 'No possible duplicates. Everyone is one person on record.'),
+      exact.length > 1 ? h('button', { class: 'btn-s', onclick: function () { if (!confirm('Join all ' + exact.length + ' groups with exactly the same name?\n\nCheck the list first: two different people can share a name.')) return; exact.forEach(function (g) { mergeGroup(g, null); }); toast(exact.length + ' groups joined. Publish to put it live.'); render(); } }, 'Join all ' + exact.length + ' exact matches') : null,
+      groups.map(card)];
+  }
+  /* Everyone: each person once (with all their roles), plus offices not linked yet and vacant offices */
+  function everyone() {
+    var out = [], byP = {};
+    allRows().forEach(function (x) {
+      if (x.m.person && personById(x.m.person)) { var it = byP[x.m.person]; if (!it) out.push(it = byP[x.m.person] = { kind: 'person', p: personById(x.m.person), rows: [] }); it.rows.push(x); }
+      else out.push({ kind: String(x.m.name || '').trim() ? 'row' : 'vacant', rows: [x], x: x });
+    });
+    peopleData().people.forEach(function (p) { if (!byP[p.id]) out.push({ kind: 'person', p: p, rows: [] }); });
+    out.forEach(function (it) {
+      it.rows.sort(function (a, b) { var o = { current: 0, incoming: 1, past: 2 }; return o[a.when] - o[b.when] || U.sessionKey(b.s.session) - U.sessionKey(a.s.session) || (a.m.main ? -1 : 0) - (b.m.main ? -1 : 0) || (a.owner === 'national' ? -1 : 0) - (b.owner === 'national' ? -1 : 0) || a.i - b.i; });
+      it.top = it.rows[0] || null;
+      it.name = it.kind === 'person' ? it.p.name : it.x.m.name || '';
+      it.photo = it.kind === 'person' ? it.p.photo : it.x.m.photo;
+      it.label = it.top ? (it.top.owner === 'national' ? 'National' : 'GBMSF ' + it.top.where.label) : 'No roles';
+    });
     return out;
   }
   function everyoneView() {
     var all = null, items = function () { return all || (all = everyone()); };
-    var sessOpts = function () { return items().map(function (x) { return x.s.session; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort().reverse().map(function (s) { return [s, s]; }); };
-    var open = function (x) { state.focusPerson = { owner: x.owner, session: x.s.session, i: x.i }; go('people', x.owner); };
+    var sessOpts = function () { return allRows().map(function (x) { return x.s.session; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort().reverse().map(function (s) { return [s, s]; }); };
+    var open = function (it) {
+      if (it.kind === 'person') return openPersonEditor(it.p.id, function () { all = null; render(); });
+      state.focusPerson = { owner: it.x.owner, session: it.x.s.session, i: it.x.i }; go('people', it.x.owner);
+    };
+    var any = function (it, fn) { return it.rows.some(fn); };
     var whenLabel = { current: 'Current', incoming: 'Incoming', past: 'Past' };
-    return listKit({
-      key: 'everyone', noun: 'people', items: items, id: function (x) { return x.owner + '|' + x.s.session + '|' + x.i; },
-      text: function (x) { return [x.m.name, x.m.office, x.m.group, x.where.label, x.where.uni, x.m.university, x.m.course, x.m.level, x.s.session].join(' '); },
+    var office = function (it) { return it.top ? it.top.m.office || '' : ''; };
+    var sub = function (it) { if (!it.top) return 'No roles yet'; var more = it.rows.length - 1; return it.label + ' · ' + it.top.s.session + (more > 0 ? ' · +' + more + ' more role' + (more > 1 ? 's' : '') : '') + (it.kind === 'row' ? ' · not linked' : ''); };
+    var dupN = duplicates().length;
+    return [dupN ? h('div', { class: 'notice-c' }, h('b', null, dupN + ' possible duplicate' + (dupN > 1 ? 's' : '')), ' Some names look alike. ', h('button', { type: 'button', class: 'btn-s', onclick: function () { go('people', 'duplicates'); } }, 'Review')) : null, listKit({
+      key: 'everyone', noun: 'people', items: items, id: function (it) { return it.kind === 'person' ? 'p:' + it.p.id : it.x.owner + '|' + it.x.s.session + '|' + it.x.i; },
+      text: function (it) { return [it.name, it.kind === 'person' ? (it.p.formerNames || []).join(' ') : '', it.kind === 'person' ? [it.p.course, it.p.university].join(' ') : ''].concat(it.rows.map(function (x) { return [x.m.office, x.m.group, x.where.label, x.where.uni, x.m.university, x.m.course, x.m.level, x.s.session].join(' '); })).join(' '); },
       placeholder: 'Search names, offices, courses…',
       filters: [
-        { k: 'sess', all: 'All sessions', def: 'current', options: function () { return [['current', 'Current teams'], ['incoming', 'Incoming teams'], ['Academic session', sessOpts()]]; }, test: function (x, v) { return v === 'current' || v === 'incoming' ? x.when === v : x.s.session === v; } },
-        { k: 'uni', all: 'All universities', options: uniOptions, test: function (x, v) { return x.where.uni === v; } },
-        { k: 'ch', all: 'All chapters + national', options: function () { return [['national', 'National executives']].concat(chapterOptions()); }, test: function (x, v) { return x.owner === v; } },
-        { k: 'show', all: 'Named and vacant', def: 'named', options: [['named', 'Named only'], ['nophoto', 'Named, no photo'], ['photo', 'With photo'], ['vacant', 'Vacant offices']], test: function (x, v) { return v === 'named' ? !!x.m.name : v === 'nophoto' ? x.m.name && !x.m.photo : v === 'photo' ? !!x.m.photo : !x.m.name; } }
+        { k: 'sess', all: 'All sessions', def: 'current', options: function () { return [['current', 'Current teams'], ['incoming', 'Incoming teams'], ['Academic session', sessOpts()]]; }, test: function (it, v) { return any(it, function (x) { return v === 'current' || v === 'incoming' ? x.when === v : x.s.session === v; }); } },
+        { k: 'uni', all: 'All universities', options: uniOptions, test: function (it, v) { return any(it, function (x) { return x.where.uni === v; }); } },
+        { k: 'ch', all: 'All chapters + national', options: function () { return [['national', 'National executives']].concat(chapterOptions()); }, test: function (it, v) { return any(it, function (x) { return x.owner === v; }); } },
+        { k: 'show', all: 'People and vacant offices', def: 'named', options: [['named', 'People only'], ['nophoto', 'People with no photo'], ['photo', 'People with a photo'], ['multi', 'People with more than one role'], ['unlinked', 'Not linked to a person yet'], ['vacant', 'Vacant offices']],
+          test: function (it, v) { var named = it.kind !== 'vacant'; return v === 'named' ? named : v === 'nophoto' ? named && !it.photo : v === 'photo' ? named && !!it.photo : v === 'multi' ? it.rows.length > 1 : v === 'unlinked' ? it.kind === 'row' : it.kind === 'vacant'; } }
       ],
-      sorts: [['team', 'By chapter', function (a, b) { return (a.owner === 'national' ? -1 : 0) - (b.owner === 'national' ? -1 : 0) || a.where.label.localeCompare(b.where.label) || U.sessionKey(b.s.session) - U.sessionKey(a.s.session) || a.i - b.i; }],
-        ['name', 'Name A to Z', cmpText(function (x) { return x.m.name || '~'; })], ['-name', 'Name Z to A', cmpDesc(cmpText(function (x) { return x.m.name || ''; })), 1],
-        ['office', 'Office', cmpText(function (x) { return x.m.office; })], ['-office', 'Office Z to A', cmpDesc(cmpText(function (x) { return x.m.office; })), 1],
-        ['-team', 'Chapter Z to A', cmpDesc(cmpText(function (x) { return x.where.label; })), 1],
-        ['sess', 'Newest session', function (a, b) { return U.sessionKey(b.s.session) - U.sessionKey(a.s.session) || a.where.label.localeCompare(b.where.label) || a.i - b.i; }], ['-sess', 'Oldest session', function (a, b) { return U.sessionKey(a.s.session) - U.sessionKey(b.s.session) || a.where.label.localeCompare(b.where.label) || a.i - b.i; }, 1]],
+      sorts: [['team', 'By chapter', function (a, b) { var ao = a.top ? a.top.owner : 'zz', bo = b.top ? b.top.owner : 'zz'; return (ao === 'national' ? -1 : 0) - (bo === 'national' ? -1 : 0) || a.label.localeCompare(b.label) || (a.top && b.top ? a.top.i - b.top.i : 0); }],
+        ['name', 'Name A to Z', cmpText(function (it) { return it.name || '~'; })], ['-name', 'Name Z to A', cmpDesc(cmpText(function (it) { return it.name || ''; })), 1],
+        ['office', 'Office', cmpText(office)], ['-office', 'Office Z to A', cmpDesc(cmpText(office)), 1],
+        ['-team', 'Chapter Z to A', cmpDesc(cmpText(function (it) { return it.label; })), 1],
+        ['sess', 'Newest session', function (a, b) { return (b.top ? U.sessionKey(b.top.s.session) : 0) - (a.top ? U.sessionKey(a.top.s.session) : 0) || a.label.localeCompare(b.label); }], ['-sess', 'Oldest session', function (a, b) { return (a.top ? U.sessionKey(a.top.s.session) : 0) - (b.top ? U.sessionKey(b.top.s.session) : 0) || a.label.localeCompare(b.label); }, 1]],
       views: [['grid', 'Photos', 'photo'], ['table', 'Table', 'list']],
-      group: function (x) { return { k: x.owner, label: x.owner === 'national' ? 'National executives' : 'GBMSF ' + x.where.label, sub: '' }; }, groupLabel: 'By chapter', groupDefault: false, page: 48,
+      group: function (it) { return { k: it.top ? it.top.owner : 'none', label: it.label === 'National' ? 'National executives' : it.label, sub: '' }; }, groupLabel: 'By chapter', groupDefault: false, page: 48,
       empty: 'No executives entered yet.',
       render: function (view, list, kit) {
         if (view === 'table') return lkTable(list, [
-          { l: '', cls: 'lk__pic', cell: function (x) { return h('span', { class: 'lk__avatar' }, personPic(x.m)); } },
-          { l: 'Name', k: 'name', cell: function (x) { return x.m.name ? h('b', null, x.m.name) : h('i', { class: 'muted' }, 'Vacant'); } },
-          { l: 'Office', k: 'office', cell: function (x) { return x.m.office || ''; } },
-          { l: 'Chapter', k: 'team', cell: function (x) { return x.owner === 'national' ? 'National' : 'GBMSF ' + x.where.label; } },
-          { l: 'Session', k: 'sess', cell: function (x) { return h('span', null, x.s.session + ' ', x.when !== 'past' ? h('span', { class: 'pill' + (x.when === 'current' ? ' pill--r' : ' pill--y') }, whenLabel[x.when]) : null); } },
-          { l: 'Level · course', cls: 'lk__hide-s', cell: function (x) { return [x.m.level, x.m.course].filter(Boolean).join(' · '); } }
+          { l: '', cls: 'lk__pic', cell: function (it) { return h('span', { class: 'lk__avatar' }, personPic({ name: it.name, photo: it.photo })); } },
+          { l: 'Name', k: 'name', cell: function (it) { return it.name ? h('b', null, it.name) : h('i', { class: 'muted' }, 'Vacant'); } },
+          { l: 'Office', k: 'office', cell: function (it) { return office(it) + (it.rows.length > 1 ? ' (+' + (it.rows.length - 1) + ')' : ''); } },
+          { l: 'Chapter', k: 'team', cell: function (it) { return it.label; } },
+          { l: 'Session', k: 'sess', cell: function (it) { return it.top ? h('span', null, it.top.s.session + ' ', it.top.when !== 'past' ? h('span', { class: 'pill' + (it.top.when === 'current' ? ' pill--r' : ' pill--y') }, whenLabel[it.top.when]) : null) : ''; } },
+          { l: 'Course', cls: 'lk__hide-s', cell: function (it) { return it.kind === 'person' ? [it.top && it.top.m.level, it.p.course].filter(Boolean).join(' · ') : [it.x.m.level, it.x.m.course].filter(Boolean).join(' · '); } }
         ], kit, open);
-        return h('div', { class: 'pgrid' }, list.map(function (x) { return personCard(x.m, (x.owner === 'national' ? 'National' : 'GBMSF ' + x.where.label) + ' · ' + x.s.session, function () { open(x); }, x.when === 'incoming' ? h('span', { class: 'pill pill--y pcard__when' }, 'Incoming') : null); }));
+        return h('div', { class: 'pgrid' }, list.map(function (it) { return personCard({ name: it.name, photo: it.photo, office: office(it) }, sub(it), function () { open(it); }, it.top && it.top.when === 'incoming' ? h('span', { class: 'pill pill--y pcard__when' }, 'Incoming') : it.rows.length > 1 ? h('span', { class: 'pill pcard__when' }, it.rows.length + ' roles') : null); }));
       }
-    });
+    })];
   }
 
   /* ---------- Blog at scale ---------- */
@@ -1167,7 +1461,8 @@
   /* ---------- preview ---------- */
   function rawContent() {
     var d = state.data;
-    return { settings: d.settings, about: d.about, leadership: d.leadership, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), resources: Object.keys(d.resources || {}).map(function (s) { return Object.assign({ slug: s }, d.resources[s]); }), scan: scanRaw(d), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
+    syncPeople(d);
+    return { settings: d.settings, about: d.about, leadership: d.leadership, people: d.people, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), resources: Object.keys(d.resources || {}).map(function (s) { return Object.assign({ slug: s }, d.resources[s]); }), scan: scanRaw(d), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
   }
   function scanRaw(d) { var sc = d.scan || {}, list = function (k) { return Object.keys(sc[k] || {}).map(function (s) { return Object.assign({ slug: s }, sc[k][s]); }); }; return { settings: sc.settings || {}, questions: list('questions'), campuses: list('campuses') }; }
   /* The logo line for a chapter, as the site makes it: "UNIOSUN OSOGBO", "LAUTECH" */
@@ -1353,7 +1648,7 @@
               return loadFromGitHub();
             }).catch(function (e) { state.token = ''; connectScreen(e.status === 401 ? 'That access key was not accepted. Copy it again and paste it.' : e.status === 404 ? 'Can\'t find ' + CFG.owner + '/' + CFG.repo + ' with this key. Check the repository was selected when creating the key.' : e.message); });
           } }, 'Connect'),
-          window.GBMSF_SNAPSHOT ? h('button', { class: 'btn-g', onclick: function () { state.demo = true; state.installed = true; state.tree = {}; state.original = Object.assign({}, window.GBMSF_SNAPSHOT); state.data = parseAll(state.original); render(); } }, 'Look around first (demo)') : null))));
+          window.GBMSF_SNAPSHOT ? h('button', { class: 'btn-g', onclick: function () { state.demo = true; state.installed = true; state.tree = {}; state.original = Object.assign({}, window.GBMSF_SNAPSHOT); state.data = parseAll(state.original); setupPeople(state.data); render(); } }, 'Look around first (demo)') : null))));
   }
 
   var NAV = [
@@ -1920,11 +2215,14 @@
   }
   function peopleView() {
     var sub = state.sub || 'national';
-    var items = [['everyone', 'Everyone (all chapters)'], ['national', 'National executives'], ['coordinators', 'Grand Patron & Coordinators']].concat(chapterOptions());
+    var nDup = duplicates().length;
+    var items = [['everyone', 'Everyone (all chapters)'], ['national', 'National executives'], ['coordinators', 'Grand Patron & Coordinators']].concat(nDup || sub === 'duplicates' ? [['duplicates', 'Possible duplicates' + (nDup ? ' (' + nDup + ')' : '')]] : []).concat(chapterOptions());
     var L = state.data.leadership; L.national = L.national || []; L.coordinators = L.coordinators || [];
     var body;
     if (sub === 'everyone') {
-      body = [h('p', { class: 'muted' }, 'Every leader in one place. Tap a person to edit them in their team.'), everyoneView()];
+      body = [h('p', { class: 'muted' }, 'Every leader in one place, each person once with all their roles. Tap a person to edit their details and see their roles.'), everyoneView()];
+    } else if (sub === 'duplicates') {
+      body = duplicatesView();
     } else if (sub === 'coordinators') {
       body = [h('p', { class: 'muted' }, 'To add a new National Coordinator: add them, tick "Current", and enter the year the previous coordinator finished. The previous coordinator moves to "Previous National Coordinators" automatically.'),
         h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'National Grand Patron'), h('p', { class: 'muted' }, 'The General Overseer of Grace Bible Mission. Shown at the top of the Leadership page and the structure chart on the About page once a name is entered.'),
@@ -2308,7 +2606,7 @@
     var saved = state.data.settings.universities = state.data.settings.universities || [];
     var fromChapters = universities().filter(function (u) { return u.hasFellowship && !G.model.findUni(saved, u.short) && !G.model.findUni(saved, u.name); });
     var used = {};
-    var count = function (list) { (list || []).forEach(function (s) { (s.members || []).forEach(function (m) { if (m.university && m.name) { var u = G.model.findUni(universities(), m.university); var k = u ? u.short : m.university; used[k] = (used[k] || 0) + 1; } }); }); };
+    var count = function (list) { (list || []).forEach(function (s) { (s.members || []).forEach(function (m) { var pr = personById(m.person), mu = pr ? pr.university : m.university; if (mu && m.name) { var u = G.model.findUni(universities(), mu); var k = u ? u.short : mu; used[k] = (used[k] || 0) + 1; } }); }); };
     count(state.data.leadership.national);
     return [head('Universities', 'One list used everywhere: pick from it for chapters and for national executives, so names are always written the same way. Universities with a GBMSF fellowship are added automatically.'),
       h('div', { class: 'card' },

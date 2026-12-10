@@ -4,13 +4,16 @@
   var social = { k: 'social', t: 'group', l: 'Social media', h: 'Paste a handle like @gbmsf or a full link. Leave empty to hide.', fields: [
     { k: 'instagram', t: 'text', l: 'Instagram' }, { k: 'facebook', t: 'text', l: 'Facebook' }, { k: 'x', t: 'text', l: 'X (Twitter)' }, { k: 'youtube', t: 'text', l: 'YouTube' }, { k: 'tiktok', t: 'text', l: 'TikTok' }] };
 
+  /* One office on a team (1.35.0): the person is picked from the people on record, so their photo and
+     details are entered once and shared by all their roles. */
   var person = function (withGroup, withChapter) {
     var f = [];
     if (withGroup) f.push({ k: 'group', t: 'text', l: 'Group', h: 'e.g. Cabinet, Administration & Records. People with the same group are shown together.' });
-    f.push({ k: 'office', t: 'text', l: 'Office', req: true, h: 'Holding two offices on this team? Use one entry and type both, e.g. General Secretary & Welfare Officer.' }, { k: 'name', t: 'text', l: 'Full name', h: 'Leave empty if the office is vacant: it will simply not show. Write each person\'s name the same way on every team so their photo can be reused.' }, { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 });
-    if (withChapter) f.push({ k: 'university', t: 'university', l: 'University', h: 'Pick from the list, or choose "+ Add a university" if theirs is not there yet. Shown under their name with their level.' });
-    f.push({ k: 'level', t: 'select', l: 'Level (optional)', h: 'As at the time of service', half: true, options: [['', '(not set)'], ['100L', '100L'], ['200L', '200L'], ['300L', '300L'], ['400L', '400L'], ['500L', '500L'], ['600L', '600L'], ['700L', '700L'], ['Postgraduate', 'Postgraduate'], ['Graduate', 'Graduate']] }, { k: 'course', t: 'text', l: 'Course (optional)', h: 'As at the time of service, e.g. Mechanical Engineering', half: true });
-    if (withChapter) f.push({ k: 'chapter', t: 'chapter', l: 'Home chapter (optional)' }, { k: 'message', t: 'textarea', l: 'Welcome message (National President only)', h: 'Shown on the home page as the welcome from the National President. Leave empty for the others.' });
+    f.push({ k: 'office', t: 'text', l: 'Office', req: true, h: 'One office per entry. Someone with two offices is picked for both: they still show once, with both roles.' },
+      { k: 'person', t: 'who', l: 'Who holds this office?' },
+      { k: 'level', t: 'select', l: 'Level this session (optional)', half: true, options: [['', '(not set)'], ['100L', '100L'], ['200L', '200L'], ['300L', '300L'], ['400L', '400L'], ['500L', '500L'], ['600L', '600L'], ['700L', '700L'], ['Postgraduate', 'Postgraduate'], ['Graduate', 'Graduate']] },
+      { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this session only (optional)', shot: 'executive', ratio: 0.8, h: 'Leave empty to use their main photo.' });
+    if (withChapter) f.push({ k: 'message', t: 'textarea', l: 'Welcome message (National President only)', h: 'Shown on the home page as the welcome from the National President. Leave empty for the others.' });
     return f;
   };
   var session = function (withGroup, withChapter) {

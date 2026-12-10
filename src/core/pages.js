@@ -211,7 +211,7 @@
     const posts = m.posts.filter((p) => p.chapter === c.slug);
     const events = m.upcomingEvents.filter((e) => e.chapter === c.slug || e.chapter === 'national' || !e.chapter).slice(0, 3);
     const faqs = chapterFaqs(ctx, c);
-    const leaders = cur ? cur.people.slice(0, 4) : [];
+    const leaders = cur ? (cur.persons || cur.people).slice(0, 4) : [];
     const meetings = (c.meetings || []).filter((x) => x.title);
     const live = c.upcoming.filter((o) => !o.cancelled);
     const scheduleBlock = '<div data-schedule>' + X.breakBanner(ctx, c) +
@@ -291,7 +291,7 @@
         '<section class="section"><div class="container">' + (s.groupPhoto ? '<div style="border-radius:28px;overflow:hidden;margin-bottom:2.5rem;aspect-ratio:16/9">' + X.img(ctx, s.groupPhoto, c.title + ' executives ' + s.session, 'exec-group') + '</div>' : '') + X.peopleGrouped(ctx, s) + (isCur ? X.advisers(ctx, c) : '') +
         '<h2 class="sessions-title">Executives by academic session</h2>' + sessionsNav(ctx, c.path + 'executives/', c.sessions, s) + '</div></section>';
       const page = { title: c.title + ' executives, ' + s.session + ' academic session', description: 'The ' + s.session + ' executives of ' + c.title + ' (Grace Bible Mission Students\' Fellowship, ' + c.name + ').', body, nav: 'chapters', ogKey: 'chapter-' + c.slug,
-        jsonld: s.people.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: c.title + ' executives ' + s.session, itemListElement: s.people.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Person', name: p.name, jobTitle: p.office, memberOf: { '@id': ctx.abs(c.path) + '#chapter' } } })) }] : [] };
+        jsonld: s.people.length ? [{ '@context': 'https://schema.org', '@type': 'ItemList', name: c.title + ' executives ' + s.session, itemListElement: (s.persons || s.people).map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Person', name: p.name, url: p.path ? ctx.abs(p.path) : undefined, jobTitle: p.office, memberOf: { '@id': ctx.abs(c.path) + '#chapter' } } })) }] : [] };
       out.push(Object.assign({}, page, { path: c.path + 'executives/' + s.slug + '/', crumbs: crumbsBase.concat([{ name: s.session, path: c.path + 'executives/' + s.slug + '/' }]), canonical: isCur ? c.path + 'executives/' : undefined, skipSitemap: isCur }));
       if (isCur) out.push(Object.assign({}, page, { path: c.path + 'executives/', crumbs: crumbsBase }));
     });
@@ -333,6 +333,32 @@
   }
   /* National Coordinators: a list page (current one up front, then the line of those who served before)
      and a profile page for each. Short words only: no explanations of how the role is given. */
+  /* ---------- One page per person (1.35.0): photo, main role, and every role they have served in ---------- */
+  const linkName = (u) => { const h = String(u || '').replace(/^https?:\/\/(www\.)?/i, '').split('/')[0].toLowerCase(); return ({ 'instagram.com': 'Instagram', 'linkedin.com': 'LinkedIn', 'x.com': 'X', 'twitter.com': 'X', 'facebook.com': 'Facebook', 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube' })[h] || 'Website'; };
+  function peoplePages(ctx) {
+    const m = ctx.m;
+    return (m.people || []).map((p) => {
+      const main = p.main;
+      const where = (r) => r.where ? r.where.title : 'National' + (r.group && r.group !== 'Cabinet' ? ' · ' + r.group : r.group === 'Cabinet' ? ' Cabinet' : '');
+      const u = p.university && G.model.findUni(m.unis, p.university);
+      const ch = p.chapter && m.chapterBySlug[p.chapter];
+      const crumbs = [{ name: 'Leadership', path: '/leadership/' }, { name: p.name, path: p.path }];
+      const photo = '<div class="hero__visual leader-visual"><div class="shield-frame">' + (p.photo ? X.img(ctx, p.photo, p.name, 'executive', { eager: true }) : X.ph(ctx, 'executive', { variant: 'navy', initials: U.initials(p.name) })) + '</div></div>';
+      const facts = [[p.level, p.course].filter(Boolean).join(' · '), u ? (u.name || u.short) : p.university].filter(Boolean);
+      const meta = (facts.length || ch ? '<div class="hero-meta">' + facts.map((f) => '<span>' + esc(f) + '</span>').join('') + (ch ? '<span><a href="' + ctx.url(ch.path) + '" style="color:inherit">' + esc(ch.title) + '</a></span>' : '') + '</div>' : '') +
+        (p.link ? '<p style="margin-top:1rem"><a class="btn btn--ghost btn--sm" href="' + esc(p.link) + '" rel="noopener me">' + esc(linkName(p.link)) + '</a></p>' : '');
+      const bySess = []; p.roles.forEach((r) => { let g = bySess.find((x) => x.session === r.session); if (!g) bySess.push(g = { session: r.session, roles: [] }); g.roles.push(r); });
+      const served = '<ol class="served">' + bySess.map((g) => '<li class="served__sess"><span class="served__year">' + esc(g.session) + '</span><ul>' +
+        g.roles.map((r) => '<li><a href="' + ctx.url(r.teamPath) + '"><b>' + esc(r.office || 'Executive') + '</b><small>' + esc(where(r)) + '</small></a></li>').join('') + '</ul></li>').join('') + '</ol>';
+      const hero = X.pageHero(ctx, { cls: 'hero--split', crumbs, eyebrow: (main.office || 'Executive') + ' · ' + main.session, title: esc(p.name), actions: meta, aside: photo });
+      const body = hero + '<section class="section"><div class="container container--narrow">' + (p.bio ? '<p class="lead person-bio">' + esc(p.bio) + '</p>' : '') +
+        '<h2 class="served-title">Served as</h2>' + served + '<p class="coord-back"><a class="link-arrow" href="' + ctx.url('/leadership/') + '">All leadership</a></p></div></section>';
+      const roleText = (r) => r.office + (r.where ? ', ' + r.where.title : ', GBMSF National');
+      return { path: p.path, image: p.photo || '', title: p.name + ', ' + roleText(main), description: p.name + ' serves GBMSF as ' + roleText(main) + ' (' + main.session + ')' + (p.roles.length > 1 ? ', and has ' + (p.roles.length - 1) + ' other role' + (p.roles.length > 2 ? 's' : '') + ' on record' : '') + '.', body, nav: 'leadership', crumbs,
+        jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: p.name, url: ctx.abs(p.path), image: p.photo ? (/^https?:/.test(p.photo) ? p.photo : ctx.abs('/' + String(p.photo).replace(/^\/+/, ''))) : undefined, jobTitle: main.office,
+          memberOf: p.roles.map((r) => ({ '@type': 'OrganizationRole', roleName: r.office, startDate: String(U.sessionKey(r.session) || '') || undefined, memberOf: r.where ? { '@id': ctx.abs(r.where.path) + '#chapter' } : { '@id': ORG_ID(ctx) } })) }] };
+    });
+  }
   function coordinatorsPages(ctx) {
     const m = ctx.m;
     const crumbs = [{ name: 'Leadership', path: '/leadership/' }, { name: 'National Coordinators', path: '/leadership/coordinators/' }];
@@ -448,6 +474,46 @@
     return { path: '/404.html', title: 'Page not found', body, noindex: true, file: '404.html' };
   }
 
+  /* ---------- Chapter logo kits (1.35.0): made from the chapters on the site, so new or renamed chapters appear by themselves ---------- */
+  const kitPath = (c) => '/brand/' + c.slug + '/';
+  const kitFiles = (c) => [
+    { k: 'color', suffix: '', label: 'Logo', bg: '', svg: 'chapters/' + c.slug + '.svg', png: 'chapters/' + c.slug + '.png', art: (o) => B.chapterLockup(c.label, 'color', o) },
+    { k: 'white', suffix: '-white', label: 'Logo, white', bg: 'var(--gb-navy)', svg: 'chapters/' + c.slug + '-white.svg', png: 'chapters/' + c.slug + '-white.png', art: (o) => B.chapterLockup(c.label, 'reverse', o) },
+    { k: 'stacked', suffix: '-stacked', label: 'Stacked logo', bg: '', svg: 'chapters/' + c.slug + '-stacked.svg', png: 'chapters/' + c.slug + '-stacked.png', art: (o) => B.chapterLockupStacked(c.label, 'color', o), tall: true },
+    { k: 'stacked-white', suffix: '-stacked-white', label: 'Stacked logo, white', bg: 'var(--gb-navy)', svg: 'chapters/' + c.slug + '-stacked-white.svg', png: 'chapters/' + c.slug + '-stacked-white.png', art: (o) => B.chapterLockupStacked(c.label, 'reverse', o), tall: true }];
+  function chapterLogos(ctx) {
+    const m = ctx.m;
+    const groups = []; m.chapters.forEach((c) => { const k = c.groupSlug || c.slug; let g = groups.find((x) => x.k === k); if (!g) groups.push(g = { k, name: c.university || c.uniShort, chapters: [] }); g.chapters.push(c); });
+    groups.sort((a, b) => String(a.chapters[0].uniShort).localeCompare(String(b.chapters[0].uniShort)));
+    /* A university with several campuses gets its own heading; the rest share one grid */
+    const multi = groups.filter((g) => g.chapters.length > 1), singles = [].concat(...groups.filter((g) => g.chapters.length < 2).map((g) => g.chapters));
+    const shown = multi.concat(singles.length ? [{ name: multi.length ? 'Other chapters' : '', chapters: singles }] : []);
+    const card = (c) => '<a class="card card--link logo-card" href="' + ctx.url(kitPath(c)) + '" data-q="' + esc([c.title, c.shortName, c.campus, c.university, c.city, c.state].concat(c.alsoKnownAs || []).filter(Boolean).join(' ').toLowerCase()) + '"><div class="logo-card__art"><img src="' + ctx.url('/brand/chapters/' + c.slug + '.svg') + '" alt="' + esc(c.title) + ' logo" loading="lazy"></div><div class="card__body"><h3>' + esc(c.title) + '</h3><p class="muted" style="font-size:.85rem;margin:0">' + esc(c.university || '') + '</p><span class="link-arrow">Logo files</span></div></a>';
+    return '<h3 style="margin-top:3rem" id="chapters">Chapter logos</h3><p>Every chapter\'s logo, made from its name on this website. Pick a chapter to download its files, or send its page to your designer.</p>' +
+      (m.chapters.length > 6 ? '<div class="chapter-search"><label class="sr-only" for="logo-q">Search chapters</label>' + I.search + '<input id="logo-q" type="search" placeholder="Search by university, campus or city" autocomplete="off" data-search></div>' : '') +
+      shown.map((g) => (g.name ? '<h4 data-group class="logo-group">' + esc(g.name) + '</h4>' : '') + '<div class="grid grid-3 logo-grid" data-search-list>' + g.chapters.map(card).join('') + '</div>').join('') +
+      '<div class="empty" data-search-none hidden>No chapter matches that.</div>';
+  }
+  function chapterKit(ctx, c) {
+    const base = 'GBMSF-' + String(c.label || c.shortName).trim().replace(/[^A-Za-z0-9]+/g, '-') + '-logo';
+    const dl = (label, file) => '<a class="chip" href="' + ctx.url('/brand/' + file) + '" download>' + label + '</a>';
+    const svgA = (f) => '<a class="chip" href="' + ctx.url('/brand/' + f.svg) + '" download="' + base + f.suffix + '.svg">SVG</a>';
+    const pngA = (f) => '<a class="chip" href="' + ctx.url('/brand/' + f.svg) + '" data-kit-png="' + base + f.suffix + '.png" data-tall="' + (f.tall ? 1 : 0) + '">PNG</a>';
+    const zip = JSON.stringify(kitFiles(c).map((f) => ({ u: ctx.url('/brand/' + f.svg), n: base + f.suffix, t: f.tall ? 1 : 0 })));
+    const crumbs = [{ name: 'Brand & design system', path: '/brand/' }, { name: c.title, path: kitPath(c) }];
+    const tiles = kitFiles(c).map((f) => '<div class="card kit-tile"' + (f.bg ? ' style="background:' + f.bg + '"' : '') + '><div class="kit-tile__art' + (f.tall ? ' kit-tile__art--tall' : '') + '">' + f.art({ height: f.tall ? 200 : 96 }) + '</div><div class="card__body"><h3' + (f.bg ? ' style="color:#fff"' : '') + '>' + f.label + '</h3><div class="chips">' + svgA(f) + pngA(f) + '</div></div></div>').join('');
+    const body = X.pageHero(ctx, { crumbs, eyebrow: 'Logo files', title: esc(c.title), lead: 'The official logo of ' + esc(c.title) + ', ready for flyers, banners, shirts and social posts. It updates by itself when the chapter\'s name changes on this website.',
+      actions: '<div class="btn-row" style="margin-top:1.6rem"><button type="button" class="btn" data-kit-zip="' + esc(zip) + '" data-name="' + esc(base.replace(/-logo$/, '') + '-logos.zip') + '">Download all (ZIP)</button><a class="btn btn--ghost" href="' + ctx.url(c.path) + '">Chapter page</a></div>' }) +
+      '<section class="section"><div class="container"><div class="grid grid-2 kit-grid">' + tiles + '</div>' +
+      '<p class="muted" style="margin-top:1.2rem">SVG is best for printing and design apps (sharp at any size). PNG has a see-through background, for slides, WhatsApp and social posts.</p>' +
+      '<div class="notice" style="margin-top:2rem"><b>Using the logo.</b> Keep clear space around it equal to the height of the flame. Navy + red on light backgrounds, the white logo on navy, blue or photos. Don\'t stretch, recolour, outline, add shadows or retype the words.</div></div></section>' +
+      '<section class="section section--mist"><div class="container"><h2>Colours &amp; fonts</h2><div class="kit-swatches">' + [['Army Navy', '#1B1464'], ['Fire Red', '#F60700'], ['Electric Blue', '#0064FF'], ['Glory Yellow', '#FFD35D'], ['Deep Blue', '#024AA4'], ['Flame Orange', '#FF420C']].map((x) => '<span class="kit-sw"><i style="background:' + x[1] + '"></i><b>' + x[0] + '</b><code>' + x[1] + '</code></span>').join('') + '</div>' +
+      '<p style="margin-top:1.4rem">Headings: <b>Outfit</b> (800–900). Text: <b>Manrope</b>. Both are free on Google Fonts.</p>' +
+      '<p>The GBMSF mark on its own: ' + dl('SVG', 'gbmsf-mark.svg') + ' ' + dl('PNG', 'gbmsf-mark.png') + ' ' + dl('White SVG', 'gbmsf-mark-white.svg') + ' · <a href="' + ctx.url('/brand/') + '">Full brand guide</a></p>' +
+      '<p class="muted">Share this page with your designer: <b>' + esc(ctx.abs(kitPath(c)).replace(/^https?:\/\//, '')) + '</b></p></div></section>';
+    return { path: kitPath(c), chapterObj: c, title: c.title + ' logo files', description: 'Download the official ' + c.title + ' logo (SVG and PNG, colour and white).', body, crumbs, noindex: true };
+  }
+
   /* ---------- Brand + design system page ---------- */
   function brandPage(ctx) {
     const m = ctx.m;
@@ -461,7 +527,7 @@
       '<div class="card" style="background:var(--gb-blue)"><div class="card__body" style="align-items:center;padding:2.5rem">' + B.mark('white', { height: 150 }) + '<div class="chips">' + dl('SVG', 'gbmsf-mark-allwhite.svg') + '</div></div></div></div>' +
       '<div class="grid grid-2" style="margin-top:1.4rem"><div class="card"><div class="card__body" style="padding:2.5rem">' + B.horizontal('color') + '<div class="chips">' + dl('SVG', 'gbmsf-horizontal.svg') + dl('PNG', 'gbmsf-horizontal.png') + '</div></div></div><div class="card" style="background:var(--gb-navy)"><div class="card__body" style="padding:2.5rem">' + B.horizontal('reverse') + '<div class="chips">' + dl('SVG', 'gbmsf-horizontal-white.svg') + dl('PNG', 'gbmsf-horizontal-white.png') + '</div></div></div>' +
       '<div class="card"><div class="card__body" style="padding:2.5rem;align-items:center">' + B.stacked('color', { height: 220 }) + '<div class="chips">' + dl('SVG', 'gbmsf-stacked.svg') + dl('PNG', 'gbmsf-stacked.png') + '</div></div></div><div class="card" style="background:var(--gb-navy)"><div class="card__body" style="padding:2.5rem;align-items:center">' + B.stacked('reverse', { height: 220 }) + '<div class="chips">' + dl('SVG', 'gbmsf-stacked-white.svg') + dl('PNG', 'gbmsf-stacked-white.png') + '</div></div></div></div>' +
-      '<h3 style="margin-top:3rem">Chapter lockups</h3><p>Generated automatically for every chapter. Add a chapter in the console and its lockup appears here.</p><div class="grid grid-2">' + m.chapters.map((c) => '<div class="card"><div class="card__body" style="padding:2rem">' + B.chapterLockup(c.label, 'color', { height: 90 }) + '<div class="chips">' + dl('SVG', 'chapters/' + c.slug + '.svg') + dl('PNG', 'chapters/' + c.slug + '.png') + dl('Stacked SVG', 'chapters/' + c.slug + '-stacked.svg') + dl('White SVG', 'chapters/' + c.slug + '-white.svg') + '</div></div></div>').join('') + '</div>' +
+      chapterLogos(ctx) +
       '<div class="notice" style="margin-top:2rem"><b>Logo do\'s and don\'ts.</b> Keep clear space around the logo equal to the height of the flame. Use navy + red on light backgrounds and the white version on navy, blue or photos. Don\'t stretch, recolour, outline, add shadows or rearrange the parts.</div></div></section>' +
       '<section class="section section--mist"><div class="container"><h2>Colour</h2><div class="grid grid-4">' + sw('Army Navy', '#1B1464', 'Logo, headings, dark sections') + sw('Fire Red', '#F60700', 'The flame, buttons, calls to action') + sw('Electric Blue', '#0064FF', 'Energy, campus pages, links') + sw('Glory Yellow', '#FFD35D', 'Highlights, stickers, merch') + sw('Deep Blue', '#024AA4', 'Blue gradients') + sw('Flame Orange', '#FF420C', 'Fire gradients only') + sw('Night', '#0F0B3E', 'Footer, deepest navy') + sw('Mist', '#F4F4FB', 'Soft section backgrounds') + '</div>' +
       '<p style="margin-top:1rem">Accessible pairs: white on Navy, Blue or Red · Navy on Yellow, White or Mist. Avoid red text on blue.</p></div></section>' +
@@ -551,6 +617,7 @@
       f['brand/chapters/' + c.slug + '.svg'] = B.chapterLockup(c.label, 'color');
       f['brand/chapters/' + c.slug + '-white.svg'] = B.chapterLockup(c.label, 'reverse');
       f['brand/chapters/' + c.slug + '-stacked.svg'] = B.chapterLockupStacked(c.label, 'color');
+      f['brand/chapters/' + c.slug + '-stacked-white.svg'] = B.chapterLockupStacked(c.label, 'reverse');
     });
     // Navy in light browser tabs, white in dark ones (the flame stays red)
     f['favicon.svg'] = B.mark('color', { pad: 6 }).replace(/fill="#1B1464"/gi, 'class="n" fill="#1B1464"').replace('</title>', '</title><style>@media (prefers-color-scheme: dark) { .n { fill: #FFFFFF; } }</style>');
@@ -733,8 +800,8 @@
     const m = ctx.m;
     let pages = [home(ctx), about(ctx), beliefs(ctx), chaptersPage(ctx), leadership(ctx), eventsPage(ctx), blogIndex(ctx), contactPage(ctx), brandPage(ctx), notFound(ctx)];
     if (m.settings.hymnsOn) pages.push(hymnsPage(ctx));
-    pages = pages.concat(nationalSessions(ctx), coordinatorsPages(ctx));
-    m.chapters.forEach((c) => { pages.push(chapterPage(ctx, c), chapterServices(ctx, c), blogIndex(ctx, c)); pages = pages.concat(chapterExecs(ctx, c)); });
+    pages = pages.concat(nationalSessions(ctx), coordinatorsPages(ctx), peoplePages(ctx));
+    m.chapters.forEach((c) => { pages.push(chapterPage(ctx, c), chapterServices(ctx, c), blogIndex(ctx, c), chapterKit(ctx, c)); pages = pages.concat(chapterExecs(ctx, c)); });
     (m.universities || []).forEach((u) => pages.push(universityPage(ctx, u)));
     if (m.resources.length) { pages.push(resourcesIndex(ctx)); m.resources.forEach((r) => pages.push(resourcePage(ctx, r))); m.resourceCollections.forEach((x) => pages.push(collectionPage(ctx, x))); }
     m.events.forEach((e) => pages.push(eventPage(ctx, e)));
@@ -867,6 +934,6 @@
     return { files, pages, scanPaths: scan.paths, model: m, ctx, ogCards: opts.pagesOnly ? {} : ogCards(ctx, pages), prints };
   }
 
-  G.pages = { buildSite, brandCss, robots, llms };
+  G.pages = { buildSite, brandCss, robots, llms, kitFiles };
   G.buildSite = buildSite;
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

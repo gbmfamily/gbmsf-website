@@ -350,3 +350,58 @@
     });
   }
 })();
+
+/* Chapter logo kits (/brand/<chapter>/): PNGs and the ZIP are made here in the browser from the SVG files,
+   so every chapter's kit is always in step with its logo and the site build stays quick. */
+(function () {
+  var d = document;
+  if (!d.querySelector('[data-kit-png],[data-kit-zip]')) return;
+  function png(url, tall) {
+    return fetch(url).then(function (r) { return r.text(); }).then(function (svg) {
+      return new Promise(function (ok, no) {
+        var img = new Image();
+        img.onload = function () {
+          var W = tall ? 1400 : 2400, H = Math.round(W * img.height / img.width), cv = d.createElement('canvas');
+          cv.width = W; cv.height = H; cv.getContext('2d').drawImage(img, 0, 0, W, H);
+          cv.toBlob(function (b) { b ? ok(b) : no(); }, 'image/png');
+        };
+        img.onerror = no;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="' + (tall ? 1400 : 2400) + '" '));
+      });
+    });
+  }
+  function save(blob, name) { var a = d.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; d.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc(u8) { var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) { // [{name, data: Uint8Array}] → stored (no compression) ZIP
+    var enc = new TextEncoder(), parts = [], dir = [], off = 0, now = new Date(), DOSDATE = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), c = crc(f.data), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true); h.setUint16(12, DOSDATE, true); h.setUint32(14, c, true); h.setUint32(18, f.data.length, true); h.setUint32(22, f.data.length, true); h.setUint16(26, nm.length, true);
+      parts.push(h.buffer, nm, f.data);
+      var e = new DataView(new ArrayBuffer(46));
+      e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(14, DOSDATE, true); e.setUint32(16, c, true); e.setUint32(20, f.data.length, true); e.setUint32(24, f.data.length, true); e.setUint16(28, nm.length, true); e.setUint32(42, off, true);
+      dir.push(e.buffer, nm); off += 30 + nm.length + f.data.length;
+    });
+    var size = dir.reduce(function (s, x) { return s + x.byteLength; }, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, off, true);
+    return new Blob(parts.concat(dir, [end.buffer]), { type: 'application/zip' });
+  }
+  d.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-kit-png]');
+    if (a) { e.preventDefault(); a.classList.add('is-busy'); png(a.getAttribute('href'), a.getAttribute('data-tall') === '1').then(function (b) { save(b, a.getAttribute('data-kit-png')); }).catch(function () { location.href = a.getAttribute('href'); }).then(function () { a.classList.remove('is-busy'); }); return; }
+    var z = e.target.closest && e.target.closest('[data-kit-zip]');
+    if (z) {
+      var list = JSON.parse(z.getAttribute('data-kit-zip')), label = z.textContent, out = [];
+      z.disabled = true; z.textContent = 'Preparing…';
+      Promise.all(list.map(function (f) {
+        return fetch(f.u).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+          out.push({ name: f.n + '.svg', data: new Uint8Array(buf) });
+          return png(f.u, !!f.t).then(function (b) { return b.arrayBuffer(); }).then(function (pb) { out.push({ name: f.n + '.png', data: new Uint8Array(pb) }); });
+        });
+      })).then(function () { out.sort(function (x, y) { return x.name < y.name ? -1 : 1; }); save(zip(out), z.getAttribute('data-name')); })
+        .catch(function () { z.insertAdjacentHTML('afterend', '<p class="muted">The ZIP could not be made here. Please download the files one by one below.</p>'); })
+        .then(function () { z.disabled = false; z.textContent = label; });
+    }
+  });
+})();

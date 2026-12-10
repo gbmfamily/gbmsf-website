@@ -1,5 +1,5 @@
 {
-  "version": "1.34.0",
+  "version": "1.35.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -432,6 +432,12 @@
       "title": "Flexible semesters, strikes and resumption dates",
       "installedAt": "2026-12-10T15:34:24.657Z",
       "files": 9
+    },
+    {
+      "version": "1.35.0",
+      "title": "One person, many roles + chapter logo pages",
+      "installedAt": "2026-12-10T16:01:50.997Z",
+      "files": 12
     }
   ]
 }

@@ -282,6 +282,11 @@ a.card:hover, .card--link:hover { transform: translateY(-4px); box-shadow: var(-
 .person__role { font-size: .88rem; font-weight: 700; color: var(--gb-red-deep); margin: 0; }
 .person__extra { font-size: .82rem; color: var(--gb-ink-3); margin: .2rem 0 0; }
 .person__uni { font-weight: 700; color: var(--gb-navy); line-height: 1.3; }
+.person__also { font-size: .82rem; font-weight: 700; color: var(--gb-navy); margin: .25rem 0 0; line-height: 1.35; }
+.person--link { position: relative; }
+.person__link { color: inherit; text-decoration: none; }
+.person__link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); }
+.person__link:hover, .person__link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .people--lg { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
 .group-title { font-size: 1rem; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--gb-ink-3); margin: 2.2rem 0 1rem; display: flex; align-items: center; gap: .8rem; }
 .group-title::after { content: ''; flex: 1; height: 2px; background: var(--gb-line); }
@@ -765,3 +770,31 @@ html:has(.subnav) { scroll-padding-top: calc(var(--header-h) + 72px); }
   .org__row { display: grid; grid-template-columns: 1fr 1fr; }
 }
 .cal-more { text-align: center; margin-top: 1.5rem; }
+
+/* Person profile (1.35.0): "Served as" by academic session */
+.person-bio { text-align: center; margin: 0 auto 2.5rem; max-width: 60ch; }
+.served-title { text-align: center; }
+.served { list-style: none; margin: 1.5rem 0 0; padding: 0 0 0 1.4rem; border-left: 3px solid var(--gb-mist, #F4F4FB); }
+.served__sess { position: relative; margin: 0 0 1.6rem; }
+.served__sess::before { content: ''; position: absolute; left: calc(-1.4rem - 8px); top: .35rem; width: 13px; height: 13px; border-radius: 50%; background: var(--gb-red, #F60700); box-shadow: 0 0 0 4px #fff; }
+.served__year { display: block; font-weight: 800; color: var(--gb-ink-3); font-size: .85rem; letter-spacing: .04em; margin-bottom: .45rem; }
+.served ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.served a { display: block; padding: .75rem 1rem; border-radius: 14px; background: var(--gb-mist, #F4F4FB); color: var(--gb-navy); text-decoration: none; }
+.served a:hover { background: #E9EBF8; }
+.served b { display: block; font-size: 1.02rem; }
+.served small { color: var(--gb-ink-3); font-size: .85rem; }
+
+/* Chapter logo kits (1.35.0) */
+.logo-group { margin: 2rem 0 .8rem; color: var(--gb-ink-3); font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; }
+.logo-card__art { padding: 1.6rem 1.4rem .6rem; display: flex; align-items: center; justify-content: center; min-height: 110px; }
+.logo-card__art img { width: 100%; max-width: 230px; height: auto; }
+.logo-card .card__body { padding-top: .6rem; }
+.logo-card h3 { font-size: 1.02rem; }
+.kit-tile__art { padding: 2.2rem 1.6rem 1rem; display: flex; align-items: center; justify-content: center; min-height: 170px; }
+.kit-tile__art svg { max-width: 100%; height: auto; max-height: 110px; }
+.kit-tile__art--tall svg { max-height: 210px; }
+.kit-swatches { display: flex; flex-wrap: wrap; gap: .8rem; }
+.kit-sw { display: flex; align-items: center; gap: .55rem; background: #fff; border-radius: 14px; padding: .55rem .9rem .55rem .55rem; }
+.kit-sw i { width: 34px; height: 34px; border-radius: 10px; display: block; }
+.kit-sw b { font-size: .9rem; color: var(--gb-navy); }
+.kit-sw code { font-size: .82rem; color: var(--gb-ink-3); }

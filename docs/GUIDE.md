@@ -30,7 +30,24 @@ Chapters, Blog, Resources, Leaders & executives, the Calendar's "All programmes"
 - **Tick boxes** for changes to many at once (feature, make draft, move to a chapter, add a tag). Nothing is deleted in bulk.
 - The console remembers your view, sort and folded groups on this computer.
 
-Executives show as a **photo grid**: tap a person to edit them, with Previous / Next to go through the team. **Everyone** shows every leader in all chapters, with filters for "no photo" and "vacant".
+Executives show as a **photo grid**: tap a person to edit them, with Previous / Next to go through the team. **Everyone** shows each person once, with all their roles, and filters for "no photo", "more than one role", "not linked" and "vacant".
+
+### One person, many roles (1.35.0)
+
+Each person is saved **once**: name, photo, course, university, home chapter and a short bio. Each office on a team points to that person.
+
+- **Fill an office:** open the office → *Who holds this office?* → type their name. If they are already on record, pick **Use this person**. Their photo comes with them; don't upload it again. Only choose **+ New person** for someone new. If the name already exists you will see a warning.
+- **Someone with two offices** (e.g. Cabinet and a department): pick the same person for both offices. On the website they show once in each list, with "Also …" under their office, and their card opens their own page.
+- **Main role:** open the person (Everyone → tap them). Under *Roles*, the ★ marks the role shown first. By default it is the first office on the team (the Cabinet comes first).
+- **Edit details or the photo once:** open the person → *Details*. Every team they are on updates. *Photo for this session only* (on an office) is for a different photo in an older session.
+- **Add a role from the person:** open the person → **+ Add a role** → team, session, office.
+- **Name changes:** change the name on the person. Put the old name under *Earlier names*. That is for searching in the console only and is never shown on the site.
+- **Possible duplicates:** after installing 1.35.0, people whose names appear once get a record by themselves. Names that look alike, such as the same name in two sessions or "Otitoola" and "Otitola", go to **Leaders & executives → Possible duplicates**. Tap **Same person: join** or **Not the same**. Nothing is joined without you. Then **Publish**.
+- **Public page:** each person has a page at /people/their-name/ with their photo and *Served as* (every role, by session). No phone numbers or contact details are ever shown. The *Public link* is shown only if you fill it in.
+
+### Chapter logos for designers
+
+Every chapter has a logo page at **gbmsf.org/brand/&lt;chapter&gt;/** (e.g. gbmsf.org/brand/uniosun/). It has the logo, the white logo and the stacked logos, as SVG and PNG, plus **Download all (ZIP)**, the colours and the fonts. All chapters are listed, with a search box, on **gbmsf.org/brand/** under *Chapter logos*. The pages are made from the chapters on the site, so a new or renamed chapter or campus gets its page when you publish. Find the link for any chapter in **Chapters → chapter → Basics → Chapter logo** (*For designers*), or in the footer of any chapter page.
 
 ## Everyday tasks
 
@@ -47,7 +64,7 @@ Executives show as a **photo grid**: tap a person to edit them, with Previous / 
 | Plan one semester at a time | **Calendar** → chapter → **+ Start a new semester**: only a name and a start date. No end date yet? Leave it blank: the site says "Semester ends: to be announced" and lists 6 weeks ahead. Add or change the end any time. |
 | Strike, lockdown or closure | **Calendar** → chapter → **Suspend activities**: the date it starts and a reason. Tick any programme that keeps running (e.g. online prayer) and add a note. The site says "Academic activities suspended · Resumption date to be announced". When school announces a date, **Set the resumption date** (it can also push the semester end later). Planned topics are kept, not deleted. |
 | Pause one weekly programme | **Calendar** → **Every week** → the programme → tick **Paused for now** (add a note). Untick to bring it back. |
-| Put in the new executives for a new academic session | **Leaders & executives** → choose National or a chapter → **+ Start new academic session**. Offices are copied from last session: type the names, add photos. The new team is *incoming* and stays hidden: set **Takes office on** and it replaces the current team by itself on that date (or tick *This is the current team* to show it now). Last year's team stays on its own archive page. |
+| Put in the new executives for a new academic session | **Leaders & executives** → choose National or a chapter → **+ Start new academic session**. Offices are copied from last session: open each office and pick who holds it (people already on record keep their photo). The new team is *incoming* and stays hidden: set **Takes office on** and it replaces the current team by itself on that date (or tick *This is the current team* to show it now). Last year's team stays on its own archive page. |
 | Change the National Coordinator | **Leaders & executives** → **National Coordinators** → **+ Add a National Coordinator**, tick *Current*, and enter the year the previous coordinator finished. They move to "Previous National Coordinators" automatically. |
 | Announce a national programme | **Calendar** → **National** → **+ Add a date** → then **Flyer, registration & full page** for the flyer and registration link. National programmes show on every chapter's calendar; chapter programmes never show nationally. |
 | Write news or a testimony | **Blog** → **+ New post**. Choose the chapter under *Posted by* so it shows on that campus page, then click **Open the editor** to write (photos, verses and videos are added with / or the blue +). |

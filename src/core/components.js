@@ -55,9 +55,16 @@
   function person(ctx, p, o) {
     o = o || {};
     const photo = p.photo ? img(ctx, p.photo, p.name + ', ' + (p.office || ''), 'executive') : ph(ctx, o.shot || 'executive', { initials: U.initials(p.name) || '★', compact: true, variant: o.variant || 'navy', alt: p.name });
-    return '<article class="person"><div class="person__photo">' + photo + '</div><h3 class="person__name">' + esc(p.name) + '</h3>' +
-      (p.office ? '<p class="person__role">' + esc(p.office) + '</p>' : '') +
+    const name = p.path && o.link !== false ? '<a class="person__link" href="' + ctx.url(p.path) + '">' + esc(p.name) + '</a>' : esc(p.name);
+    return '<article class="person' + (p.path && o.link !== false ? ' person--link' : '') + '"><div class="person__photo">' + photo + '</div><h3 class="person__name">' + name + '</h3>' +
+      (p.office ? '<p class="person__role">' + esc(p.office) + '</p>' : '') + personAlso(p) +
       personExtra(p, o) + '</article>';
+  }
+  /* "Also Welfare Secretary" / "Also President, GBMSF LAUTECH": their other roles in the same session (1.35.0) */
+  function personAlso(p) {
+    const a = (p.also || []).filter((x) => x && x.office);
+    if (!a.length) return '';
+    return '<p class="person__also">Also ' + a.map((x) => esc(x.office + (x.where ? ', ' + x.where : ''))).join(' · ') + '</p>';
   }
   /* Under the name: "LAUTECH · 400L" (university, or home chapter if no university is set), then the course. */
   /* Under the name: "500L · Nursing Science", then the full university name on its own line. */
@@ -85,7 +92,12 @@
     const people = session.people || [];
     if (!people.length) return '<div class="empty">The ' + esc(session.session) + ' team will be published here soon.</div>';
     const groups = [];
-    people.forEach((p) => { const g = p.group || ''; let grp = groups.find((x) => x.name === g); if (!grp) groups.push(grp = { name: g, people: [] }); grp.people.push(p); });
+    people.forEach((p) => {
+      const g = p.group || ''; let grp = groups.find((x) => x.name === g); if (!grp) groups.push(grp = { name: g, people: [] });
+      const id = G.people.who(p), there = id && grp.people.findIndex((x) => G.people.who(x) === id);
+      if (id && there > -1) { if (p.isMain) grp.people[there] = p; return; } // one card per person in each group, at their main role if it is here
+      grp.people.push(p);
+    });
     return groups.map((g) => (g.name && groups.length > 1 ? '<h3 class="group-title">' + esc(g.name === 'Cabinet' ? 'National Cabinet' : g.name) + '</h3>' : '') +
       '<div class="people' + (g.name === 'Cabinet' ? ' people--lg' : '') + '">' + g.people.map((p) => person(ctx, p, o)).join('') + '</div>').join('');
   }
@@ -219,6 +231,7 @@
   /* The chapter a page belongs to (its home, calendar, team, blog...), so the header and footer can show that chapter's logo */
   function pageChapter(ctx, page) {
     if (!page || page.chapterLogo === false || !page.path) return null;
+    if (page.chapterObj) return page.chapterObj;
     let best = null;
     (ctx.m.chapters || []).forEach((c) => { if (c.path && c.path !== '/' && page.path.indexOf(c.path) === 0 && (!best || c.path.length > best.path.length)) best = c; });
     return best;
@@ -274,7 +287,7 @@
       '<div><h4>Chapters</h4><ul>' + fp.slice(0, fp.length > 8 ? 7 : 8).map((p) => '<li><a href="' + ctx.url(p.path) + '">' + esc(p.label) + ' <span style="opacity:.6;font-weight:500">· ' + esc(p.uni ? p.note : p.chapter && p.chapter.type === 'cell' ? 'Cell' : 'Campus') + '</span></a></li>').join('') + (fp.length > 8 ? '<li><a href="' + ctx.url('/chapters/') + '" style="color:#FFD35D">All ' + m.chapters.length + ' chapters →</a></li>' : '') + '</ul></div>' +
       '<div><h4>Fellowship</h4><ul><li><a href="' + ctx.url('/about/') + '">About GBMSF</a></li><li><a href="' + ctx.url('/beliefs/') + '">What we believe</a></li><li><a href="' + ctx.url('/leadership/') + '">Leadership</a></li><li><a href="' + ctx.url('/events/') + '">Events</a></li>' + (ctx.m.resources && ctx.m.resources.length ? '<li><a href="' + ctx.url('/resources/') + '">Resources</a></li>' : '') + (ctx.m.settings.hymnsOn ? '<li><a href="' + ctx.url('/hymns/') + '">Hymns</a></li>' : '') + '<li><a href="' + ctx.url('/blog/') + '">Blog</a></li><li><a href="' + ctx.url('/contact/') + '">Contact</a></li></ul></div>' +
       '<div><h4>Family</h4><ul>' + (s.familyLinks || []).map((l) => '<li><a class="parent-link" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ' + I.external.replace('<svg', '<svg width="14" height="14"') + '</a></li>').join('') + '</ul></div></div>' +
-      '<div class="container footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(s.siteName) + '. All rights reserved.</span><span><a href="' + ctx.url('/brand/') + '">Brand &amp; design system</a> · <a href="' + ctx.url('/sitemap.xml') + '">Sitemap</a></span></div></footer>';
+      '<div class="container footer-bottom"><span>© ' + new Date().getFullYear() + ' ' + esc(s.siteName) + '. All rights reserved.</span><span>' + (pc ? '<a href="' + ctx.url('/brand/' + pc.slug + '/') + '">' + esc(pc.title) + ' logo</a> · ' : '') + '<a href="' + ctx.url('/brand/') + '">Brand &amp; design system</a> · <a href="' + ctx.url('/sitemap.xml') + '">Sitemap</a></span></div></footer>';
   }
 
   function layout(ctx, page) {
