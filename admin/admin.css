@@ -546,3 +546,23 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .mk-rules .field { margin-bottom: .4rem; }
 .mk-rules { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 .8rem; }
 .mk-img.mk-round { border-radius: 50%; max-width: calc(33% - .6rem) !important; }
+/* Short links (1.47.0) */
+.lk-row { flex-wrap: wrap; }
+.lk-row__main { flex: 1 1 300px; min-width: 0; display: grid; }
+.lk-row__main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-tools { align-items: flex-end; gap: 1rem; margin-bottom: .8rem; }
+.lk-tools .field { margin: 0; }
+.lk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 980px) { .lk-grid { grid-template-columns: 1fr; } }
+.lk-slug { display: flex; align-items: stretch; border: 1px solid #D5D4E8; border-radius: 10px; overflow: hidden; background: #fff; }
+.lk-prefix { background: #F1F1F8; color: #4A4680; padding: .55rem .6rem; font-weight: 700; font-size: .9rem; white-space: nowrap; display: flex; align-items: center; }
+.lk-slug input { border: 0 !important; flex: 1; min-width: 6rem; box-shadow: none !important; }
+.lk-msg { color: #B40500; font-weight: 700; margin: .5rem 0 0; }
+.lk-short { font-family: var(--font-display, inherit); font-weight: 900; font-size: 1.25rem; color: var(--gb-navy); margin: .2rem 0 .8rem; word-break: break-all; }
+.lk-cardwrap { position: relative; width: 100%; aspect-ratio: 1200 / 630; overflow: hidden; border-radius: 10px; background: #1B1464; }
+.lk-card { position: absolute; left: 0; top: 0; width: 1200px; height: 630px; border: 0; transform-origin: 0 0; pointer-events: none; }
+.lk-cardimg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lk-qrrow { display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.lk-qr { width: 180px; flex: none; border: 1px solid #E4E4F1; border-radius: 10px; overflow: hidden; }
+.lk-qr svg { display: block; width: 100%; height: auto; }
+.lk-qrrow > div:last-child { flex: 1 1 220px; }

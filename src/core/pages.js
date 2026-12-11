@@ -626,14 +626,20 @@
   }
 
   /* ---------- Share-card (Open Graph) HTML, rendered to PNG at build time when Chrome is available ---------- */
+  /* The 1200 x 630 share picture (WhatsApp, Facebook, X). The build draws it with Chrome; the console shows the same HTML. */
+  function ogCard(css, title, kicker, lockup) {
+    title = String(title || ''); kicker = String(kicker || '');
+    return '<!doctype html><html><head><meta charset="utf-8"><style>' + (css || '') + 'body{margin:0;width:1200px;height:630px;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#2C2499 0%,#1B1464 45%,#0F0B3E 100%);font-family:"Outfit Variable",sans-serif;color:#fff;position:relative}.k{color:#FFD35D;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:26px;margin-bottom:18px}.t{font-weight:900;font-size:' + (title.length > 60 ? 58 : 74) + 'px;line-height:1.02;letter-spacing:-.02em;max-width:820px}.wrap{position:absolute;left:72px;top:150px;right:330px}.logo{position:absolute;left:72px;top:56px;height:62px}.logo svg{height:62px;width:auto}.mark{position:absolute;right:60px;bottom:110px;width:260px}.mark svg{width:100%;height:auto}.fl{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--flames-red) repeat-x;background-size:auto 100%}</style></head><body><div class="logo">' + (lockup || B.horizontal('reverse')) + '</div><div class="wrap"><div class="k">' + esc(kicker) + '</div><div class="t">' + esc(title) + '</div></div><div class="mark">' + B.mark('reverse') + '</div><div class="fl"></div></body></html>';
+  }
   function ogCards(ctx, pages) {
     const cards = {};
-    const card = (title, kicker, lockup) => '<!doctype html><html><head><meta charset="utf-8"><style>' + (ctx.ogCss || '') + 'body{margin:0;width:1200px;height:630px;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#2C2499 0%,#1B1464 45%,#0F0B3E 100%);font-family:"Outfit Variable",sans-serif;color:#fff;position:relative}.k{color:#FFD35D;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:26px;margin-bottom:18px}.t{font-weight:900;font-size:' + (title.length > 60 ? 58 : 74) + 'px;line-height:1.02;letter-spacing:-.02em;max-width:820px}.wrap{position:absolute;left:72px;top:150px;right:330px}.logo{position:absolute;left:72px;top:56px;height:62px}.logo svg{height:62px;width:auto}.mark{position:absolute;right:60px;bottom:110px;width:260px}.mark svg{width:100%;height:auto}.fl{position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--flames-red) repeat-x;background-size:auto 100%}</style></head><body><div class="logo">' + (lockup || B.horizontal('reverse')) + '</div><div class="wrap"><div class="k">' + esc(kicker) + '</div><div class="t">' + esc(title) + '</div></div><div class="mark">' + B.mark('reverse') + '</div><div class="fl"></div></body></html>';
+    const card = (title, kicker, lockup) => ogCard(ctx.ogCss, title, kicker, lockup);
     cards['default'] = card('Bringing many sons to glory.', 'Jesus Army · Hebrews 2:10');
     ctx.m.chapters.forEach((c) => { cards['chapter-' + c.slug] = card(c.title, c.typeLabel + ' · ' + c.city, B.chapterLockup(c.label, 'reverse')); });
     ctx.m.resources.forEach((r) => { if (!r.cover) cards['resource-' + r.slug] = card(r.title, r.category + ' · Free download'); });
     ctx.m.posts.forEach((p) => { if (!p.cover) cards['post-' + p.slug] = card(p.title, (p.chapterObj ? p.chapterObj.title : 'GBMSF') + ' · Blog'); });
     ctx.m.events.forEach((e) => { if (!e.poster) cards['event-' + e.slug] = card(e.title, (e.date ? U.fmtDate(e.date) : 'Date to be announced') + ' · Event'); });
+    ctx.m.links.forEach((l) => { if (!l.image) cards['link-' + l.slug] = card(l.title, linkKicker(l), l.chapterObj ? B.chapterLockup(l.chapterObj.label, 'reverse') : null); });
     return cards;
   }
 
@@ -899,6 +905,36 @@
   }
   const calLink = (ctx, href, kind, gcal, label) => '<a class="cal-link" href="' + ctx.url(href) + '" download data-cal="' + kind + '"' + (gcal ? ' data-gcal="' + esc(gcal) + '"' : '') + '>' + I.calendar + '<span>' + label + '</span></a>';
 
+  /* ---------- Short links (1.47.0): /link/<slug>/ shows a share preview, counts the visit, then opens the target ---------- */
+  function linkKicker(l) { return l.kicker || (l.chapterObj ? l.chapterObj.title : 'GBMSF'); }
+  function linkHtml(ctx, l) {
+    const s = ctx.m.settings, to = l.to, abs = ctx.abs(l.path);
+    const img = l.image ? (/^https?:/.test(l.image) ? l.image : ctx.abs('/' + l.image.replace(/^\/+/, ''))) : ctx.abs('/assets/og/link-' + l.slug + '.png');
+    const desc = l.description || (linkKicker(l) + ' · ' + s.siteName);
+    const gc = X.gcCode ? X.gcCode(ctx) : '';
+    let host = ''; try { host = new URL(to).hostname.replace(/^www\./, ''); } catch (e) { host = to; }
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<title>' + esc(l.title) + '</title><meta name="description" content="' + esc(U.truncate(desc, 165)) + '"><meta name="robots" content="noindex">' +
+      '<link rel="canonical" href="' + esc(abs) + '"><meta name="theme-color" content="#1B1464">' +
+      '<meta property="og:type" content="website"><meta property="og:site_name" content="' + esc(s.shortName) + '"><meta property="og:url" content="' + esc(abs) + '">' +
+      '<meta property="og:title" content="' + esc(l.title) + '"><meta property="og:description" content="' + esc(U.truncate(desc, 200)) + '">' +
+      '<meta property="og:image" content="' + esc(img) + '">' + (l.image ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">') + '<meta property="og:image:alt" content="' + esc(l.title) + '">' +
+      '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(l.title) + '"><meta name="twitter:description" content="' + esc(U.truncate(desc, 200)) + '"><meta name="twitter:image" content="' + esc(img) + '">' +
+      '<link rel="icon" href="' + ctx.url('/favicon.ico') + '" sizes="48x48"><link rel="icon" href="' + ctx.url('/favicon.svg') + '" type="image/svg+xml">' +
+      '<noscript><meta http-equiv="refresh" content="0; url=' + esc(to) + '"></noscript>' +
+      '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1B1464;color:#fff;font:600 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:24px;box-sizing:border-box}.b{max-width:420px}.m{width:54px;margin:0 auto 18px}.m svg{width:100%;height:auto}h1{font-size:22px;margin:0 0 6px}a{color:#FFD35D}</style></head>' +
+      '<body><div class="b"><div class="m">' + B.mark('reverse') + '</div><h1>' + esc(l.title) + '</h1><p>Opening ' + esc(host) + '…</p><p><a href="' + esc(to) + '">Tap here if nothing happens</a></p></div>' +
+      '<script>(function(){var to=' + JSON.stringify(to).replace(/</g, '\\u003c') + ',d=0;function go(){if(!d){d=1;location.replace(to);}}' +
+      (gc && !ctx.preview ? 'try{var i=new Image();i.onload=i.onerror=go;i.src="https://' + gc + '.goatcounter.com/count?p="+encodeURIComponent(' + JSON.stringify(l.path) + ')+"&t="+encodeURIComponent(' + JSON.stringify(l.title).replace(/</g, '\\u003c') + ')+"&r="+encodeURIComponent(document.referrer)+"&rnd="+Math.random().toString(36).slice(2);setTimeout(go,900);}catch(e){go();}' : 'go();') +
+      '})();</script></body></html>';
+  }
+  function linkFiles(ctx) {
+    const out = {};
+    ctx.m.links.forEach((l) => { out['link/' + l.slug + '/index.html'] = linkHtml(ctx, l); });
+    out['link/index.html'] = redirectHtml(ctx, '/');
+    return out;
+  }
+
   function buildSite(raw, opts) {
     opts = opts || {};
     const m = G.model.prepare(raw, opts);
@@ -913,6 +949,7 @@
     Object.assign(files, campusRedirects(ctx, pages));
     const scan = G.scan ? G.scan.build(ctx, raw.scan) : { files: {}, paths: [] };
     Object.assign(files, scan.files);
+    Object.assign(files, linkFiles(ctx));
     if (!opts.pagesOnly) {
       m.events.forEach((e) => { const k = eventCal(ctx, e); if (k) files[k.path.replace(/^\//, '')] = k.ics; });
       m.chapters.forEach((c) => { const k = chapterCal(ctx, c); if (!k) return; files[k.path.replace(/^\//, '')] = k.ics; const old = c.oldPath.replace(/^\//, '') + 'calendar.ics'; if (c.path !== c.oldPath && !files[old]) files[old] = k.ics; });
@@ -932,6 +969,6 @@
     return { files, pages, scanPaths: scan.paths, model: m, ctx, ogCards: opts.pagesOnly ? {} : ogCards(ctx, pages), prints };
   }
 
-  G.pages = { buildSite, brandCss, robots, llms, kitFiles };
+  G.pages = { ogCard, linkHtml, buildSite, brandCss, robots, llms, kitFiles };
   G.buildSite = buildSite;
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

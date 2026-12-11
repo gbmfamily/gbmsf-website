@@ -334,5 +334,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { subnav, nextRow, hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, semesterLine, noDatesText, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { gcCode, subnav, nextRow, hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, semesterLine, noDatesText, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

@@ -24,6 +24,7 @@ const raw = {
   leadership: readJson(path.join(C, 'leadership.json'), {}),
   people: readJson(path.join(C, 'people.json'), { people: [] }),
   events: readJson(path.join(C, 'events.json'), { events: [] }),
+  links: readJson(path.join(C, 'links.json'), { links: [] }),
   scan: (function () { // Scan & Discover: content/scan/scan.json + questions/*.json + campuses/*.json
     const D = path.join(C, 'scan'), list = (sub) => fs.existsSync(path.join(D, sub)) ? fs.readdirSync(path.join(D, sub)).filter((f) => f.endsWith('.json')).map((f) => Object.assign({ slug: f.replace(/\.json$/, '') }, readJson(path.join(D, sub, f)))) : [];
     return { settings: readJson(path.join(D, 'scan.json'), {}), questions: list('questions'), campuses: list('campuses') };

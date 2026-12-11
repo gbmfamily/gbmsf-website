@@ -1,5 +1,5 @@
 {
-  "version": "1.46.0",
+  "version": "1.47.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -516,6 +516,12 @@
       "title": "Full name on designs + QR logo",
       "installedAt": "2026-12-11T22:47:21.681Z",
       "files": 5
+    },
+    {
+      "version": "1.47.0",
+      "title": "Short links",
+      "installedAt": "2026-12-11T22:55:07.692Z",
+      "files": 7
     }
   ]
 }

@@ -133,6 +133,15 @@
     return profiles.sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  function linkSlugOk(s) { return /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/.test(String(s || '')); }
+  /* Where a short link goes: a full https:// address, or a page of this site written as /path/ */
+  function linkTarget(to, site) {
+    to = String(to || '').trim();
+    if (/^https?:\/\/[^\s"'<>]+\.[^\s"'<>]+$/i.test(to)) return to;
+    if (/^\/[^\s"'<>]*$/.test(to) && !/^\/\//.test(to)) return String(site || '').replace(/\/+$/, '') + to;
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/[^\s"'<>]*)?$/i.test(to)) return 'https://' + to;
+    return '';
+  }
   function prepare(raw, opts) {
     opts = opts || {};
     const today = opts.today || U.lagosToday(opts.now);
@@ -280,8 +289,13 @@
     resources.forEach((r) => { r.collectionObj = resourceCollections.find((c) => c.name === r.collection) || null; });
     const featuredResources = resources.filter((r) => r.featured).sort((a, b) => String(a.featuredOrder || 999).localeCompare(String(b.featuredOrder || 999), undefined, { numeric: true }));
 
-    return { settings, about, chapters, chapterBySlug, universities, places, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, people, peopleIndex: PI, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    /* Short links (1.47.0): gbmsf.org/link/<slug>/ sends people on to `to`. Chapter links start with the chapter key. */
+    const links = (((raw.links && raw.links.links) || []).filter((l) => l && !l.off && linkSlugOk(l.slug) && linkTarget(l.to, settings.siteUrl))).map((l) => ({
+      slug: String(l.slug), to: linkTarget(l.to, settings.siteUrl), title: String(l.title || '').trim() || 'GBMSF', description: String(l.description || '').trim(), kicker: String(l.kicker || '').trim(),
+      image: String(l.image || '').trim(), chapterObj: l.chapter ? chapterBySlug[l.chapter] || null : null, path: '/link/' + l.slug + '/'
+    }));
+    return { links, settings, about, chapters, chapterBySlug, universities, places, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, people, peopleIndex: PI, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
-  G.model = { prepare, campusInfo, chapterLabel, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions, linkPeople };
+  G.model = { linkSlugOk, linkTarget, prepare, campusInfo, chapterLabel, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions, linkPeople };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

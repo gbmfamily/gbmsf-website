@@ -75,7 +75,7 @@
     });
   }
   function parseAll(files) {
-    var d = { settings: {}, about: {}, people: { people: [], notSame: [] }, leadership: { coordinators: [], national: [] }, events: { events: [] }, chapters: {}, posts: {}, resources: {}, scan: { settings: {}, questions: {}, campuses: {} } };
+    var d = { links: { links: [] }, settings: {}, about: {}, people: { people: [], notSame: [] }, leadership: { coordinators: [], national: [] }, events: { events: [] }, chapters: {}, posts: {}, resources: {}, scan: { settings: {}, questions: {}, campuses: {} } };
     Object.keys(files).forEach(function (p) {
       var t = files[p], m;
       try {
@@ -84,6 +84,7 @@
         else if (p === 'content/leadership.json') d.leadership = JSON.parse(t);
         else if (p === 'content/people.json') d.people = JSON.parse(t);
         else if (p === 'content/events.json') d.events = JSON.parse(t);
+        else if (p === 'content/links.json') d.links = JSON.parse(t);
         else if ((m = p.match(/^content\/chapters\/(.+)\.json$/))) d.chapters[m[1]] = JSON.parse(t);
         else if ((m = p.match(/^content\/resources\/(.+)\.json$/))) d.resources[m[1]] = JSON.parse(t);
         else if (p === 'content/scan/scan.json') d.scan.settings = JSON.parse(t);
@@ -130,7 +131,7 @@
      to match (e.g. /unilesha/ → /unilesa/), updates links and other mentions, and adds settings.redirects so old
      links, QR posters and search results forward to the new address. Any other chapter address change
      (e.g. a university gaining a second campus) gets redirects too. */
-  var RESERVED = ['ask', '404', 'about', 'beliefs', 'leadership', 'contact', 'events', 'hymns', 'resources', 'blog', 'chapters', 'people', 'brand', 'go', 's', 'admin', 'assets', 'media', 'calendar', 'search', 'feed', 'privacy', 'universities', 'scan'];
+  var RESERVED = ['ask', '404', 'about', 'beliefs', 'leadership', 'contact', 'events', 'hymns', 'resources', 'blog', 'chapters', 'people', 'brand', 'go', 's', 'admin', 'assets', 'media', 'calendar', 'search', 'feed', 'privacy', 'universities', 'scan', 'link'];
   var isMediaish = function (v) { return /(^|\/)media\/|\.(jpe?g|png|webp|gif|svg|pdf|docx?)$/i.test(v); };
   var reEsc = function (x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   function mapStrings(d, f) {
@@ -246,6 +247,7 @@
     out['content/leadership.json'] = j(d.leadership);
     if ((d.people && d.people.people && d.people.people.length) || (state.original && state.original['content/people.json'] != null)) out['content/people.json'] = j(peopleData(d));
     out['content/events.json'] = j(d.events);
+    if ((d.links && d.links.links && d.links.links.length) || (state.original && state.original['content/links.json'] != null)) out['content/links.json'] = j({ links: ((d.links && d.links.links) || []).filter(function (l) { return l && l.slug; }) });
     Object.keys(d.chapters).forEach(function (s) { out['content/chapters/' + s + '.json'] = j(d.chapters[s]); });
     Object.keys(d.resources || {}).forEach(function (s) { out['content/resources/' + s + '.json'] = j(d.resources[s]); });
     if (d.scan) { if (Object.keys(d.scan.settings || {}).length) out['content/scan/scan.json'] = j(d.scan.settings); ['questions', 'campuses'].forEach(function (k) { Object.keys(d.scan[k] || {}).forEach(function (s) { out['content/scan/' + k + '/' + s + '.json'] = j(d.scan[k][s]); }); }); }
@@ -1566,7 +1568,7 @@
   function rawContent() {
     var d = state.data;
     syncPeople(d);
-    return { settings: d.settings, about: d.about, leadership: d.leadership, people: d.people, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), resources: Object.keys(d.resources || {}).map(function (s) { return Object.assign({ slug: s }, d.resources[s]); }), scan: scanRaw(d), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
+    return { links: d.links, settings: d.settings, about: d.about, leadership: d.leadership, people: d.people, events: d.events, chapters: Object.keys(d.chapters).map(function (s) { return Object.assign({ slug: s }, d.chapters[s]); }), resources: Object.keys(d.resources || {}).map(function (s) { return Object.assign({ slug: s }, d.resources[s]); }), scan: scanRaw(d), posts: Object.keys(d.posts).map(function (s) { var p = d.posts[s]; return { data: Object.assign({ slug: s }, p, { body: undefined }), body: p.body || '' }; }) };
   }
   function scanRaw(d) { var sc = d.scan || {}, list = function (k) { return Object.keys(sc[k] || {}).map(function (s) { return Object.assign({ slug: s }, sc[k][s]); }); }; return { settings: sc.settings || {}, questions: list('questions'), campuses: list('campuses') }; }
   /* The logo line for a chapter, as the site makes it: "LAUTECH CHAPTER", "FUTA CELL", "UNIOSUN OSOGBO" */
@@ -1759,7 +1761,7 @@
     [null, [['home', 'Home', 'flame']]],
     ['Every week', [['calendar', 'Calendar', 'calendar'], ['blog', 'Blog', 'book']]],
     ['Chapters & people', [['chapters', 'Chapters', 'pin'], ['people', 'Leaders & executives', 'users'], ['universities', 'Universities', 'school']]],
-    ['Make & print', [['print', 'Print studio', 'printer'], ['scan', 'Scan & Discover', 'qr']]],
+    ['Make & print', [['print', 'Print studio', 'printer'], ['links', 'Short links', 'link'], ['scan', 'Scan & Discover', 'qr']]],
     ['Library', [['resources', 'Resources', 'doc']]],
     ['Website', [['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['analytics', 'Analytics', 'chart'], ['updates', 'Updates', 'download']]]
   ];
@@ -1788,6 +1790,7 @@
     { group: 'Office & online', items: [
       { view: 'letters', name: 'Letterheads', ic: 'mail', size: 'Word (.docx) · A4', note: 'Official letters for the national team and every chapter.' },
       PI('profile'),
+      { view: 'links', name: 'Short links & QR codes', ic: 'link', size: 'gbmsf.org/link/…', note: 'Short links to forms and pages, with a share picture, a QR code and a visit count.' },
       { view: 'chapters', name: 'Logo files', ic: 'shield', size: 'SVG · PNG', note: 'The chapter logo, colour and white.', chapter: true }] }];
   var PRINT_VIEWS = { flyers: 1, banners: 1, backdrops: 1, letters: 1, make: 1 };
   /* ---------- Find anything: chapters, people, posts, events, resources, settings ---------- */
@@ -1929,7 +1932,7 @@
     if ((m = p.match(/^content\/scan\/questions\/(.+)\.json$/))) { var sq = state.data.scan.questions[m[1]]; return 'Scan & Discover question: ' + (sq && sq.line || m[1]); }
     if ((m = p.match(/^content\/scan\/campuses\/(.+)\.json$/))) { var sc = state.data.scan.campuses[m[1]]; return 'Scan & Discover campus: ' + (sc && sc.short || m[1]); }
     if (p === 'content/scan/scan.json') return 'Scan & Discover: gospel path, response or setup';
-    var names = { 'content/settings.json': 'Site settings or universities', 'content/about.json': 'About & Articles of Faith', 'content/leadership.json': 'National leaders & coordinators', 'content/events.json': 'Events' };
+    var names = { 'content/links.json': 'Short links', 'content/settings.json': 'Site settings or universities', 'content/about.json': 'About & Articles of Faith', 'content/leadership.json': 'National leaders & coordinators', 'content/events.json': 'Events' };
     return names[p] || p.replace(/^content\//, '');
   }
   function pendingPanel() {
@@ -2963,6 +2966,167 @@
     return out;
   }
   /* ---------- Print studio (1.41.0) ---------- */
+  /* ---------- Short links (1.47.0): gbmsf.org/link/<name>/ opens any page or form, with a share picture, a count and a QR code ---------- */
+  function linkList() { var d = state.data; if (!d.links || !Array.isArray(d.links.links)) d.links = { links: [] }; return d.links.links; }
+  function linkPrefix(ch) { return ch && ch !== 'national' ? ch + '-' : ''; }
+  function siteBase() { return String((state.data.settings || {}).siteUrl || 'https://gbmsf.org').replace(/\/+$/, ''); }
+  function linkUrl(l) { return siteBase() + '/link/' + l.slug + '/'; }
+  function linkShort(l) { return siteBase().replace(/^https?:\/\//, '') + '/link/' + l.slug; }
+  function linkProblem(l) {
+    if (!l.slug || l.slug === linkPrefix(l.chapter)) return 'Give the link a name.';
+    if (!G.model.linkSlugOk(l.slug)) return 'Use only small letters, numbers and dashes (no spaces), e.g. registration-form.';
+    if (l.chapter && l.slug.indexOf(linkPrefix(l.chapter)) !== 0) return 'Chapter links start with ' + linkPrefix(l.chapter);
+    if (!l.chapter) { var hit = chapters().filter(function (c) { return l.slug.indexOf(c._slug + '-') === 0; })[0]; if (hit) return 'Names starting with "' + hit._slug + '-" are kept for GBMSF ' + chapterNm(hit) + '. Pick that chapter under "For", or choose another name.'; }
+    if (linkList().filter(function (x) { return x !== l && x.slug === l.slug; }).length) return 'Another link already uses this name.';
+    if (!String(l.to || '').trim()) return 'Paste where the link should go.';
+    if (!G.model.linkTarget(l.to, siteBase())) return 'Where it goes must be a web address (https://…) or a page of this site (/events/…).';
+    return '';
+  }
+  function linkCardHtml(l) {
+    var c = l.chapter ? state.data.chapters[l.chapter] : null;
+    var lockup = c ? G.brand.chapterLockup(chapterLogoLabel(Object.assign({ _slug: l.chapter }, c)), 'reverse') : null;
+    var kicker = l.kicker || (c ? 'GBMSF ' + chapterNm(c) : 'GBMSF');
+    var tok = document.querySelector('link[href*="tokens.css"]');
+    return G.pages.ogCard(G.pages.brandCss(), l.title || 'Title of the link', kicker, lockup).replace('<style>', (tok ? '<link rel="stylesheet" href="' + tok.href + '">' : '') + '<style>');
+  }
+  function linkQr(l, o) {
+    var dark = o.black ? '#000000' : '#1B1464';
+    return G.qr.svg(linkUrl(l), { ecc: 'M', margin: 4, dark: dark, light: '#FFFFFF', logo: o.icon ? (o.black ? G.brand.mark('navy').replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="#000"') : G.brand.mark('color')) : null });
+  }
+  function saveBlob(blob, name) { var a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+  function svgToPng(svg, px) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () { var c = document.createElement('canvas'); c.width = c.height = px; var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, px, px); x.drawImage(img, 0, 0, px, px); c.toBlob(res, 'image/png'); };
+      img.onerror = rej;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="' + px + '" height="' + px + '" '));
+    });
+  }
+  function copyText(t) {
+    var ok = function () { toast('Copied: ' + t); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, function () { prompt('Copy this link:', t); });
+    else prompt('Copy this link:', t);
+  }
+  function linksView() {
+    var list = linkList();
+    if (state.sub != null && list[+state.sub]) return linkEditor(list[+state.sub], +state.sub);
+    state.linksFor = state.linksFor || 'all';
+    var q = state.linksQ || '';
+    var forOpts = [['all', 'All links'], ['national', 'GBMSF National']].concat(chapterOptions());
+    var sel = h('select', { onchange: function (e) { state.linksFor = e.target.value; render(); } }, optionNodes(forOpts)); sel.value = state.linksFor;
+    var search = h('input', { type: 'text', placeholder: 'Title, name or address', value: q, oninput: function (e) { state.linksQ = e.target.value; drawRows(); } });
+    var rows = h('div', { class: 'rows' });
+    function drawRows() {
+      var s = (state.linksQ || '').toLowerCase();
+      var shown = list.map(function (l, i) { return { l: l, i: i }; }).filter(function (x) {
+        var f = state.linksFor;
+        if (f === 'national' && x.l.chapter) return false;
+        if (f !== 'all' && f !== 'national' && x.l.chapter !== f) return false;
+        return !s || [x.l.slug, x.l.title, x.l.to].join(' ').toLowerCase().indexOf(s) >= 0;
+      }).sort(function (a, b) { return String(b.l.created || '').localeCompare(String(a.l.created || '')) || a.l.slug.localeCompare(b.l.slug); });
+      rows.innerHTML = '';
+      if (!shown.length) rows.appendChild(h('p', { class: 'muted' }, list.length ? 'No links match.' : 'No links yet. Press "New link" to make the first one.'));
+      shown.forEach(function (x) {
+        var l = x.l, c = l.chapter ? state.data.chapters[l.chapter] : null, bad = linkProblem(l);
+        rows.appendChild(h('button', { class: 'rowitem lk-row', onclick: function () { go('links', String(x.i)); } },
+          h('div', { class: 'lk-row__main' }, h('b', null, l.title || l.slug || '(new link)'), h('small', { class: 'muted' }, linkShort(l) + '  →  ' + (String(l.to || '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 60) || '?'))),
+          h('span', { class: 'pill' + (c ? ' pill--b' : '') }, c ? 'GBMSF ' + chapterNm(c) : 'National'),
+          l.off ? h('span', { class: 'pill pill--y' }, 'Switched off') : null,
+          bad ? h('span', { class: 'pill pill--r' }, 'Needs fixing') : null));
+      });
+    }
+    drawRows();
+    var gc = gcHost();
+    return [head('Short links', 'Short web addresses like ' + siteBase().replace(/^https?:\/\//, '') + '/link/registration that open any page or form. Each one has a share picture, a QR code, and counts how many people used it.',
+      [h('button', { class: 'btn-p', onclick: function () {
+        var ch = state.linksFor !== 'all' && state.linksFor !== 'national' ? state.linksFor : '';
+        list.push({ slug: linkPrefix(ch), to: '', title: '', description: '', chapter: ch, created: today() });
+        markDirty(); go('links', String(list.length - 1));
+      } }, '+ New link')]),
+      h('div', { class: 'card' },
+        h('div', { class: 'row lk-tools' }, h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Show'), sel), h('label', { class: 'field', style: { flex: 1 } }, h('span', { class: 'field__label' }, 'Search'), search)),
+        rows,
+        h('p', { class: 'muted small', style: { marginTop: '1rem' } }, 'Chapter links always start with the chapter, e.g. ' + siteBase().replace(/^https?:\/\//, '') + '/link/uniosun-registration, so you can tell whose link it is. New links and changes work about 2 minutes after you Publish.' + (gc ? '' : ' To count visits, add your GoatCounter code in Scan & Discover → Setup.')))];
+  }
+  function linkEditor(l, idx) {
+    var c0 = l.chapter || '';
+    var prefixEl = h('span', { class: 'lk-prefix' });
+    var rest = h('input', { type: 'text', placeholder: 'registration-form', autocapitalize: 'off', spellcheck: false, oninput: function (e) {
+      var v = U.slugify(e.target.value.replace(/\s+/g, '-')); if (e.target.value.slice(-1) === '-') v += '-';
+      l.slug = linkPrefix(l.chapter) + v.replace(/^-+/, ''); markDirty(); refresh();
+    }, onchange: function () { l.slug = l.slug.replace(/-+$/, ''); setPrefix(); refresh(); } });
+    var setPrefix = function () { prefixEl.textContent = siteBase().replace(/^https?:\/\//, '') + '/link/' + linkPrefix(l.chapter); rest.value = l.slug.slice(linkPrefix(l.chapter).length); };
+    var forSel = h('select', { onchange: function (e) {
+      var old = linkPrefix(l.chapter), r = l.slug.indexOf(old) === 0 ? l.slug.slice(old.length) : l.slug;
+      l.chapter = e.target.value === 'national' ? '' : e.target.value; l.slug = linkPrefix(l.chapter) + r; markDirty(); setPrefix(); refresh(); drawCard();
+    } }, optionNodes([['national', 'GBMSF National']].concat(chapterOptions())));
+    forSel.value = c0 || 'national'; setPrefix();
+    var msg = h('p', { class: 'lk-msg' });
+    var shortBox = h('div', { class: 'lk-short' });
+    var frame = h('iframe', { class: 'lk-card', title: 'Share picture preview', tabindex: '-1' });
+    var cardWrap = h('div', { class: 'lk-cardwrap' }, frame);
+    var fitCard = function () { frame.style.transform = 'scale(' + (cardWrap.clientWidth / 1200 || 0.4) + ')'; };
+    if (window.ResizeObserver) new ResizeObserver(fitCard).observe(cardWrap); else setTimeout(fitCard, 50);
+    var cardT;
+    function drawCard() {
+      clearTimeout(cardT);
+      cardT = setTimeout(function () {
+        if (l.image) { cardWrap.innerHTML = ''; cardWrap.appendChild(h('img', { src: mediaUrl(l.image), alt: 'Share picture', class: 'lk-cardimg' })); return; }
+        if (!cardWrap.contains(frame)) { cardWrap.innerHTML = ''; cardWrap.appendChild(frame); }
+        frame.srcdoc = linkCardHtml(l);
+      }, 250);
+    }
+    var qrOpt = state.linkQr = state.linkQr || { icon: true, black: false };
+    var qrBox = h('div', { class: 'lk-qr' });
+    function drawQr() { qrBox.innerHTML = linkQr(l, qrOpt); }
+    function refresh() {
+      var bad = linkProblem(l);
+      msg.textContent = bad; msg.style.display = bad ? '' : 'none';
+      shortBox.textContent = linkShort(l);
+      drawQr();
+    }
+    var f = function (k, t, lab, ph, help) { return field({ k: k, t: t, l: lab, ph: ph, h: help }, l, { onChange: function () { refresh(); drawCard(); } }); };
+    var dlName = 'gbmsf-link-' + (l.slug || 'new') + '-qr';
+    var gc = gcHost();
+    refresh(); drawCard();
+    return [head(l.title || 'New link', null, [h('button', { class: 'btn-g', onclick: function () { go('links'); } }, '← All links')]),
+      h('div', { class: 'lk-grid' },
+        h('div', { class: 'card' },
+          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'For'), forSel, h('span', { class: 'field__help' }, 'National, or the chapter that owns this link.')),
+          h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Short address', h('b', { class: 'req' }, ' *')), h('div', { class: 'lk-slug' }, prefixEl, rest), h('span', { class: 'field__help' }, 'Small letters, numbers and dashes. Keep it short and easy to say.')),
+          f('to', 'text', 'Goes to *', 'https://forms.gle/… or /events/convention/', 'A full web address (Google Form, WhatsApp group, YouTube…) or a page of this site. You can change it later: the short link and its QR code stay the same.'),
+          f('title', 'text', 'Title', 'Register for the National Convention', 'Shown on the share picture and in WhatsApp or Facebook previews.'),
+          f('description', 'textarea', 'Description', 'Three days of fire. Register before 31 January.', 'One or two lines under the title in link previews.'),
+          f('kicker', 'text', 'Small line above the title', l.chapter ? 'GBMSF ' + chapterNm(state.data.chapters[l.chapter] || { shortName: '' }) : 'GBMSF', 'Optional. Leave empty to show the chapter (or GBMSF).'),
+          field({ k: 'image', t: 'image', ratio: 1.905, fold: true, l: 'Use your own share picture (optional)', h: '1200 × 630 works best. Leave empty to use the picture made for you.' }, l, { onChange: function () { drawCard(); } }),
+          f('off', 'bool', 'Switch this link off', '', 'People who open it are sent to the home page instead.'),
+          msg,
+          h('div', { class: 'row', style: { marginTop: '1rem' } },
+            h('button', { class: 'btn-g', style: { color: 'var(--gb-red-deep, #B40500)' }, onclick: function () { if (!confirm('Delete the link ' + linkShort(l) + '? QR codes already printed for it will stop working.')) return; list.splice(idx, 1); markDirty(); go('links'); } }, 'Delete link'))),
+        h('div', null,
+          h('div', { class: 'card' },
+            h('h3', null, 'Share it'),
+            shortBox,
+            h('div', { class: 'row' },
+              h('button', { class: 'btn-p', onclick: function () { if (linkProblem(l)) return toast(linkProblem(l), 'err'); copyText(linkUrl(l).replace(/\/$/, '')); } }, 'Copy link'),
+              h('button', { class: 'btn-g', onclick: function () { var t = G.model.linkTarget(l.to, siteBase()); if (t) window.open(t, '_blank', 'noopener'); else toast('Add where the link goes first.', 'err'); } }, 'Test where it goes'),
+              gc && l.slug ? h('a', { class: 'btn-g', href: gc + '/?filter=' + encodeURIComponent('/link/' + l.slug + '/'), target: '_blank', rel: 'noopener' }, 'See visits') : null),
+            h('p', { class: 'muted small' }, gc ? 'Visits are counted in GoatCounter under /link/' + (l.slug || '…') + '/.' : 'Add your GoatCounter code (Scan & Discover → Setup) to count visits.')),
+          h('div', { class: 'card' },
+            h('h3', null, 'Share picture'),
+            cardWrap,
+            h('p', { class: 'muted small' }, 'WhatsApp, Facebook and X show this when the link is shared. WhatsApp may keep an old picture for a while after a change.')),
+          h('div', { class: 'card' },
+            h('h3', null, 'QR code'),
+            h('div', { class: 'lk-qrrow' }, qrBox,
+              h('div', null,
+                h('label', { class: 'field field--bool' }, h('input', { type: 'checkbox', checked: qrOpt.icon, onchange: function (e) { qrOpt.icon = e.target.checked; drawQr(); } }), h('span', null, 'GBMSF icon in the middle')),
+                h('label', { class: 'field field--bool' }, h('input', { type: 'checkbox', checked: qrOpt.black, onchange: function (e) { qrOpt.black = e.target.checked; drawQr(); } }), h('span', null, 'Black (for black and white printing)')),
+                h('div', { class: 'row' },
+                  h('button', { class: 'btn-p', onclick: function () { if (linkProblem(l)) return toast(linkProblem(l), 'err'); saveBlob(new Blob([linkQr(l, qrOpt)], { type: 'image/svg+xml' }), dlName + '.svg'); } }, 'SVG (for designers)'),
+                  h('button', { class: 'btn-g', onclick: function () { if (linkProblem(l)) return toast(linkProblem(l), 'err'); svgToPng(linkQr(l, qrOpt), 1200).then(function (b) { saveBlob(b, dlName + '.png'); }); } }, 'PNG 1200 px')),
+                h('p', { class: 'muted small' }, 'The QR code opens the short link, so it keeps working if you change where the link goes. SVG stays sharp at any size; keep the white border around it.'))))))];
+  }
   function printView() {
     var list = chapters();
     var out = [head('Print studio', 'Flyers, posters, badges, certificates, banners and more. Pick a chapter, then what to make.')];
@@ -2979,7 +3143,7 @@
         return h('button', { type: 'button', class: 'ps-card', onclick: function () { open(it); } },
           h('span', { class: 'ps-ic', html: G.icons[it.ic] || '' }),
           h('b', null, it.name), h('small', { class: 'ps-size' }, it.size), h('small', null, it.note),
-          h('span', { class: 'ps-for-tag' }, it.national ? 'For ' + nm + ' or National' : it.chapter ? 'For ' + nm : it.view === 'letters' ? 'National + every chapter' : 'All campuses'));
+          h('span', { class: 'ps-for-tag' }, it.national ? 'For ' + nm + ' or National' : it.chapter ? 'For ' + nm : it.view === 'letters' || it.view === 'links' ? 'National + every chapter' : 'All campuses'));
       })));
     });
     out.push(packsPanel(slug));
@@ -3350,7 +3514,7 @@
     syncChapterAddresses(state.data);
     var list = changes();
     var msg = h('input', { type: 'text', placeholder: 'What changed? e.g. "Added December services for LAUTECH"' });
-    var label = function (c) { var p = c.path.replace(/^content\//, ''); return { 'settings.json': 'Site settings', 'about.json': 'About & beliefs', 'leadership.json': 'Leaders & executives (national)', 'events.json': 'Events' }[p] || p.replace(/^chapters\/(.+)\.json$/, 'Chapter: $1').replace(/^posts\/(.+)\.md$/, 'Blog post: $1').replace(/^media\//, 'Photo: '); };
+    var label = function (c) { var p = c.path.replace(/^content\//, ''); return { 'settings.json': 'Site settings', 'about.json': 'About & beliefs', 'leadership.json': 'Leaders & executives (national)', 'events.json': 'Events', 'links.json': 'Short links' }[p] || p.replace(/^chapters\/(.+)\.json$/, 'Chapter: $1').replace(/^posts\/(.+)\.md$/, 'Blog post: $1').replace(/^media\//, 'Photo: '); };
     return [head('Publish', 'Everything below goes live together. The website rebuilds in about 2 minutes.'),
       list.length ? h('section', { class: 'panel' }, h('ul', { class: 'changes' }, list.map(function (c) { return h('li', null, h('span', { class: 'pill ' + (c.kind === 'delete' ? 'pill--r' : c.kind === 'photo' ? 'pill--y' : '') }, { new: 'New', edit: 'Edited', delete: 'Removed', photo: 'Photo' }[c.kind]), ' ', label(c)); })),
         h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Note (optional)'), msg),
@@ -3370,7 +3534,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, backdrops: backdropsView, flyers: flyersView, make: makeView, print: printView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, backdrops: backdropsView, flyers: flyersView, make: makeView, print: printView, scan: scanView, links: linksView, analytics: analyticsView, publish: publishView, published: publishedView };
     var main = (views[state.view] || homeView)();
     if (PRINT_VIEWS[state.view] && Array.isArray(main)) { if (state.sub && state.data.chapters[state.sub]) state.printFor = state.sub; main.unshift(h('a', { href: '#', class: 'crumb', onclick: function (e) { e.preventDefault(); go('print'); } }, '← Print studio')); }
     shell(main);
