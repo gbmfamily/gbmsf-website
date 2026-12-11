@@ -1,5 +1,5 @@
 {
-  "version": "1.39.0",
+  "version": "1.40.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -474,6 +474,12 @@
       "title": "Backdrops: big square chapter backdrops, 5 templates",
       "installedAt": "2026-12-11T09:52:34.342Z",
       "files": 7
+    },
+    {
+      "version": "1.40.0",
+      "title": "Venue flyers: black-and-white handbills, 4 or 6 per A4",
+      "installedAt": "2026-12-11T17:06:12.112Z",
+      "files": 6
     }
   ]
 }

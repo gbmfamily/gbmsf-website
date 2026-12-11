@@ -514,3 +514,5 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .bd-tpl b { font-size: .88rem; }
 .bd-tpl small { font-size: .74rem; color: var(--muted, #666); line-height: 1.25; }
 .bd-sizes { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* venue flyers (1.40.0) */
+.fy-pic .bn-img { box-shadow: 0 1px 6px rgba(0, 0, 0, .18); background: #fff; }

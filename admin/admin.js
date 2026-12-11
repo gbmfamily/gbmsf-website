@@ -473,7 +473,7 @@
         /* Type, short name or campus changed on the same form: redraw the logo (1.36.0) */
         var redraw = function () { if (!document.body.contains(prev)) { if (prev._seen) document.removeEventListener('change', redraw); return; } prev._seen = 1; var l = logoLabel(inp.value); inp.placeholder = logoLabel(''); prev.innerHTML = G.brand.chapterLockup(l, 'color'); prevW.innerHTML = G.brand.chapterLockup(l, 'reverse'); };
         document.addEventListener('change', redraw);
-        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png'), (function () { var sl = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; return sl ? [h('button', { type: 'button', class: 'btn-g', onclick: function () { go('banners', sl); } }, 'Wall banner'), h('button', { type: 'button', class: 'btn-g', onclick: function () { go('backdrops', sl); } }, 'Backdrop')] : null; })()),
+        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png'), (function () { var sl = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; return sl ? [h('button', { type: 'button', class: 'btn-g', onclick: function () { go('banners', sl); } }, 'Wall banner'), h('button', { type: 'button', class: 'btn-g', onclick: function () { go('backdrops', sl); } }, 'Backdrop'), h('button', { type: 'button', class: 'btn-g', onclick: function () { go('flyers', sl); } }, 'Venue flyers')] : null; })()),
           (function () { var slug = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; if (!slug) return null; var url = String((state.data.settings || {}).siteUrl || 'https://gbmsf.org').replace(/\/+$/, '') + '/brand/' + slug + '/'; return h('p', { class: 'muted small', style: { marginTop: '.4rem' } }, 'For designers: all logo files are at ', h('a', { href: url, target: '_blank', rel: 'noopener' }, url.replace(/^https?:\/\//, '')), ' (updates by itself after you publish).'); })());
       }
       case 'maplink': {
@@ -1760,7 +1760,7 @@
     ['Every week', [['calendar', 'Calendar', 'calendar'], ['blog', 'Blog', 'book']]],
     ['People', [['people', 'Leaders & executives', 'users']]],
     ['Fellowships', [['chapters', 'Chapters', 'pin'], ['universities', 'Universities', 'school']]],
-    ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail'], ['banners', 'Wall banners', 'banner'], ['backdrops', 'Backdrops', 'frame']]],
+    ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail'], ['banners', 'Wall banners', 'banner'], ['backdrops', 'Backdrops', 'frame'], ['flyers', 'Venue flyers', 'flyer']]],
     ['Outreach', [['scan', 'Scan & Discover', 'qr']]],
     ['Website', [['analytics', 'Analytics', 'chart'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['updates', 'Updates', 'download']]]
   ];
@@ -2872,6 +2872,68 @@
       h('li', null, 'Use Chrome or Edge on a computer to make the files (up to a minute).'))));
     return out;
   }
+  /* ---------- venue flyers (1.40.0): black-and-white handbills, 4 or 6 on an A4 page ---------- */
+  var flyerCache = {};
+  function flyersView() {
+    var B = window.GBMSF_BANNER, F = window.GBMSF_FLYER, list = chapters();
+    var out = [head('Venue flyers', 'Small black-and-white flyers with the venue and the weekly programmes, 4 or 6 on an A4 page. Print, photocopy, cut.')];
+    if (!list.length) return out.concat([h('section', { class: 'panel' }, h('p', null, 'Add a chapter first.'))]);
+    var slug = state.sub && state.data.chapters[state.sub] ? state.sub : list[0]._slug, c = state.data.chapters[slug];
+    var form = state.flyerForm = state.flyerForm || { per: '4' };
+    var o = F.dataFor(state.data, slug, form);
+    var sel = h('select', { onchange: function (e) { go('flyers', e.target.value); } }, optionNodes(chapterOptions()));
+    sel.value = slug;
+    var pic = h('div', { class: 'bn-pic fy-pic' }, h('span', { class: 'muted small' }, 'Drawing the flyers…'));
+    var status = h('p', { class: 'muted small bn-status' }, '');
+    var key = JSON.stringify([o.label, o.name, o.url, o.email, o.tiles, o.venue, o.address, o.directions, o.per]);
+    var art = flyerCache[key] || (flyerCache[key] = B.build(o));
+    art.then(function (a) { return B.preview(a, 900); }).then(function (cv) { pic.innerHTML = ''; cv.className = 'bn-img'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Venue flyers for GBMSF ' + o.name + ', ' + o.per + ' per page'); pic.appendChild(cv); })
+      .catch(function (e) { pic.textContent = 'Could not draw the flyers: ' + e.message; });
+    var busy = false;
+    function run(label, fn, ext) {
+      if (busy) return; busy = true; status.textContent = label + '…';
+      art.then(function (a) { return fn(a, function (i, n) { status.textContent = label + '… ' + Math.round(i / n * 100) + '%'; }); })
+        .then(function (blob) { var el = h('a', { href: URL.createObjectURL(blob), download: o.file + ext }); document.body.appendChild(el); el.click(); el.remove(); status.textContent = 'Downloaded ' + o.file + ext + ' (' + (blob.size / 1048576).toFixed(1) + ' MB).'; })
+        .catch(function (e) { status.textContent = ''; toast(e.message, 'err'); })
+        .then(function () { busy = false; });
+    }
+    /* The venue is the chapter's own (Chapters → Venue & map), so the chapter page shows it too. */
+    var v = function () { return c.venue = c.venue || {}; };
+    var setV = function (k) { return function (e) { var val = e.target.value.trim(); if ((v()[k] || '') === val) return; v()[k] = val; markDirty(); render(); }; };
+    var vName = String((c.venue || {}).name || '');
+    var per = h('div', { class: 'bd-sizes' }, F.LAYOUTS.map(function (l) { return h('button', { type: 'button', class: l.key === String(form.per) ? 'btn-p' : 'btn-g', 'aria-pressed': String(l.key === String(form.per)), onclick: function () { form.per = l.key; render(); } }, l.label); }));
+    var perNote = (F.LAYOUTS.filter(function (l) { return l.key === String(form.per); })[0] || F.LAYOUTS[0]).note;
+    var progs = o.tiles.length ? h('ul', { class: 'bn-progs' }, o.tiles.map(function (t) { return h('li', null, h('b', null, t.day.charAt(0) + t.day.slice(1).toLowerCase() + ': '), t.items.map(function (x) { return x[0] + ' ' + x[1]; }).join(' · ')); })) : null;
+    out.push(h('div', { class: 'bn-wrap' },
+      h('section', { class: 'panel bn-left' }, pic),
+      h('section', { class: 'panel bn-right' },
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Chapter'), sel),
+        h('span', { class: 'field__label' }, 'Flyers on each A4 page'), per, h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, perNote),
+        o.warn.length ? h('ul', { class: 'bn-warn' }, o.warn.map(function (w) { return h('li', null, w); })) : h('p', { class: 'bn-ok' }, 'Ready to print.'),
+        h('h2', { class: 'h3' }, 'Venue'),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Venue name'), h('input', { type: 'text', value: o.venue ? vName : '', placeholder: 'e.g. Lecture Theatre 2, Faculty of Science', onchange: setV('name') })),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Address / landmark'), h('input', { type: 'text', value: String((c.venue || {}).address || ''), placeholder: o.address, onchange: setV('address') })),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Directions for first-timers'), h('textarea', { rows: 3, placeholder: 'e.g. Through the main gate, past the library. The building with the arches.', onchange: setV('directions') }, String((c.venue || {}).directions || '')),
+          h('span', { class: 'field__help' }, 'Saved with the chapter, so the chapter page shows it too. Publish to keep it. Short is best.')),
+        h('h2', { class: 'h3' }, 'Also on the flyer'),
+        h('dl', { class: 'bn-dl' },
+          h('dt', null, 'Logo'), h('dd', null, 'GBMSF ' + o.label),
+          h('dt', null, 'QR code'), h('dd', null, o.url.replace(/^https?:\/\//, '')),
+          h('dt', null, 'Email'), h('dd', null, o.email || '—'),
+          h('dt', null, 'Programmes'), h('dd', null, progs || 'None yet', h('button', { type: 'button', class: 'btn-s btn-s--ghost', style: { marginTop: '.3rem' }, onclick: function () { go('calendar', slug); } }, 'Change in Calendar'))),
+        h('h2', { class: 'h3' }, 'Download'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn-p', onclick: function () { run('Making the PDF', function (a, step) { return F.pdf(a, 600, step); }, '.pdf'); } }, 'Print PDF (A4)'),
+          h('button', { class: 'btn-g', onclick: function () { run('Making the picture', function (a) { return B.preview(a, 1600).then(function (cv) { return new Promise(function (r) { cv.toBlob(r, 'image/png'); }); }); }, '-preview.png'); } }, 'Preview PNG')),
+        h('p', { class: 'muted small', style: { marginTop: '.5rem' } }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); art.then(function (a) { if (!B.printWindow(a)) toast('Allow pop-ups for this page.', 'err'); }); } }, 'Print now'), ': opens a print window. Paper A4, margins None, scale 100%.'),
+        status)));
+    out.push(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Printing'), h('ul', { class: 'prose' },
+      h('li', null, 'Pure black on white, so it prints and photocopies cleanly on any printer. Print one page, then photocopy it.'),
+      h('li', null, 'Print at 100% ("Actual size"), not "Fit to page", so the cut lines land in the right place.'),
+      h('li', null, 'Cut along the dashed lines (a guillotine at a business centre is fastest). Each flyer has a white border, so a slightly off cut is fine.'),
+      h('li', null, 'Scan the QR code on a printed copy before making many: it must open the chapter page.'))));
+    return out;
+  }
   function universities() { return G.model.uniList(state.data.settings, chapters()); }
   function addUniversity() {
     var short = prompt('Short name of the university, as students say it (for example UNILAG, FUOYE, OOU):');
@@ -2945,7 +3007,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, backdrops: backdropsView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, backdrops: backdropsView, flyers: flyersView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }
