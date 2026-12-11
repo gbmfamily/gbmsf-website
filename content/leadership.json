@@ -252,14 +252,16 @@
           "office": "Organizing Secretary",
           "name": "Femi Ademola",
           "photo": "",
-          "person": "femi-ademola"
+          "person": "femi-ademola",
+          "level": "400L"
         },
         {
           "group": "Administration & Records",
           "office": "Publicity Secretary",
           "name": "Toluwanimi Ojo",
           "photo": "",
-          "person": "toluwanimi-ojo"
+          "person": "toluwanimi-ojo",
+          "level": "300L"
         },
         {
           "group": "Spiritual Growth & Missions",

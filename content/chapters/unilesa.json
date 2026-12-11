@@ -74,19 +74,22 @@
           "office": "President",
           "name": "Christianah Asiyanbi",
           "photo": "",
-          "person": "christianah-asiyanbi"
+          "person": "christianah-asiyanbi",
+          "level": "400L"
         },
         {
-          "office": "Vice-President / Sisters' Coordinator",
+          "office": "Vice-President ",
           "name": "Miracle Odeh",
           "photo": "",
-          "person": "miracle-odeh"
+          "person": "miracle-odeh",
+          "level": "400L"
         },
         {
           "office": "General Secretary",
           "name": "Omolola Oyebode",
           "photo": "",
-          "person": "omolola-oyebode"
+          "person": "omolola-oyebode",
+          "level": "400L"
         },
         {
           "office": "Assistant General Secretary",
@@ -101,16 +104,18 @@
           "person": "opeyemi-adediwura"
         },
         {
-          "office": "Welfare Secretary",
+          "office": "Welfare Secretary/ Sister's Coordinator ",
           "name": "Faith Ayeni",
           "photo": "",
-          "person": "faith-ayeni"
+          "person": "faith-ayeni",
+          "level": "400L"
         },
         {
-          "office": "Bible Study Secretary",
+          "office": "Bible Study Secretary / Brother's Coordinator",
           "name": "Samuel Owoyale",
           "photo": "",
-          "person": "samuel-owoyale"
+          "person": "samuel-owoyale",
+          "level": "200L"
         },
         {
           "office": "Evamgelism Secretary",
@@ -122,7 +127,8 @@
           "office": "Prayer Secretary",
           "name": "Happiness Oyebade",
           "photo": "",
-          "person": "happiness-oyebade"
+          "person": "happiness-oyebade",
+          "level": "400L"
         },
         {
           "office": "Organizing Secretary",
@@ -140,13 +146,15 @@
           "office": "Music Secretary",
           "name": "Ebunoluwa Oyebade",
           "photo": "",
-          "person": "ebunoluwa-oyebade"
+          "person": "ebunoluwa-oyebade",
+          "level": "300L"
         },
         {
           "office": "Drama Secretary",
           "name": "Oluwakemi Olanrewaju",
           "photo": "",
-          "person": "oluwakemi-olanrewaju"
+          "person": "oluwakemi-olanrewaju",
+          "level": "300L"
         },
         {
           "office": "Academic Secretary",
@@ -164,13 +172,15 @@
           "office": "Chief Usher",
           "name": "Racheal Olowookere",
           "photo": "",
-          "person": "racheal-olowookere"
+          "person": "racheal-olowookere",
+          "level": "300L"
         },
         {
           "office": "Assistant Bible Study Secretary",
           "person": "ibrahim-olayinka",
           "name": "Ibrahim Olayinka",
-          "photo": ""
+          "photo": "",
+          "level": "200L"
         }
       ]
     }
