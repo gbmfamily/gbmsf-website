@@ -1765,7 +1765,7 @@
   ];
   /* Print studio (1.41.0): everything the console makes for printing, in one place. Each opens its own page. */
   var MAKE = {
-    poster: { name: 'Programme poster', ic: 'ticket', size: 'A4 + WhatsApp pictures', note: 'For one programme from the Calendar. Poster, WhatsApp square and status picture.' },
+    progs: { name: 'Programme flyers', ic: 'ticket', size: 'WhatsApp + A4 · 4 templates', note: 'For any programme in the Calendar. QR opens the online link if there is one. Whole semester in one zip.' },
     cards: { name: 'First-timer cards', ic: 'user', size: 'A4 · 4 per page', note: 'Black and white. Name, phone, department, who invited them.' },
     signs: { name: 'Direction signs', ic: 'directions', size: 'A4 landscape', note: 'Black and white arrows to the venue. Right, left, straight on.' },
     rollup: { name: 'Roll-up banner', ic: 'banner', size: '85 × 200 cm', note: 'Stands at the gate or entrance. Weekly programmes, QR code.' },
@@ -1776,7 +1776,7 @@
   var PRINT_ITEMS = [
     { group: 'Hand out', items: [
       { view: 'flyers', name: 'Venue flyers', ic: 'flyer', size: 'A4 · 4 or 6 per page', note: 'Black and white. Venue, weekly programmes, QR code.', chapter: true },
-      PI('poster'), PI('cards'),
+      PI('progs'), PI('cards'),
       { view: 'scan', sub: 'posters', name: 'Scan & Discover posters', ic: 'qr', size: 'A4 / A3 posters', note: 'Gospel and riddle posters with a QR code.' }] },
     { group: 'Put up', items: [
       { view: 'banners', name: 'Wall banner', ic: 'banner', size: '5 × 7 ft', note: 'Welcome banner for the venue wall.', chapter: true },
@@ -3023,20 +3023,12 @@
   }
   /* Defaults for each item, filled once per chapter (editing a field keeps the edit) */
   function mkDefaults(key, who, f, o) {
-    if (key === 'poster') {
-      var occ = mkOcc(who), x = occ.filter(function (q) { return q.key + '|' + q.date === f.occ; })[0];
-      if (!x && f.occ !== 'own') { x = occ.filter(function (q) { return q.kind === 'event'; })[0] || occ[0]; if (x) f.occ = x.key + '|' + x.date; }
-      if (x && f.filled !== f.occ) {
-        f.filled = f.occ;
-        f.kicker = x.kind === 'event' ? (x.national ? 'NATIONAL PROGRAMME' : 'SPECIAL PROGRAMME') : 'THIS ' + U.weekday(x.date).toUpperCase();
-        f.title = x.topic || x.title;
-        f.line = x.topic ? x.title + (x.preacher ? ' with ' + x.preacher : '') + '.' : (x.notes ? U.truncate(x.notes, 90) : 'Come as you are. Bring a friend.');
-        f.dateText = U.fmtDate(x.date, 'long') + (x.endDate ? ' – ' + U.fmtDate(x.endDate, 'long') : '');
-        f.timeText = U.fmtTimes(x.time, x.endTime).replace('–', ' – ');
-        f.venue = (/^(venue )?(to be )?(confirmed|announced|tba|tbc)\.?$/i.test(String(x.venue || '').trim()) ? '' : x.venue) || o.venue || '';
-        f.extra = '';
-      }
-      if (!x && f.filled == null) { f.filled = 'own'; f.kicker = 'SPECIAL PROGRAMME'; f.title = 'Welcome Home Service'; f.line = 'Come as you are. Bring a friend.'; f.dateText = ''; f.timeText = ''; f.venue = o.venue; f.extra = ''; }
+    if (key === 'progs') {
+      var oc = mkOcc(who), y = oc.filter(function (q) { return q.key + '|' + q.date === f.occ; })[0];
+      if (!y && f.occ !== 'own') { y = oc[0]; if (y) f.occ = y.key + '|' + y.date; }
+      if (y && f.filled !== f.occ) { f.filled = f.occ; Object.assign(f, progFromOcc(y, o), { photoUp: '' }); }
+      if (!y && f.filled == null) { f.filled = 'own'; Object.assign(f, { tpl: 'navy', hook: 'Join us this Sunday!', title: 'Sunday Service', preacher: '', bibleText: '', date: '', timeText: '', venue: o.venue, link: '', photo: '' }); }
+      f.rules = f.rules || { sunday: 'navy', other: 'yellow', event: 'white' };
     }
     if (key === 'signs' && f.venue == null) { f.venue = o.venue; f.bottom = window.GBMSF_PRINT.progLine(o); f.arrows = ['right', 'left', 'up']; }
     if (key === 'rollup' && f.tagline == null) f.tagline = 'Your campus family.';
@@ -3061,9 +3053,9 @@
   }
   /* The pages for an item (Promise: photos load first) */
   function mkPages(key, who, f) {
+    if (key === 'progs') { mkDefaults(key, who, f, window.GBMSF_PRINT.base(state.data, who)); return progPages(who, f); }
     var P = window.GBMSF_PRINT, o = P.base(state.data, who);
     mkDefaults(key, who, f, o);
-    if (key === 'poster') return Promise.resolve({ o: o, pages: P.poster(o, f).concat([P.posterSquare(o, f), P.posterStatus(o, f)]) });
     if (key === 'cards') return Promise.resolve({ o: o, pages: P.cards(o) });
     if (key === 'signs') return Promise.resolve({ o: o, pages: P.signs(o, f) });
     if (key === 'rollup') return Promise.resolve({ o: o, pages: P.rollup(o, f) });
@@ -3087,9 +3079,53 @@
     }
     return Promise.reject(new Error('Unknown item'));
   }
+  /* ---------- Programme flyers (1.43.0) ---------- */
+  function mkTitleless(n) { return String(n || '').replace(/^((pastor|pst|rev|reverend|dr|prof|mr|mrs|miss|ms|engr|elder|deacon|deaconess|bro|sis|barr)\.?\s+)+/i, '').trim().toLowerCase(); }
+  function mkPhotoFor(name) {
+    var k = mkTitleless(name); if (!k) return '';
+    var p = peopleData().people.filter(function (x) { return x.photo && mkTitleless(x.name) === k; })[0];
+    return p ? p.photo : '';
+  }
+  function progAuto(x) { return x.kind === 'event' ? 'white' : U.weekday(x.date) === 'Sunday' ? 'navy' : 'yellow'; }
+  function progFromOcc(x, o, tpl) {
+    var day = U.weekday(x.date), place = (/^(venue )?(to be )?(confirmed|announced|tba|tbc)\.?$/i.test(String(x.venue || '').trim()) ? '' : x.venue) || o.venue || '';
+    return { tpl: tpl || progAuto(x), hook: x.kind === 'event' ? 'Don’t miss it!' : 'Join us this ' + day + '!', title: x.topic || x.title, preacher: x.preacher || '', bibleText: x.bibleText || '',
+      date: x.date, timeText: U.fmtTimes(x.time, x.endTime).replace('–', ' – '), venue: place, link: x.link || '', photo: mkPhotoFor(x.preacher) };
+  }
+  function progPages(who, f) {
+    var P = window.GBMSF_PRINT, o = P.base(state.data, who);
+    return mkPhoto(f.photoUp || f.photo).then(function (ph) {
+      var ff = Object.assign({}, f, { photoData: ph });
+      return { o: o, pages: P.PROG_SIZES.map(function (s) { return P.progFlyer(o, ff, f.tpl, s.key); }) };
+    });
+  }
+  function progSemester(who) {
+    var c = state.data.chapters[who], t = today(); if (!c) return { list: [], to: t };
+    var sem = G.calendar.semesterOf(c, t) || G.calendar.nextSemester(c, t), to = sem && sem.to ? sem.to : U.addDays(t, 120);
+    G.calendar.migrate(c);
+    return { sem: sem, to: to, list: G.calendar.occurrences(c, { from: t, to: to, events: eventsFor(who), today: t }).filter(function (x) { return !x.cancelled; }) };
+  }
+  function progBatch(who, rules, onlyTopic, say) {
+    var P = window.GBMSF_PRINT, o = P.base(state.data, who), S = progSemester(who), files = [], i = 0;
+    var list = S.list.filter(function (x) { return !onlyTopic || x.kind === 'event' || x.topic; });
+    if (!list.length) return Promise.reject(new Error('No programmes in the Calendar for the rest of this semester.'));
+    return list.reduce(function (pr, x) {
+      return pr.then(function () {
+        i++; say(i, list.length);
+        var f = progFromOcc(x, o, x.kind === 'event' ? rules.event : U.weekday(x.date) === 'Sunday' ? rules.sunday : rules.other);
+        if (f.tpl === 'red' && !f.photo) f.tpl = x.kind === 'event' ? 'white' : 'navy';
+        var base = x.date + '-' + U.slugify(f.title).slice(0, 40);
+        return mkPhoto(f.photo).then(function (ph) {
+          var ff = Object.assign({}, f, { photoData: ph });
+          return P.png(P.progFlyer(o, ff, f.tpl, 'square')).then(function (a) { files.push({ name: base + '-square.png', blob: a }); return P.png(P.progFlyer(o, ff, f.tpl, 'status')); })
+            .then(function (a) { files.push({ name: base + '-status.png', blob: a }); });
+        });
+      });
+    }, Promise.resolve()).then(function () { return P.zip(files); }).then(function (z) { return { zip: z, count: list.length }; });
+  }
   function mkDownload(blob, name) { var el = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(el); el.click(); el.remove(); }
   function makeView() {
-    var P = window.GBMSF_PRINT, key = MAKE[state.sub] ? state.sub : 'poster', M = MAKE[key], list = chapters();
+    var P = window.GBMSF_PRINT, key = MAKE[state.sub] ? state.sub : 'progs', M = MAKE[key], list = chapters();
     var out = [head(M.name, M.note)];
     if (!list.length) return out.concat([h('section', { class: 'panel' }, h('p', null, 'Add a chapter first.'))]);
     var who = state.sub2 && (state.data.chapters[state.sub2] || (M.national && state.sub2 === 'national')) ? state.sub2 : (state.printFor && state.data.chapters[state.printFor] ? state.printFor : list[0]._slug);
@@ -3104,7 +3140,7 @@
     var stamp = state.mkStamp = (state.mkStamp || 0) + 1;
     made.then(function (r) {
       info.textContent = r.pages.length + (r.pages.length === 1 ? ' page' : ' pages') + (key === 'badges' ? (r.count ? ' · ' + r.count + ' badges' : ' · sample only: tick or type names') : key === 'certs' ? ' · ' + (r.count || 'no') + ' names' : '');
-      var show = r.pages.slice(0, key === 'poster' ? 3 : 2);
+      var show = r.pages.slice(0, key === 'progs' ? 3 : 2);
       return show.reduce(function (p, pg, i) { return p.then(function (arr) { return P.canvasOf(pg, pg.W > pg.H ? 900 : 640).then(function (cv) { arr.push(cv); return arr; }); }); }, Promise.resolve([])).then(function (cvs) {
         if (stamp !== state.mkStamp) return;
         pics.innerHTML = ''; cvs.forEach(function (cv, i) { cv.className = 'mk-img'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.name + ', page ' + (i + 1)); pics.appendChild(cv); });
@@ -3121,19 +3157,38 @@
     var inp = function (label, k, ph, help) { return h('label', { class: 'field' }, h('span', { class: 'field__label' }, label), h('input', { type: 'text', value: f[k] || '', placeholder: ph || '', onchange: set(k) }), help ? h('span', { class: 'field__help' }, help) : null); };
     var area = function (label, k, rows, ph, help) { return h('label', { class: 'field' }, h('span', { class: 'field__label' }, label), h('textarea', { rows: rows, placeholder: ph || '', onchange: set(k) }, f[k] || ''), help ? h('span', { class: 'field__help' }, help) : null); };
     var pick = function (opts, k) { return h('div', { class: 'bd-sizes' }, opts.map(function (x) { return h('button', { type: 'button', class: x[0] === f[k] ? 'btn-p' : 'btn-g', 'aria-pressed': String(x[0] === f[k]), onclick: function () { f[k] = x[0]; render(); } }, x[1]); })); };
-    var opts = [], dl = [], file = function (w) { return mkFile(who, w); };
+    var opts = [], dl = [], after = [], file = function (w) { return mkFile(who, w); };
     var pdfBtn = function (label, what, pick) { return h('button', { class: dl.length ? 'btn-g' : 'btn-p', onclick: function () { run('Making the PDF', function (r, step) { return P.pdf(pick ? pick(r.pages) : r.pages, mkWhoName(who) + ' ' + M.name, step); }, file(what) + '.pdf'); } }, label); };
     var pngBtn = function (label, what, i) { return h('button', { class: 'btn-g', onclick: function () { run('Making the picture', function (r) { return P.png(r.pages[i]); }, file(what) + '.png'); } }, label); };
-    if (key === 'poster') {
+    if (key === 'progs') {
       var occ = mkOcc(who);
       var os = h('select', { onchange: function (e) { f.occ = e.target.value; if (f.occ === 'own') f.filled = 'own'; render(); } },
-        occ.slice(0, 40).map(function (x) { return h('option', { value: x.key + '|' + x.date }, mkOccLabel(x)); }).concat([h('option', { value: 'own' }, 'Type my own')]));
+        occ.slice(0, 60).map(function (x) { return h('option', { value: x.key + '|' + x.date }, mkOccLabel(x)); }).concat([h('option', { value: 'own' }, 'Type my own')]));
       os.value = f.occ || 'own';
-      opts.push(h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Programme'), os, h('span', { class: 'field__help' }, occ.length ? 'From the Calendar, next 4 months. Picking one fills the words below.' : 'Nothing in the Calendar for the next 4 months. Type the details below.')),
-        inp('Small line on top', 'kicker', 'SPECIAL PROGRAMME'), inp('Title', 'title', 'Welcome Home Service', 'The last word goes in a red label.'), inp('One line about it', 'line'),
-        h('div', { class: 'grid2' }, inp('Date', 'dateText', 'Sunday, 17 January 2027'), inp('Time', 'timeText', '9 – 11am')), inp('Venue', 'venue', o_venueHint(who)), inp('Extra (poster only)', 'extra', 'Refreshments after service'));
-      dl.push(pdfBtn('Poster PDF (A4)', 'poster-A4', function (p) { return [p[0]]; }), pngBtn('WhatsApp square', 'whatsapp-square', 1), pngBtn('WhatsApp status', 'whatsapp-status', 2),
-        h('button', { class: 'btn-g', onclick: function () { run('Making all three', function (r, step) { return P.pdf([r.pages[0]], M.name, step).then(function (pd) { return Promise.all([P.png(r.pages[1]), P.png(r.pages[2])]).then(function (pn) { return P.zip([{ name: file('poster-A4.pdf'), blob: pd }, { name: file('whatsapp-square.png'), blob: pn[0] }, { name: file('whatsapp-status.png'), blob: pn[1] }]); }); }); }, file('programme-poster') + '.zip'); } }, 'All three (zip)'));
+      var tplPick = h('div', { class: 'bd-sizes' }, P.PROG_TEMPLATES.map(function (t) { return h('button', { type: 'button', class: t.key === f.tpl ? 'btn-p' : 'btn-g', 'aria-pressed': String(t.key === f.tpl), title: t.note, onclick: function () { f.tpl = t.key; render(); } }, t.label); }));
+      var up = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, onchange: function (e) { var fl = e.target.files[0]; if (!fl) return; var rd = new FileReader(); rd.onload = function () { f.photoUp = rd.result; f.tpl = 'red'; render(); }; rd.readAsDataURL(fl); } });
+      opts.push(h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Programme'), os, h('span', { class: 'field__help' }, occ.length ? 'From the Calendar, next 4 months. Picking one fills everything below.' : 'Nothing in the Calendar for the next 4 months. Type the details below.')),
+        h('span', { class: 'field__label' }, 'Template'), tplPick, h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, (P.PROG_TEMPLATES.filter(function (t) { return t.key === f.tpl; })[0] || {}).note || ''),
+        inp('Call line (biggest words)', 'hook', 'Join us this Sunday!'), inp('Topic or programme', 'title', 'Rooted & Built Up'),
+        h('div', { class: 'grid2' }, inp('Speaker', 'preacher', 'Bro. Samuel Ige'), inp('Bible text', 'bibleText', 'Colossians 2:6–7')),
+        h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Date'), h('input', { type: 'date', value: f.date || '', onchange: set('date') })), inp('Time', 'timeText', '9 – 11am')),
+        inp('Venue', 'venue', o_venueHint(who)), inp('Online link (optional)', 'link', 'https://meet.google.com/…', 'With a link, the QR code opens it ("Join online"). Without, it opens the chapter page.'),
+        f.tpl === 'red' ? h('div', { class: 'field' }, h('span', { class: 'field__label' }, 'Speaker’s photo'), h('div', { class: 'row' }, up, h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { up.click(); } }, f.photoUp || f.photo ? 'Change photo' : 'Choose a photo'), f.photoUp ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { f.photoUp = ''; render(); } }, 'Remove') : null),
+          h('span', { class: 'field__help' }, f.photo && !f.photoUp ? 'Found in Leaders & executives.' : 'Only used on this computer. People in Leaders & executives are found by name.')) : null);
+      dl.push(pngBtn('WhatsApp square', 'flyer-square', 0), pngBtn('WhatsApp status', 'flyer-status', 1), pdfBtn('A4 poster (PDF)', 'flyer-A4', function (p) { return [p[2]]; }),
+        h('button', { class: 'btn-g', onclick: function () { run('Making all three', function (r, step) { return P.pdf([r.pages[2]], M.name, step).then(function (pd) { return Promise.all([P.png(r.pages[0]), P.png(r.pages[1])]).then(function (pn) { return P.zip([{ name: file('flyer-square.png'), blob: pn[0] }, { name: file('flyer-status.png'), blob: pn[1] }, { name: file('flyer-A4.pdf'), blob: pd }]); }); }); }, file('programme-flyer') + '.zip'); } }, 'All three (zip)'));
+      var SB = progSemester(who), bst = h('p', { class: 'muted small bn-status' }, ''), ruleSel = function (k, label) {
+        var sl = h('select', { onchange: function (e) { f.rules[k] = e.target.value; } }, P.PROG_TEMPLATES.map(function (t) { return h('option', { value: t.key }, t.label); })); sl.value = f.rules[k];
+        return h('label', { class: 'field' }, h('span', { class: 'field__label' }, label), sl); };
+      var only = h('input', { type: 'checkbox', checked: f.onlyTopic || null, onchange: function (e) { f.onlyTopic = e.target.checked; } });
+      after.push(h('section', { class: 'panel' }, h('h2', { class: 'h3', style: { marginTop: 0 } }, 'Whole semester at once'),
+        h('p', { class: 'muted small' }, SB.list.length + ' programmes in the Calendar from today to ' + (SB.sem && SB.sem.to ? 'the end of ' + (SB.sem.name || 'the semester') + ' (' + U.fmtDate(SB.to, 'short') + ')' : U.fmtDate(SB.to, 'short')) + '. One WhatsApp square and one status picture for each, in one zip. Add topics and speakers in the Calendar first.'),
+        h('div', { class: 'grid2 mk-rules' }, ruleSel('sunday', 'Sundays'), ruleSel('other', 'Other weekly programmes'), ruleSel('event', 'Special programmes')),
+        h('label', { class: 'mk-checks' }, h('span', null, only, ' Only dates with a topic, and special programmes')),
+        h('button', { class: 'btn-p', onclick: function (e) { var btn = e.target; if (btn.disabled) return; btn.disabled = true;
+          progBatch(who, f.rules, f.onlyTopic, function (i, n) { bst.textContent = 'Making ' + i + ' of ' + n + '…'; })
+            .then(function (r) { var n = file('semester-flyers') + '.zip'; mkDownload(r.zip, n); bst.textContent = 'Downloaded ' + n + ': ' + r.count + ' programmes (' + (r.zip.size / 1048576).toFixed(1) + ' MB).'; })
+            .catch(function (er) { bst.textContent = ''; toast(er.message, 'err'); }).then(function () { btn.disabled = false; }); } }, 'Download all (zip)'), bst));
     }
     if (key === 'signs') {
       var arrows = f.arrows || [];
@@ -3174,20 +3229,20 @@
         h('div', { class: 'grid2', style: { marginTop: '.8rem' } }, inp('Signature 1', 'sign1'), inp('Signature 2', 'sign2')), inp('Date', 'dateText'));
       dl.push(pdfBtn('Print PDF (A4)', 'certificates'));
     }
-    if (key !== 'poster') dl.push(pngBtn('Preview PNG', key + '-preview', 0));
+    if (key !== 'progs') dl.push(pngBtn('Preview PNG', key + '-preview', 0));
     out.push(h('div', { class: 'bn-wrap' },
       h('section', { class: 'panel bn-left' }, pics, info),
       h('section', { class: 'panel bn-right' },
         h('label', { class: 'field' }, h('span', { class: 'field__label' }, M.national ? 'From' : 'Chapter'), sel),
         opts, h('h2', { class: 'h3' }, 'Download'), h('div', { class: 'row' }, dl), status)));
-    return out;
+    return out.concat(after);
   }
   function o_venueHint(who) { var c = state.data.chapters[who] || {}; return String((c.venue || {}).name || 'e.g. Lecture Theatre 2'); }
   /* ---------- Packs: several items in one zip ---------- */
   var PACKS = [
     { key: 'semester', name: 'New semester pack', note: 'Venue flyers, direction signs, first-timer cards and the semester programme.', items: ['flyers4', 'signs', 'cards', 'semester'] },
-    { key: 'programme', name: 'Programme pack', note: 'Poster, WhatsApp square and status picture for the next special programme.', items: ['poster'] },
-    { key: 'freshers', name: 'Freshers’ week pack', note: 'Everything for welcoming new students: flyers, signs, cards, poster and roll-up.', items: ['flyers6', 'signs', 'cards', 'poster', 'rollup'] },
+    { key: 'programme', name: 'Programme pack', note: 'Programme flyer as WhatsApp square, status picture and A4 poster.', items: ['progs'] },
+    { key: 'freshers', name: 'Freshers’ week pack', note: 'Everything for welcoming new students: venue flyers, signs, cards, programme flyer and roll-up.', items: ['flyers6', 'signs', 'cards', 'progs', 'rollup'] },
     { key: 'team', name: 'Team pack', note: 'Name badges for the current team in both sizes.', items: ['badges-id', 'badges-large'] }];
   function runPack(pk, who, done) {
     var P = window.GBMSF_PRINT, files = [], nm = function (w, ext) { return mkFile(who, w) + ext; };
@@ -3201,8 +3256,8 @@
         if (key === 'badges') { f.size = it.split('-')[1]; f.off = f.off || {}; }
         say(MAKE[key].name);
         return mkPages(key, who, f).then(function (r) {
-          if (key === 'poster') return P.pdf([r.pages[0]], 'Poster').then(function (pd) { files.push({ name: nm('poster-A4', '.pdf'), blob: pd }); return P.png(r.pages[1]); })
-            .then(function (a) { files.push({ name: nm('whatsapp-square', '.png'), blob: a }); return P.png(r.pages[2]); }).then(function (a) { files.push({ name: nm('whatsapp-status', '.png'), blob: a }); });
+          if (key === 'progs') return P.pdf([r.pages[2]], 'Programme flyer').then(function (pd) { files.push({ name: nm('programme-flyer-A4', '.pdf'), blob: pd }); return P.png(r.pages[0]); })
+            .then(function (a) { files.push({ name: nm('programme-flyer-square', '.png'), blob: a }); return P.png(r.pages[1]); }).then(function (a) { files.push({ name: nm('programme-flyer-status', '.png'), blob: a }); });
           var what = { signs: 'direction-signs', cards: 'first-timer-cards', semester: 'semester-programme', rollup: 'roll-up-85x200cm', badges: 'badges-' + f.size }[key];
           return P.pdf(r.pages, MAKE[key].name).then(function (pd) { files.push({ name: nm(what, '.pdf'), blob: pd }); });
         });

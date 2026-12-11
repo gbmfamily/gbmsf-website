@@ -1,5 +1,5 @@
 {
-  "version": "1.42.0",
+  "version": "1.43.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -492,6 +492,12 @@
       "title": "Print studio: posters, badges, certificates and packs",
       "installedAt": "2026-12-11T17:13:35.872Z",
       "files": 5
+    },
+    {
+      "version": "1.43.0",
+      "title": "Programme flyers",
+      "installedAt": "2026-12-11T19:29:20.376Z",
+      "files": 4
     }
   ]
 }

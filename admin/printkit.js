@@ -1,4 +1,4 @@
-/* Print kit (1.42.0): the Print studio items approved from the UNIOSUN Osogbo samples (Dec 2026).
+/* Print kit (1.42.0, programme flyers 1.43.0): the Print studio items approved from the UNIOSUN Osogbo samples (Dec 2026).
    Programme poster + WhatsApp pictures, direction signs, first-timer cards, semester programme card,
    badges for ID card holders (two sizes), certificates (national or chapter) and the roll-up banner.
    Each item is a list of pages laid out in millimetres. Pages are drawn with the wall banner engine
@@ -48,34 +48,7 @@
     return o;
   }
 
-  /* ---------- 1. Programme poster (A4) + WhatsApp square + status ---------- */
-  function posterHtml(o, f, W, H, t) {
-    t = Object.assign({ hs: 0.2, ss: 0.13, top: 0.24, extra: true, line: 6.2, bx: 1 }, t || {});
-    var words = String(f.title || 'Programme').trim().split(/\s+/), last = words.length > 1 ? words.pop() : '', first = words.join(' ');
-    var h = '<div class="pg" style="width:' + W + 'mm;height:' + H + 'mm;background:' + NAVY + ';color:#fff;' + patBg('#231C78', '#2A1E6E', '70mm') + '">';
-    h += '<div style="position:absolute;left:-18mm;bottom:' + (H * 0.12) + 'mm;width:80mm;height:110mm;transform:rotate(-16deg)">' + flame(ORA) + '</div>';
-    h += '<div style="position:absolute;right:-14mm;bottom:' + (H * 0.2) + 'mm;width:70mm;height:96mm;transform:rotate(14deg)">' + flame(RED) + '</div>';
-    h += '<div style="position:absolute;right:22mm;bottom:' + (H * 0.1) + 'mm;width:38mm;height:52mm;transform:rotate(8deg)">' + flame(YEL) + '</div>';
-    h += '<div style="position:absolute;left:14mm;top:14mm;width:' + (o.national ? 92 : 78) + 'mm;background:#fff;border-radius:3mm;padding:5mm 7mm;transform:rotate(-2deg)">' + logo(o).replace('<svg', '<svg width="100%"') + '</div>';
-    h += '<div style="position:absolute;left:14mm;right:14mm;top:' + (H * t.top) + 'mm">';
-    if (f.kicker) h += '<div class="o" style="color:' + YEL + ';font-size:8mm;letter-spacing:.18em;white-space:nowrap"><span style="display:inline-block" data-max="' + (W - 30) + '">' + xe(String(f.kicker).toUpperCase()) + '</span></div>';
-    h += '<div class="o" style="line-height:.86;letter-spacing:-.04em;margin-top:3mm;white-space:nowrap"><span style="display:inline-block"' + fit(W - 30, W * t.hs) + '>' + xe(first || last) + '</span></div>';
-    if (first && last) h += '<div style="margin-top:4mm;white-space:nowrap"><span class="o tilt" style="background:' + RED + ';line-height:.95;letter-spacing:-.03em;padding:1mm 6mm 4mm;transform:rotate(-3deg)"><span style="display:inline-block"' + fit(W - 46, W * t.ss) + '>' + xe(last) + '</span></span></div>';
-    if (f.line) h += '<div style="font-weight:700;font-size:' + t.line + 'mm;margin-top:6mm;max-width:' + (W * 0.72) + 'mm;line-height:1.3">' + xe(f.line) + '</div>';
-    var boxes = [['DATE', f.dateText], ['TIME', f.timeText], ['VENUE', f.venue]].filter(function (x) { return x[1]; });
-    h += '<div style="display:flex;gap:4mm;margin-top:8mm;flex-wrap:wrap">' + boxes.map(function (x, i) {
-      return '<div style="background:#fff;color:' + NAVY + ';border-radius:2.5mm;padding:' + 3 * t.bx + 'mm ' + 4.5 * t.bx + 'mm;transform:rotate(' + [-1.5, 1, -1][i] + 'deg)"><div class="o" style="font-size:' + 3.2 * t.bx + 'mm;letter-spacing:.14em;color:' + RED + '">' + x[0] + '</div><div class="o" style="font-size:' + 6.6 * t.bx + 'mm;white-space:nowrap"><span style="display:inline-block" data-max="' + (W - 40) + '">' + xe(x[1]) + '</span></div></div>';
-    }).join('') + '</div>';
-    if (t.extra && f.extra) h += '<div style="margin-top:5mm;font-weight:700;font-size:5mm;color:' + YEL + '">' + xe(f.extra) + '</div>';
-    h += '</div>';
-    h += '<div style="position:absolute;left:0;right:0;bottom:0;height:' + (H * 0.115) + 'mm;background:#fff;color:' + NAVY + ';display:flex;align-items:center;gap:5mm;padding:0 14mm">' +
-      '<div style="width:' + (H * 0.085) + 'mm;height:' + (H * 0.085) + 'mm;flex:none">' + qr(o, NAVY) + '</div><div style="white-space:nowrap"><div class="o" style="font-size:7mm"><span style="display:inline-block" data-max="' + (W - H * 0.085 - 40) + '">' + xe(o.host) + '<span style="color:' + RED + '">' + xe(o.path) + '</span></span></div>' +
-      '<div style="font-weight:700;font-size:4.2mm;margin-top:1mm"><span style="display:inline-block" data-max="' + (W - H * 0.085 - 40) + '">Scan for map &amp; directions' + (o.email ? ' · ' + xe(o.email) : '') + '</span></div></div></div>';
-    return h + '</div>';
-  }
-  function posterPages(o, f) { return [{ W: 210, H: 297, name: 'poster-A4', html: posterHtml(o, f, 210, 297) }]; }
-  function posterSquare(o, f) { return { W: 210, H: 210, px: 1080, name: 'whatsapp-square', html: posterHtml(o, f, 210, 210, { top: 0.265, extra: false, line: 4.8, bx: 0.72, hs: 0.12, ss: 0.075 }) }; }
-  function posterStatus(o, f) { return { W: 210, H: 373.33, px: 1080, name: 'whatsapp-status', html: posterHtml(o, f, 210, 373.33, { top: 0.21, line: 6.6 }) }; }
+  /* ---------- 1. Programme flyers: see further down (1.43.0) ---------- */
 
   /* ---------- 2. Direction signs (A4 landscape, black and white) ---------- */
   var ARROWS = [['right', 0, '→ Right'], ['left', 180, '← Left'], ['up', -90, '↑ Straight on'], ['upright', -45, '↗ Ahead right'], ['upleft', -135, '↖ Ahead left']];
@@ -230,6 +203,72 @@
 
   /* ---------- drawing pages ---------- */
   var cache = {};
+  /* ---------- Programme flyers (1.43.0): any programme, square / status / A4. QR = the online link if there is one ---------- */
+  var PROG_TEMPLATES = [
+    { key: 'navy', label: 'Navy', note: 'Every Sunday.' },
+    { key: 'white', label: 'White', note: 'Special programmes and events.' },
+    { key: 'red', label: 'Red + photo', note: 'A special service, with the preacher’s photo.' },
+    { key: 'yellow', label: 'Yellow', note: 'Bible study and midweek.' }];
+  var PROG_SIZES = [
+    { key: 'square', label: 'WhatsApp / Instagram square', W: 210, H: 210, px: 1080 },
+    { key: 'status', label: 'WhatsApp status', W: 150, H: 266.67, px: 1080 },
+    { key: 'a4', label: 'A4 poster', W: 210, H: 297 }];
+  function dparts(iso) { var d = U.parseDate(iso); if (!d) return null; return { dow: U.DAYS[d.getUTCDay()].slice(0, 3).toUpperCase(), d: String(d.getUTCDate()), mon: U.MONTHS[d.getUTCMonth()].slice(0, 3).toUpperCase() }; }
+  function qrInfo(o, f) {
+    var link = String(f.link || '').trim();
+    if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+    if (link) { var short = link.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''); return { url: link, top: /meet\.google|zoom\.|youtu|facebook\.com\/.*live|teams\./i.test(link) ? 'JOIN ONLINE' : 'SCAN TO OPEN', line: short.length > 34 ? short.slice(0, 33) + '…' : short, online: true }; }
+    return { url: o.url, top: 'SCAN FOR MAP & DIRECTIONS', line: o.host + o.path, online: false };
+  }
+  function qrBox(o, f, size, dark) { return '<div style="width:' + size + 'mm;height:' + size + 'mm;flex:none;background:#fff;padding:' + (size * 0.07) + 'mm;border-radius:' + (size * 0.08) + 'mm">' + qr({ url: qrInfo(o, f).url }, dark || NAVY) + '</div>'; }
+  function line1(txt, max, style, cls) { return '<div class="' + (cls || '') + '" style="white-space:nowrap;' + (style || '') + '"><span style="display:inline-block" data-max="' + max + '">' + xe(txt) + '</span></div>'; }
+  function stackLines(t, max) {
+    var w = String(t || 'Programme').trim().split(/\s+/); if (w.length <= 1) return w;
+    var k = Math.min(max || 3, w.length <= 3 ? w.length : Math.ceil(w.length / 2)), total = w.join(' ').length, out = [], cur = '';
+    w.forEach(function (x) { var tgt = total / k; if (cur && (cur + ' ' + x).length > tgt * 1.15 && out.length < k - 1) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; });
+    out.push(cur); return out;
+  }
+  function stack(t, W, cap, colors, extra) {
+    return stackLines(t, 3).map(function (l, i, a) { var c = colors[Math.min(i, colors.length - 1)]; if (i === a.length - 1 && colors.last) c = colors.last;
+      return '<div class="o" style="white-space:nowrap;line-height:.84;letter-spacing:-.045em;color:' + c + ';' + (extra || '') + '"><span style="display:inline-block"' + fit(W, cap) + '>' + xe(l) + '</span></div>'; }).join('');
+  }
+  function hookOf(f) { return f.hook != null ? f.hook : 'Join us!'; }
+  /* ---------- Programme flyers, simple pass: flat colour, one flame, the call line as the hero ---------- */
+  var SIMPLE = {
+    navy: { bg: NAVY, fg: '#fff', acc: YEL, lab: RED, labFg: '#fff', fl: RED, fl2: YEL, logo: 'dark', qrBg: '#fff' },
+    white: { bg: '#fff', fg: NAVY, acc: RED, lab: NAVY, labFg: '#fff', fl: RED, fl2: YEL, logo: 'color', qrBg: '#F1F1F8' },
+    red: { bg: RED, fg: '#fff', acc: YEL, lab: NAVY, labFg: '#fff', fl: YEL, fl2: '#FF8A3D', logo: 'card', qrBg: '#fff' },
+    yellow: { bg: YEL, fg: NAVY, acc: RED, lab: NAVY, labFg: '#fff', fl: RED, fl2: ORA, logo: 'navy', qrBg: '#fff' } };
+  function simpleFlyer(o, f, W, H, key) {
+    var T = SIMPLE[key] || SIMPLE.navy, tall = H > W * 1.3, p = dparts(f.date), q = qrInfo(o, f), photo = key === 'red';
+    var lg = T.logo === 'dark' ? logoOnDark(o) : T.logo === 'navy' ? logo(o, 'navy') : logo(o);
+    var h = '<div class="pg" style="width:' + W + 'mm;height:' + H + 'mm;background:' + T.bg + ';color:' + T.fg + '">';
+    h += '<div style="position:absolute;right:-12mm;bottom:' + (tall ? 26 : 24) + 'mm;width:' + (tall ? 40 : 50) + 'mm;height:' + (tall ? 55 : 68) + 'mm;transform:rotate(12deg)">' + flame(T.fl) + '</div>';
+    h += '<div style="position:absolute;right:' + (tall ? 14 : 22) + 'mm;bottom:' + (tall ? 26 : 24) + 'mm;width:' + (tall ? 17 : 21) + 'mm;height:' + (tall ? 23 : 29) + 'mm;transform:rotate(-8deg)">' + flame(T.fl2) + '</div>';
+    h += '<div style="position:absolute;inset:0;padding:' + (tall ? 12 : 11) + 'mm;display:flex;flex-direction:column">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:center"><div style="' + (T.logo === 'card' ? 'background:#fff;border-radius:2.6mm;padding:2mm 3.4mm;' : '') + 'width:' + (o.national ? 70 : 52) + 'mm">' + lg.replace('<svg', '<svg width="100%"') + '</div>' +
+      (p ? '<div style="text-align:center;line-height:.95"><div class="o" style="font-size:' + (tall ? 4.6 : 4) + 'mm;letter-spacing:.14em;color:' + T.acc + '">' + p.dow + '</div><div class="o" style="font-size:' + (tall ? 15 : 13) + 'mm">' + p.d + '</div><div class="o" style="font-size:' + (tall ? 4.6 : 4) + 'mm;letter-spacing:.14em">' + p.mon + '</div></div>' : '') + '</div>';
+    var tw = photo && !tall ? W * 0.56 : W - 24;
+    var text = '<div style="min-width:0;' + (photo && !tall ? 'width:' + tw + 'mm' : '') + '">' + stack(hookOf(f), tw, tall ? 30 : (photo ? 22 : 30), Object.assign([T.fg], { last: T.acc })) +
+      '<div style="margin-top:' + (tall ? 7 : 5) + 'mm"><span class="o" style="display:inline-block;background:' + T.lab + ';color:' + T.labFg + ';padding:1.4mm 3.4mm 2mm;border-radius:2mm;max-width:' + tw + 'mm;white-space:nowrap"><span style="display:inline-block"' + fit(tw - 8, tall ? 9 : 8) + '>' + xe(f.title || '') + '</span></span></div>' +
+      ([f.preacher ? 'with ' + f.preacher : '', f.bibleText].filter(Boolean).length ? line1([f.preacher ? 'with ' + f.preacher : '', f.bibleText].filter(Boolean).join('  ·  '), tw, 'font-weight:700;font-size:' + (tall ? 4.8 : 4.2) + 'mm;margin-top:3mm') : '') + '</div>';
+    var pic = '';
+    if (photo) { var ps = tall ? 64 : 58; pic = '<div style="width:' + ps + 'mm;height:' + ps + 'mm;flex:none;border-radius:50%;border:1.6mm solid #fff;overflow:hidden;background:' + NAVY + '">' + (f.photoData ? '<img src="' + f.photoData + '" style="width:100%;height:100%;object-fit:cover">' : (f.preacher ? '<div class="o" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:' + ps * 0.34 + 'mm;color:' + YEL + '">' + xe(U.initials(f.preacher)) + '</div>' : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"><div style="width:46%;height:62%">' + flame(YEL) + '</div></div>')) + '</div>'; }
+    h += '<div style="flex:1;display:flex;' + (photo ? (tall ? 'flex-direction:column;justify-content:center;gap:9mm' : 'align-items:center;justify-content:space-between;gap:5mm') : 'flex-direction:column;justify-content:center') + '">' + (photo && tall ? pic + text : text + pic) + '</div>';
+    h += line1([f.timeText, f.venue].filter(Boolean).join('   ·   '), W - 70, 'font-family:Outfit;font-weight:900;font-size:' + (tall ? 5.6 : 5) + 'mm;margin-bottom:' + (tall ? 5 : 4) + 'mm');
+    h += '<div style="display:flex;align-items:center;gap:3.5mm;border-top:.4mm solid ' + (T.fg === '#fff' ? 'rgba(255,255,255,.35)' : 'rgba(27,20,100,.2)') + ';padding-top:' + (tall ? 4.5 : 3.5) + 'mm">' +
+      '<div style="width:' + (tall ? 20 : 16) + 'mm;height:' + (tall ? 20 : 16) + 'mm;flex:none;background:#fff;padding:1.2mm;border-radius:1.6mm">' + qr({ url: q.url }, NAVY) + '</div>' +
+      '<div style="min-width:0"><div class="o" style="font-size:3mm;letter-spacing:.14em;color:' + T.acc + '">' + q.top + '</div>' + line1(q.line, W - 60, 'font-family:Outfit;font-weight:900;font-size:4.8mm;margin-top:.4mm') + '</div></div>';
+    h += '</div>';
+    return h + '</div>';
+  }
+  var PROG_DRAW = {}; PROG_TEMPLATES.forEach(function (t) { PROG_DRAW[t.key] = function (o, f, W, H) { return simpleFlyer(o, f, W, H, t.key); }; });
+  function progFlyer(o, f, tpl, sizeKey) {
+    var S = PROG_SIZES.filter(function (s) { return s.key === sizeKey; })[0] || PROG_SIZES[0];
+    var pg = { W: S.W, H: S.H, name: 'programme-' + (tpl || 'bold') + '-' + S.key, html: (PROG_DRAW[tpl] || PROG_DRAW.navy)(o, f, S.W, S.H) };
+    if (S.px) pg.px = S.px;
+    return pg;
+  }
   function art(page, o) {
     var key = page.html.length + ':' + page.W + 'x' + page.H + ':' + hash(page.html);
     if (cache[key]) return cache[key];
@@ -308,8 +347,8 @@
 
   window.GBMSF_PRINT = {
     base: base, ARROWS: ARROWS, BADGES: BADGES, CERT_TYPES: CERT_TYPES, progLine: progLine,
-    poster: posterPages, posterSquare: posterSquare, posterStatus: posterStatus, signs: signPages, cards: cardPages, semester: semesterPages,
-    badges: badgePages, certs: certPages, rollup: rollupPages,
+    signs: signPages, cards: cardPages, semester: semesterPages,
+    badges: badgePages, certs: certPages, rollup: rollupPages, PROG_TEMPLATES: PROG_TEMPLATES, PROG_SIZES: PROG_SIZES, progFlyer: progFlyer, qrInfo: qrInfo,
     art: art, canvasOf: canvasOf, png: pngOf, pdf: pdf, zip: zip, toData: toData
   };
 })();

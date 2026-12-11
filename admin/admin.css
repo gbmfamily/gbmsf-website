@@ -543,3 +543,5 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .ps-pack small { color: var(--muted, #666); line-height: 1.35; }
 .ps-pack .btn-s { justify-self: start; margin-top: .3rem; }
 .ps-packs-wrap { margin-top: 1.4rem; }
+.mk-rules .field { margin-bottom: .4rem; }
+.mk-rules { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 .8rem; }
