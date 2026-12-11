@@ -193,7 +193,7 @@
       '<section class="section"><div class="container">' + (m.chapters.length > LIMITS.search ? chapterSearch(m) : '') + '<h2 data-group>Campus fellowships</h2><p class="lead" style="max-width:65ch">A full church home on campus: Sunday service, mid-week service, Bible study, prayer and discipleship.</p><div class="grid grid-3" style="margin-bottom:3.5rem" data-search-list>' + m.chapters.filter((c) => c.type === 'campus').map((c) => searchable(X.chapterCard(ctx, c), c)).join('') + '</div>' +
       '<h2 data-group>Cell fellowships</h2><p class="lead" style="max-width:65ch">A smaller GBMSF family that meets in the week for the Word, prayer and fellowship. Members also attend a local church or campus fellowship.</p><div class="grid grid-3" data-search-list>' + m.chapters.filter((c) => c.type === 'cell').map((c) => searchable(X.chapterCard(ctx, c), c)).join('') + '</div><div class="empty" data-search-none hidden>No fellowship matches that yet. Try the state or city, or <a href="' + ctx.url('/contact/') + '">ask us</a>.</div></div></section>' +
       '<section class="section section--mist"><div class="container"><div class="cta-band" style="background:var(--grad-blue)"><div><h2>Your campus isn\'t listed?</h2><p style="color:#DCE8FF">GBMSF is open to students in any recognised university, polytechnic or college. Talk to us about connecting with a fellowship or starting a cell on your campus.</p></div><a class="btn btn--yellow btn--lg" href="' + ctx.url('/contact/') + '">Get in touch</a></div></div></section>';
-    return { path: '/chapters/', title: 'Chapters: campus and cell fellowships', description: 'Find a GBMSF fellowship on your campus: UNILESHA, LAUTECH Ogbomoso and UNIOSUN Osogbo campus fellowships, and FUTA Akure and OAU Ile-Ife cell fellowships.', body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }], data: pins,
+    return { path: '/chapters/', title: 'Chapters: campus and cell fellowships', description: 'Find a GBMSF fellowship on your campus: UNILESA, LAUTECH Ogbomoso and UNIOSUN Osogbo campus fellowships, and FUTA Akure and OAU Ile-Ife cell fellowships.', body, nav: 'chapters', crumbs: [{ name: 'Chapters', path: '/chapters/' }], data: pins,
       jsonld: [{ '@context': 'https://schema.org', '@type': 'ItemList', name: 'GBMSF chapters', itemListElement: m.chapters.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: ctx.abs(c.path), name: c.title })) }] };
   }
 
@@ -688,23 +688,21 @@
   /* settings.redirects [{from:'/old/', to:'/new/'}]: renamed pages (e.g. a chapter slug spelling fix).
      Every page and file under "to" also answers at the same place under "from". */
   function settingsRedirects(ctx, pages, files) {
-    const have = new Set(pages.map((p) => p.path)), out = {};
+    const out = {};
     const norm = (x) => '/' + String(x || '').trim().replace(/^\/+|\/+$/g, '') + '/';
     (Array.isArray(ctx.m.settings.redirects) ? ctx.m.settings.redirects : []).forEach((r) => {
       if (!r || !r.from || !r.to) return;
-      const from = norm(r.from), to = norm(r.to);
-      if (from === to || from === '//') return;
-      pages.filter((p) => p.path.indexOf(to) === 0).forEach((p) => {
-        const old = from + p.path.slice(to.length);
-        if (!have.has(old)) out[old.replace(/^\//, '') + 'index.html'] = redirectHtml(ctx, p.path);
-      });
-      Object.keys(files).filter((f) => f.indexOf(to.slice(1)) === 0 && !/\.html$/.test(f)).forEach((f) => {
-        const old = from.slice(1) + f.slice(to.length - 1);
-        if (!files[old]) out[old] = files[f];
+      const from = norm(r.from).slice(1), to = norm(r.to).slice(1);
+      if (from === to || from === '/') return;
+      Object.keys(files).filter((f) => f.indexOf(to) === 0).forEach((f) => {
+        const old = from + f.slice(to.length);
+        if (files[old] || out[old]) return;
+        out[old] = /(^|\/)index\.html$/.test(f) ? redirectHtml(ctx, '/' + f.replace(/index\.html$/, '')) : files[f];
       });
     });
     return out;
   }
+
 
   /* ---------- Resources: manuals, discipleship guides, Bible study outlines ---------- */
   function resourceCard(ctx, r) {

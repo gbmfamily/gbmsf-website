@@ -5,7 +5,7 @@ People search for things like *"Christian fellowship in LAUTECH"*, *"church near
 ## How to write them
 
 - **Post it under the right chapter.** In the console, set *Posted by* to the chapter so the post lives at `/lautech/blog/...` and shows on that chapter's page.
-- **Name the campus and town naturally** in the title, the first paragraph and one heading. Use the names students actually use: *LAUTECH Ogbomoso*, *Great Ife / OAU*, *FUTA Akure*, *UNIOSUN Osogbo*, *Unilesa / UNILESHA, Ilesa*.
+- **Name the campus and town naturally** in the title, the first paragraph and one heading. Use the names students actually use: *LAUTECH Ogbomoso*, *Great Ife / OAU*, *FUTA Akure*, *UNIOSUN Osogbo*, *UNILESA, Ilesa*.
 - **Be specific and real:** hostel names, landmarks, faculty names, real times. Specific local detail is what AI answer engines quote.
 - **Answer the question in the first two sentences**, then go deeper.
 - **One good photo** (see SHOT-LIST.md) and a link to the chapter page.
@@ -24,11 +24,11 @@ People search for things like *"Christian fellowship in LAUTECH"*, *"church near
 
 ## Campus fellowships
 
-### UNILESHA (University of Ilesha, Ilesa)
-- *A church home for Unilesa students: GBMSF UNILESHA Chapter*
+### UNILESA (University of Ilesa, Ilesa)
+- *A church home for UNILESA students: GBMSF UNILESA Chapter*
 - *New to Ilesa? A student's guide to settling in, from GBMSF*
-- *Sunday worship near the University of Ilesha campus: times and directions*
-- *Why we exist: the story of GBMSF at the University of Ilesha*
+- *Sunday worship near the University of Ilesa campus: times and directions*
+- *Why we exist: the story of GBMSF at the University of Ilesa*
 
 ### LAUTECH (Ladoke Akintola University of Technology, Ogbomoso)
 - *Christian fellowship at LAUTECH Ogbomoso: who we are* (published)

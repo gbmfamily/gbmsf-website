@@ -5,7 +5,7 @@ The goal is fellowship addresses that **send and receive** properly, don't land 
 | Address | Who reads it |
 |---|---|
 | `hello@gbmsf.org` | National Secretariat (general enquiries) |
-| `lautech@gbmsf.org`, `unilesha@gbmsf.org`, `uniosun@gbmsf.org` | Each campus fellowship |
+| `lautech@gbmsf.org`, `unilesa@gbmsf.org`, `uniosun@gbmsf.org` | Each campus fellowship |
 | `futa@gbmsf.org`, `oau@gbmsf.org` (later) | Cell fellowships |
 | `president@`, `secretary@` … (optional) | Whoever holds the office; points to a mailbox, changed at handover |
 
@@ -52,7 +52,7 @@ This doesn't move the domain itself. It stays registered where you bought it.
 1. Go to Zoho Mail's pricing page and choose **Forever Free** → sign up.
 2. Choose **Sign up with a domain I already own** → `gbmsf.org`. The first mailbox you create becomes the **super admin**. Make it `hello@gbmsf.org`, and use the fellowship Gmail as its recovery address.
 3. **Verify the domain:** Zoho shows a TXT record (`zoho-verification=…`). In Cloudflare → **DNS → Records → Add record**: Type `TXT`, Name `@`, Content as Zoho shows. Back in Zoho, press **Verify**.
-4. **Add users:** create `lautech@`, `unilesha@` and `uniosun@`. That is 4 of the 5 free mailboxes, with one spare for a cell later. Give each chapter its own password, and set a recovery phone or email that belongs to the chapter, not to one student.
+4. **Add users:** create `lautech@`, `unilesa@` and `uniosun@`. That is 4 of the 5 free mailboxes, with one spare for a cell later. Give each chapter its own password, and set a recovery phone or email that belongs to the chapter, not to one student.
 5. **Role or extra addresses** (`president@`, `secretary@`, a second cell): in the Zoho admin console, add them as **email aliases** of an existing mailbox, or as a **group** that delivers to several people. If the free plan won't allow it, use the spare mailbox or skip them for now.
 
 ## Step 3: Email DNS records in Cloudflare

@@ -1,5 +1,5 @@
 {
-  "version": "1.37.0",
+  "version": "1.37.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -449,6 +449,12 @@
       "version": "1.37.0",
       "title": "Wall banners for every chapter",
       "installedAt": "2026-12-10T20:33:38.432Z",
+      "files": 7
+    },
+    {
+      "version": "1.37.1",
+      "title": "UNILESA spelling fix",
+      "installedAt": "2026-12-11T08:18:39.246Z",
       "files": 7
     }
   ]

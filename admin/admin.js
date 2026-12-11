@@ -68,7 +68,7 @@
       state.installed = !!state.original['content/settings.json'];
       state.data = parseAll(state.original); state.baseline = null;
       if (state.installed) restoreDraft(); else state.view = 'updates';
-      if (state.installed && fixNames(state.data)) { state.nameFix = true; toast('Spelling fixed: UNILESHA. Press Publish to put it live.'); }
+      if (state.installed && fixNames(state.data)) { state.nameFix = true; toast('Spelling fixed: UNILESA. Press Publish to put it live.'); }
       if (state.installed && fixCampusNames(state.data)) { state.nameFix = true; toast('Chapter names and logos updated (e.g. GBMSF UNIOSUN Osogbo). Press Publish to put it live.'); }
       if (state.installed) { var np = setupPeople(state.data), nd = duplicates(state.data).length; if (np || nd) { state.nameFix = true; toast((np ? np + ' people now have one record each for all their roles. ' : '') + (nd ? nd + ' possible duplicate' + (nd > 1 ? 's' : '') + ' to review in Leaders › Possible duplicates. ' : '') + (np ? 'Press Publish to put it live.' : ''), nd ? 'warn' : 'ok'); } }
       render();
@@ -96,27 +96,35 @@
     Object.keys(d.posts).forEach(function (k) { var q = d.posts[k]; if (!Array.isArray(q.authors) && (q.author || q.authorUnit)) q.authors = [{ name: q.author || '', role: q.authorUnit || '' }]; delete q.author; delete q.authorUnit; });
     return d;
   }
-  /* Chapter-name spelling fixes (1.29.4): UNIILESHA → UNILESHA everywhere, incl. slugs. Old web addresses
-     go into settings.redirects so links keep working. Runs on the live content; Publish saves it. */
-  var NAME_FIXES = [[/uni{2}lesha/gi, function (w) { return w === w.toUpperCase() ? 'UNILESHA' : w.charAt(0) === 'U' ? 'Unilesha' : 'unilesha'; }]];
+  /* Chapter-name spelling fixes (1.37.1): UNIILESHA / UNILESHA → UNILESA, University of Ilesha → University of Ilesa,
+     everywhere incl. slugs. Old web addresses go into settings.redirects so links keep working. Runs on the live
+     content; Publish saves it. */
+  var keepCase = function (to) { return function (w) { return w === w.toUpperCase() ? to.toUpperCase() : w.charAt(0) === w.charAt(0).toUpperCase() ? to.charAt(0).toUpperCase() + to.slice(1) : to; }; };
+  var NAME_FIXES = [[/uni{1,2}lesha/gi, keepCase('unilesa')], [/ilesha/gi, keepCase('ilesa')]];
+  var OLD_PATHS = { unilesa: ['uni' + 'ilesha', 'uni' + 'lesha'] };
   function fixNames(d) {
     var n = 0, moved = [];
     var fix = function (v) { if (typeof v !== 'string' || /(^|\/)media\/|\.(jpe?g|png|webp|gif|svg|pdf|docx?)$/i.test(v)) return v; var o = v; NAME_FIXES.forEach(function (r) { v = v.replace(r[0], r[1]); }); if (v !== o) n++; return v; };
     var walk = function (o) { if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) o[i] = typeof o[i] === 'object' && o[i] ? walk(o[i]) : fix(o[i]); return o; } if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (k.charAt(0) !== '_' && k !== 'redirects') o[k] = typeof o[k] === 'object' && o[k] ? walk(o[k]) : fix(o[k]); }); return o; };
     var rekey = function (obj, pathOf) { Object.keys(obj || {}).forEach(function (k) { var k2 = fix(k); if (k2 !== k && !obj[k2]) { obj[k2] = obj[k]; delete obj[k]; if (pathOf) moved.push([pathOf(k), pathOf(k2)]); } }); };
     var evSlugs = ((d.events && d.events.events) || []).map(function (e) { return e && e.slug; });
-    ['settings', 'about', 'leadership', 'events', 'chapters', 'posts', 'resources', 'scan'].forEach(function (k) { if (d[k]) walk(d[k]); });
+    ['settings', 'about', 'people', 'leadership', 'events', 'chapters', 'posts', 'resources', 'scan'].forEach(function (k) { if (d[k]) walk(d[k]); });
     ((d.events && d.events.events) || []).forEach(function (e, i) { if (e && evSlugs[i] && e.slug !== evSlugs[i]) moved.push(['/events/' + evSlugs[i] + '/', '/events/' + e.slug + '/']); });
     rekey(d.chapters, function (s) { return '/' + s + '/'; });
     rekey(d.posts, function (s) { var p = d.posts[s] || d.posts[fix(s)]; return p && p.chapter && p.chapter !== 'national' ? null : '/blog/' + s + '/'; });
     rekey(d.resources, function (s) { return '/resources/' + s + '/'; });
     if (d.scan) { rekey(d.scan.campuses); rekey(d.scan.questions); }
-    moved = moved.filter(function (m) { return m[0] && m[1]; });
+    Object.keys(OLD_PATHS).forEach(function (k) { if (d.chapters[k]) OLD_PATHS[k].forEach(function (f) { ['/', '/go/', '/brand/'].forEach(function (b) { moved.push([b + f + '/', b + k + '/']); }); }); });
+    // A chapter's other names must not repeat its own short or full name.
+    Object.keys(d.chapters).forEach(function (k) { var c = d.chapters[k]; if (!Array.isArray(c.alsoKnownAs)) return; var seen = {}; [c.shortName, c.name].forEach(function (x) { if (x) seen[String(x).toLowerCase()] = 1; }); var was = c.alsoKnownAs.length; c.alsoKnownAs = c.alsoKnownAs.filter(function (x) { var l = String(x).toLowerCase(); if (seen[l]) return false; seen[l] = 1; return true; }); if (c.alsoKnownAs.length !== was) n++; });
+    moved = moved.filter(function (m) { return m[0] && m[1] && m[0] !== m[1]; });
+    var list = Array.isArray(d.settings.redirects) ? d.settings.redirects : null;
+    (list || []).forEach(function (r) { var t = r && r.to ? fix(r.to) : r && r.to; if (r && t !== r.to) { r.to = t; n++; } });
     if (moved.length) {
-      var list = Array.isArray(d.settings.redirects) ? d.settings.redirects : (d.settings.redirects = []);
-      moved.forEach(function (m) { if (!list.some(function (r) { return r.from === m[0]; })) list.push({ from: m[0], to: m[1] }); });
+      list = list || (d.settings.redirects = []);
+      moved.forEach(function (m) { if (!list.some(function (r) { return r.from === m[0]; })) { list.push({ from: m[0], to: m[1] }); n++; } });
     }
-    return n + moved.length;
+    return n;
   }
   /* Campus chapter names (1.30.0, constitution 7.4.4): a chapter whose university has more than one campus is
      "GBMSF <short> <campus>". Updates the logo line ("UNIOSUN CHAPTER" → "UNIOSUN OSOGBO") and "GBMSF UNIOSUN"
