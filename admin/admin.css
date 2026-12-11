@@ -530,3 +530,16 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .ps-size { font-weight: 700; color: #1B1464; }
 .ps-card small { color: var(--muted, #666); line-height: 1.35; }
 .ps-for-tag { margin-top: .5rem; justify-self: start; font-size: .74rem; font-weight: 700; background: #EEF0F8; color: #1B1464; border-radius: 999px; padding: .2rem .6rem; }
+/* Print kit pages + packs (1.42.0) */
+.mk-pics { display: flex; flex-wrap: wrap; gap: .8rem; align-items: flex-start; justify-content: center; }
+.mk-img { max-width: 100%; height: auto; box-shadow: 0 1px 6px rgba(0, 0, 0, .18); background: #fff; border-radius: 2px; }
+.mk-pics .mk-img:only-child { max-width: 100%; }
+.mk-pics .mk-img:not(:only-child) { max-width: calc(50% - .4rem); }
+.mk-checks { display: grid; gap: .35rem; margin: .4rem 0 .9rem; }
+.mk-checks label { display: flex; gap: .4rem; align-items: baseline; font-size: .92rem; cursor: pointer; }
+.mk-team { max-height: 260px; overflow: auto; border: 1px solid #E4E4F1; border-radius: 12px; padding: .6rem .8rem; }
+.ps-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .8rem; margin-top: .6rem; }
+.ps-pack { display: grid; gap: .3rem; align-content: start; border: 1px dashed #C9C8E2; border-radius: 16px; padding: 1rem; }
+.ps-pack small { color: var(--muted, #666); line-height: 1.35; }
+.ps-pack .btn-s { justify-self: start; margin-top: .3rem; }
+.ps-packs-wrap { margin-top: 1.4rem; }

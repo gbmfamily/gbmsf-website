@@ -1764,22 +1764,34 @@
     ['Website', [['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['analytics', 'Analytics', 'chart'], ['updates', 'Updates', 'download']]]
   ];
   /* Print studio (1.41.0): everything the console makes for printing, in one place. Each opens its own page. */
+  var MAKE = {
+    poster: { name: 'Programme poster', ic: 'ticket', size: 'A4 + WhatsApp pictures', note: 'For one programme from the Calendar. Poster, WhatsApp square and status picture.' },
+    cards: { name: 'First-timer cards', ic: 'user', size: 'A4 · 4 per page', note: 'Black and white. Name, phone, department, who invited them.' },
+    signs: { name: 'Direction signs', ic: 'directions', size: 'A4 landscape', note: 'Black and white arrows to the venue. Right, left, straight on.' },
+    rollup: { name: 'Roll-up banner', ic: 'banner', size: '85 × 200 cm', note: 'Stands at the gate or entrance. Weekly programmes, QR code.' },
+    semester: { name: 'Semester programme', ic: 'calendar', size: 'A4', note: 'Every special date this semester on one page, from the Calendar.' },
+    badges: { name: 'Name badges', ic: 'users', size: 'ID card holder · 2 sizes', note: 'Portrait cards for the team, with photo and office.', national: true },
+    certs: { name: 'Certificates', ic: 'doc', size: 'A4 landscape', note: 'Completion, service, participation, appreciation. Names stay on this computer.', national: true } };
+  var PI = function (k) { var M = MAKE[k]; return { view: 'make', sub: k, name: M.name, ic: M.ic, size: M.size, note: M.note, chapter: true, national: M.national }; };
   var PRINT_ITEMS = [
     { group: 'Hand out', items: [
       { view: 'flyers', name: 'Venue flyers', ic: 'flyer', size: 'A4 · 4 or 6 per page', note: 'Black and white. Venue, weekly programmes, QR code.', chapter: true },
+      PI('poster'), PI('cards'),
       { view: 'scan', sub: 'posters', name: 'Scan & Discover posters', ic: 'qr', size: 'A4 / A3 posters', note: 'Gospel and riddle posters with a QR code.' }] },
     { group: 'Put up', items: [
       { view: 'banners', name: 'Wall banner', ic: 'banner', size: '5 × 7 ft', note: 'Welcome banner for the venue wall.', chapter: true },
-      { view: 'backdrops', name: 'Backdrop', ic: 'frame', size: '8 × 8 ft · 5 templates', note: 'For a stage or a photo spot.', chapter: true }] },
+      { view: 'backdrops', name: 'Backdrop', ic: 'frame', size: '8 × 8 ft · 5 templates', note: 'For a stage or a photo spot.', chapter: true },
+      PI('rollup'), PI('signs'), PI('semester')] },
+    { group: 'Team', items: [PI('badges'), PI('certs')] },
     { group: 'Office', items: [
       { view: 'letters', name: 'Letterheads', ic: 'mail', size: 'Word (.docx) · A4', note: 'Official letters for the national team and every chapter.' },
       { view: 'chapters', name: 'Logo files', ic: 'shield', size: 'SVG · PNG', note: 'The chapter logo, colour and white.', chapter: true }] }];
-  var PRINT_VIEWS = { flyers: 1, banners: 1, backdrops: 1, letters: 1 };
+  var PRINT_VIEWS = { flyers: 1, banners: 1, backdrops: 1, letters: 1, make: 1 };
   /* ---------- Find anything: chapters, people, posts, events, resources, settings ---------- */
   function searchIndex() {
     var out = [], d = state.data, add = function (label, hint, fn, ic) { if (label) out.push({ label: String(label), hint: hint || '', go: fn, ic: ic || 'search' }); };
     NAV.forEach(function (g) { g[1].forEach(function (n) { add(n[1], 'Page', function () { go(n[0]); }, n[2] === 'flame' ? 'pin' : n[2]); }); });
-    PRINT_ITEMS.forEach(function (g) { g.items.forEach(function (it) { if (it.view !== 'chapters') add(it.name, 'Print studio · ' + it.size, function () { go(it.view, it.sub); }, it.ic); }); });
+    PRINT_ITEMS.forEach(function (g) { g.items.forEach(function (it) { if (it.view !== 'chapters') add(it.name, 'Print studio · ' + it.size, function () { if (it.view === 'make') go('make', it.sub, state.printFor); else go(it.view, it.sub); }, it.ic); }); });
     chapters().forEach(function (c) {
       var nm = c.shortName + (c.campus ? ' ' + c.campus : ''), slug = c._slug;
       add('GBMSF ' + nm, (c.name || '') + ' · chapter details', function () { go('chapters', slug); }, 'pin');
@@ -2950,13 +2962,13 @@
   /* ---------- Print studio (1.41.0) ---------- */
   function printView() {
     var list = chapters();
-    var out = [head('Print studio', 'Flyers, banners, backdrops, letterheads and posters. Pick a chapter, then what to make.')];
+    var out = [head('Print studio', 'Flyers, posters, badges, certificates, banners and more. Pick a chapter, then what to make.')];
     if (!list.length) return out.concat([h('section', { class: 'panel' }, h('p', null, 'Add a chapter first.'))]);
     var slug = state.printFor && state.data.chapters[state.printFor] ? state.printFor : list[0]._slug;
     var sel = h('select', { onchange: function (e) { state.printFor = e.target.value; render(); } }, optionNodes(chapterOptions()));
     sel.value = slug;
     var c = state.data.chapters[slug], nm = 'GBMSF ' + c.shortName + (c.campus ? ' ' + c.campus : '');
-    var open = function (it) { if (it.view === 'chapters') { openSection('chapter', 'Basics'); go('chapters', slug); } else go(it.view, it.chapter ? slug : it.sub); };
+    var open = function (it) { if (it.view === 'chapters') { openSection('chapter', 'Basics'); go('chapters', slug); } else if (it.view === 'make') go('make', it.sub, slug); else go(it.view, it.chapter ? slug : it.sub); };
     out.push(h('section', { class: 'panel ps-for' }, h('label', { class: 'field', style: { margin: 0 } }, h('span', { class: 'field__label' }, 'Chapter'), sel)));
     PRINT_ITEMS.forEach(function (g) {
       out.push(h('h2', { class: 'h3 ps-grp' }, g.group));
@@ -2964,10 +2976,253 @@
         return h('button', { type: 'button', class: 'ps-card', onclick: function () { open(it); } },
           h('span', { class: 'ps-ic', html: G.icons[it.ic] || '' }),
           h('b', null, it.name), h('small', { class: 'ps-size' }, it.size), h('small', null, it.note),
-          h('span', { class: 'ps-for-tag' }, it.chapter ? 'For ' + nm : it.view === 'letters' ? 'National + every chapter' : 'All campuses'));
+          h('span', { class: 'ps-for-tag' }, it.national ? 'For ' + nm + ' or National' : it.chapter ? 'For ' + nm : it.view === 'letters' ? 'National + every chapter' : 'All campuses'));
       })));
     });
+    out.push(packsPanel(slug));
     return out;
+  }
+  /* ---------- Print kit items (1.42.0): posters, signs, cards, semester card, badges, certificates, roll-up ---------- */
+  var CERT_COURSES = ['Foundational class', 'Workers’ training', 'Leadership training'];
+  var mkPhotos = {};
+  function mkForm(key, who) { state.mk = state.mk || {}; var k = key + '@' + who; return state.mk[k] = state.mk[k] || {}; }
+  function mkWhoName(who) { if (who === 'national') return 'GBMSF National'; var c = state.data.chapters[who]; return c ? 'GBMSF ' + c.shortName + (c.campus ? ' ' + c.campus : '') : who; }
+  function mkFile(who, what) { return mkWhoName(who).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + what; }
+  function mkOcc(who) {
+    var t = today(), c = state.data.chapters[who]; if (!c) return [];
+    G.calendar.migrate(c);
+    return G.calendar.occurrences(c, { from: t, to: U.addDays(t, 120), events: eventsFor(who), today: t }).filter(function (x) { return !x.cancelled; });
+  }
+  function mkOccLabel(x) { return U.fmtDate(x.date, 'short').replace(/, \d{4}$/, '') + ' · ' + U.weekday(x.date).slice(0, 3) + ' · ' + (x.topic ? x.topic + ' (' + x.title + ')' : x.title); }
+  /* The current team, one entry per person (two offices = office + also) */
+  function mkTeam(who) {
+    var t = today(), L = state.data.leadership || {}, nat = who === 'national';
+    var sess = nat ? (L.national || []) : ((state.data.chapters[who] || {}).executives || []);
+    var cur = G.model.currentSession(sess, t) || sess[0];
+    if (!cur) return { session: '', people: [] };
+    var by = {}, out = [];
+    (cur.members || cur.people || []).forEach(function (m) {
+      var pr = personById(m.person), name = String((pr && pr.name) || m.name || '').trim(); if (!name) return;
+      var k = m.person || name.toLowerCase(), e = by[k], photo = m.photo || (pr && pr.photo) || '';
+      if (!e) { e = by[k] = { key: k, name: name, offices: [], photo: photo }; out.push(e); }
+      if (m.office) { if (m.main) e.offices.unshift(m.office); else e.offices.push(m.office); }
+      if (!e.photo) e.photo = photo;
+    });
+    var foot = (nat ? 'National Cabinet' : 'Executive') + (cur.session ? ' · ' + cur.session : '');
+    var vp = function (x) { return x && x.length > 26 ? x.replace(/^Vice[- ]President,?\s*/i, 'VP, ') : x || ''; };
+    out.forEach(function (e) { e.offices = e.offices.map(vp); e.office = e.offices[0] || ''; e.also = e.offices[1] || ''; e.foot = foot; });
+    if (nat) (L.coordinators || []).filter(function (p) { return p.current && p.name; }).forEach(function (p) { out.push({ key: 'coord:' + p.name, name: (p.title ? p.title + ' ' : '') + p.name, office: 'National Coordinator', also: '', photo: p.photo || '', foot: 'GBMSF National' }); });
+    return { session: cur.session || '', people: out, foot: foot };
+  }
+  function mkLines(s) { return String(s || '').split(/\n/).map(function (l) { return l.split('|').map(function (x) { return x.trim(); }); }).filter(function (p) { return p[0]; }); }
+  function mkPhoto(url) {
+    if (!url) return Promise.resolve('');
+    var u = mediaUrl(url);
+    if (mkPhotos[u] != null) return Promise.resolve(mkPhotos[u]);
+    return window.GBMSF_PRINT.toData(u).then(function (d) { return (mkPhotos[u] = d || ''); }, function () { return (mkPhotos[u] = ''); });
+  }
+  /* Defaults for each item, filled once per chapter (editing a field keeps the edit) */
+  function mkDefaults(key, who, f, o) {
+    if (key === 'poster') {
+      var occ = mkOcc(who), x = occ.filter(function (q) { return q.key + '|' + q.date === f.occ; })[0];
+      if (!x && f.occ !== 'own') { x = occ.filter(function (q) { return q.kind === 'event'; })[0] || occ[0]; if (x) f.occ = x.key + '|' + x.date; }
+      if (x && f.filled !== f.occ) {
+        f.filled = f.occ;
+        f.kicker = x.kind === 'event' ? (x.national ? 'NATIONAL PROGRAMME' : 'SPECIAL PROGRAMME') : 'THIS ' + U.weekday(x.date).toUpperCase();
+        f.title = x.topic || x.title;
+        f.line = x.topic ? x.title + (x.preacher ? ' with ' + x.preacher : '') + '.' : (x.notes ? U.truncate(x.notes, 90) : 'Come as you are. Bring a friend.');
+        f.dateText = U.fmtDate(x.date, 'long') + (x.endDate ? ' – ' + U.fmtDate(x.endDate, 'long') : '');
+        f.timeText = U.fmtTimes(x.time, x.endTime).replace('–', ' – ');
+        f.venue = (/^(venue )?(to be )?(confirmed|announced|tba|tbc)\.?$/i.test(String(x.venue || '').trim()) ? '' : x.venue) || o.venue || '';
+        f.extra = '';
+      }
+      if (!x && f.filled == null) { f.filled = 'own'; f.kicker = 'SPECIAL PROGRAMME'; f.title = 'Welcome Home Service'; f.line = 'Come as you are. Bring a friend.'; f.dateText = ''; f.timeText = ''; f.venue = o.venue; f.extra = ''; }
+    }
+    if (key === 'signs' && f.venue == null) { f.venue = o.venue; f.bottom = window.GBMSF_PRINT.progLine(o); f.arrows = ['right', 'left', 'up']; }
+    if (key === 'rollup' && f.tagline == null) f.tagline = 'Your campus family.';
+    if (key === 'semester' && f.dates == null) {
+      var c = state.data.chapters[who], t = today(), sem = G.calendar.semesterOf(c, t) || G.calendar.nextSemester(c, t);
+      var from = sem ? sem.from : t, to = sem && sem.to ? sem.to : U.addDays(from, 120);
+      var team = mkTeam(who);
+      f.session = (team.session ? team.session + ' session' : '').toUpperCase();
+      f.semester = sem && sem.name ? sem.name : 'This semester';
+      G.calendar.migrate(c);
+      f.dates = G.calendar.occurrences(c, { from: from < t ? t : from, to: to, events: eventsFor(who), today: t })
+        .filter(function (x) { return !x.cancelled && (x.kind === 'event' || x.topic); }).slice(0, 14)
+        .map(function (x) { return x.date + ' | ' + (x.topic || x.title) + ' | ' + U.fmtTime(x.time); }).join('\n');
+    }
+    if (key === 'badges' && f.size == null) { f.size = 'id'; f.off = {}; f.extra = ''; }
+    if (key === 'certs' && f.type == null) {
+      f.type = 'completion'; f.course = (state.data.settings.certCourses || CERT_COURSES)[0]; f.names = '';
+      f.sign1 = who === 'national' ? 'National President' : 'President, ' + mkWhoName(who);
+      f.sign2 = who === 'national' ? 'National Coordinator' : 'General Secretary';
+      f.dateText = U.fmtDate(today());
+    }
+  }
+  /* The pages for an item (Promise: photos load first) */
+  function mkPages(key, who, f) {
+    var P = window.GBMSF_PRINT, o = P.base(state.data, who);
+    mkDefaults(key, who, f, o);
+    if (key === 'poster') return Promise.resolve({ o: o, pages: P.poster(o, f).concat([P.posterSquare(o, f), P.posterStatus(o, f)]) });
+    if (key === 'cards') return Promise.resolve({ o: o, pages: P.cards(o) });
+    if (key === 'signs') return Promise.resolve({ o: o, pages: P.signs(o, f) });
+    if (key === 'rollup') return Promise.resolve({ o: o, pages: P.rollup(o, f) });
+    if (key === 'semester') {
+      var dates = mkLines(f.dates).map(function (p) { var iso = /^\d{4}-\d\d-\d\d$/.test(p[0]); return { when: iso ? U.fmtDate(p[0], 'dm') : p[0], day: iso ? U.weekday(p[0]) : '', title: p[1] || '', time: p[2] || '' }; });
+      return Promise.resolve({ o: o, pages: P.semester(o, { session: f.session, semester: f.semester, dates: dates }) });
+    }
+    if (key === 'badges') {
+      var team = mkTeam(who), list = team.people.filter(function (p) { return !f.off[p.key]; });
+      mkLines(f.extra).forEach(function (p) { list.push({ name: p[0], office: p[1] || '', also: p[2] || '', photo: '', foot: team.foot || mkWhoName(who) }); });
+      var sample = !list.length; if (sample) list = [{ name: 'Your Name', office: 'Office', photo: '', foot: team.foot || mkWhoName(who) }];
+      return Promise.all(list.map(function (p) { return mkPhoto(p.photo); })).then(function (ph) {
+        return { o: o, count: sample ? 0 : list.length, pages: P.badges(o, list.map(function (p, i) { return { name: p.name, office: p.office, also: p.also, photoData: ph[i], foot: p.foot }; }), f.size) };
+      });
+    }
+    if (key === 'certs') {
+      var T = P.CERT_TYPES.filter(function (x) { return x.key === f.type; })[0] || P.CERT_TYPES[0];
+      var people = mkLines(f.names).map(function (p) { return { name: p[0], what: p[1] || '' }; });
+      var cf = { title: T.title, lead: T.lead, verse: T.verse, ref: T.ref, course: f.type === 'service' ? '' : f.course, sign1: f.sign1, sign2: f.sign2, dateText: f.dateText };
+      return Promise.resolve({ o: o, count: people.length, pages: P.certs(o, cf, people) });
+    }
+    return Promise.reject(new Error('Unknown item'));
+  }
+  function mkDownload(blob, name) { var el = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.appendChild(el); el.click(); el.remove(); }
+  function makeView() {
+    var P = window.GBMSF_PRINT, key = MAKE[state.sub] ? state.sub : 'poster', M = MAKE[key], list = chapters();
+    var out = [head(M.name, M.note)];
+    if (!list.length) return out.concat([h('section', { class: 'panel' }, h('p', null, 'Add a chapter first.'))]);
+    var who = state.sub2 && (state.data.chapters[state.sub2] || (M.national && state.sub2 === 'national')) ? state.sub2 : (state.printFor && state.data.chapters[state.printFor] ? state.printFor : list[0]._slug);
+    if (who !== 'national') state.printFor = who;
+    var f = mkForm(key, who);
+    var sel = h('select', { onchange: function (e) { go('make', key, e.target.value); } }, (M.national ? [h('option', { value: 'national' }, 'GBMSF National')] : []).concat(optionNodes(chapterOptions())));
+    sel.value = who;
+    var pics = h('div', { class: 'mk-pics' }, h('span', { class: 'muted small' }, 'Drawing…'));
+    var info = h('p', { class: 'muted small', style: { margin: '.4rem 0 0' } }, '');
+    var status = h('p', { class: 'muted small bn-status' }, '');
+    var made = mkPages(key, who, f), busy = false;
+    var stamp = state.mkStamp = (state.mkStamp || 0) + 1;
+    made.then(function (r) {
+      info.textContent = r.pages.length + (r.pages.length === 1 ? ' page' : ' pages') + (key === 'badges' ? (r.count ? ' · ' + r.count + ' badges' : ' · sample only: tick or type names') : key === 'certs' ? ' · ' + (r.count || 'no') + ' names' : '');
+      var show = r.pages.slice(0, key === 'poster' ? 3 : 2);
+      return show.reduce(function (p, pg, i) { return p.then(function (arr) { return P.canvasOf(pg, pg.W > pg.H ? 900 : 640).then(function (cv) { arr.push(cv); return arr; }); }); }, Promise.resolve([])).then(function (cvs) {
+        if (stamp !== state.mkStamp) return;
+        pics.innerHTML = ''; cvs.forEach(function (cv, i) { cv.className = 'mk-img'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.name + ', page ' + (i + 1)); pics.appendChild(cv); });
+      });
+    }).catch(function (e) { pics.textContent = 'Could not draw this: ' + e.message; });
+    function run(label, fn, name) {
+      if (busy) return; busy = true; status.textContent = label + '…';
+      made.then(function (r) { return fn(r, function (i, n) { status.textContent = label + '… ' + Math.round(i / n * 100) + '%'; }); })
+        .then(function (blob) { mkDownload(blob, name); status.textContent = 'Downloaded ' + name + ' (' + (blob.size / 1048576).toFixed(1) + ' MB).'; })
+        .catch(function (e) { status.textContent = ''; toast(e.message, 'err'); })
+        .then(function () { busy = false; });
+    }
+    var set = function (k) { return function (e) { f[k] = e.target.value; render(); }; };
+    var inp = function (label, k, ph, help) { return h('label', { class: 'field' }, h('span', { class: 'field__label' }, label), h('input', { type: 'text', value: f[k] || '', placeholder: ph || '', onchange: set(k) }), help ? h('span', { class: 'field__help' }, help) : null); };
+    var area = function (label, k, rows, ph, help) { return h('label', { class: 'field' }, h('span', { class: 'field__label' }, label), h('textarea', { rows: rows, placeholder: ph || '', onchange: set(k) }, f[k] || ''), help ? h('span', { class: 'field__help' }, help) : null); };
+    var pick = function (opts, k) { return h('div', { class: 'bd-sizes' }, opts.map(function (x) { return h('button', { type: 'button', class: x[0] === f[k] ? 'btn-p' : 'btn-g', 'aria-pressed': String(x[0] === f[k]), onclick: function () { f[k] = x[0]; render(); } }, x[1]); })); };
+    var opts = [], dl = [], file = function (w) { return mkFile(who, w); };
+    var pdfBtn = function (label, what, pick) { return h('button', { class: dl.length ? 'btn-g' : 'btn-p', onclick: function () { run('Making the PDF', function (r, step) { return P.pdf(pick ? pick(r.pages) : r.pages, mkWhoName(who) + ' ' + M.name, step); }, file(what) + '.pdf'); } }, label); };
+    var pngBtn = function (label, what, i) { return h('button', { class: 'btn-g', onclick: function () { run('Making the picture', function (r) { return P.png(r.pages[i]); }, file(what) + '.png'); } }, label); };
+    if (key === 'poster') {
+      var occ = mkOcc(who);
+      var os = h('select', { onchange: function (e) { f.occ = e.target.value; if (f.occ === 'own') f.filled = 'own'; render(); } },
+        occ.slice(0, 40).map(function (x) { return h('option', { value: x.key + '|' + x.date }, mkOccLabel(x)); }).concat([h('option', { value: 'own' }, 'Type my own')]));
+      os.value = f.occ || 'own';
+      opts.push(h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Programme'), os, h('span', { class: 'field__help' }, occ.length ? 'From the Calendar, next 4 months. Picking one fills the words below.' : 'Nothing in the Calendar for the next 4 months. Type the details below.')),
+        inp('Small line on top', 'kicker', 'SPECIAL PROGRAMME'), inp('Title', 'title', 'Welcome Home Service', 'The last word goes in a red label.'), inp('One line about it', 'line'),
+        h('div', { class: 'grid2' }, inp('Date', 'dateText', 'Sunday, 17 January 2027'), inp('Time', 'timeText', '9 – 11am')), inp('Venue', 'venue', o_venueHint(who)), inp('Extra (poster only)', 'extra', 'Refreshments after service'));
+      dl.push(pdfBtn('Poster PDF (A4)', 'poster-A4', function (p) { return [p[0]]; }), pngBtn('WhatsApp square', 'whatsapp-square', 1), pngBtn('WhatsApp status', 'whatsapp-status', 2),
+        h('button', { class: 'btn-g', onclick: function () { run('Making all three', function (r, step) { return P.pdf([r.pages[0]], M.name, step).then(function (pd) { return Promise.all([P.png(r.pages[1]), P.png(r.pages[2])]).then(function (pn) { return P.zip([{ name: file('poster-A4.pdf'), blob: pd }, { name: file('whatsapp-square.png'), blob: pn[0] }, { name: file('whatsapp-status.png'), blob: pn[1] }]); }); }); }, file('programme-poster') + '.zip'); } }, 'All three (zip)'));
+    }
+    if (key === 'signs') {
+      var arrows = f.arrows || [];
+      opts.push(h('span', { class: 'field__label' }, 'Arrows (one page each)'), h('div', { class: 'mk-checks' }, P.ARROWS.map(function (a) { return h('label', null, h('input', { type: 'checkbox', checked: arrows.indexOf(a[0]) > -1 || null, onchange: function (e) { f.arrows = P.ARROWS.map(function (x) { return x[0]; }).filter(function (k) { return k === a[0] ? e.target.checked : arrows.indexOf(k) > -1; }); render(); } }), ' ' + a[2]); })),
+        inp('Venue', 'venue', 'e.g. Lecture Theatre 2'), inp('Bottom line', 'bottom', 'Sunday service 9am'));
+      dl.push(pdfBtn('Print PDF (A4)', 'direction-signs'));
+    }
+    if (key === 'cards') { opts.push(h('p', { class: 'muted small' }, 'Nothing to fill in: the logo and QR code come from the chapter. Print one page, photocopy, cut into 4.')); dl.push(pdfBtn('Print PDF (A4)', 'first-timer-cards')); }
+    if (key === 'rollup') { opts.push(inp('Tagline', 'tagline', 'Your campus family.')); dl.push(pdfBtn('Print PDF (85 × 200 cm)', 'roll-up-85x200cm')); }
+    if (key === 'semester') {
+      opts.push(h('div', { class: 'grid2' }, inp('Session', 'session', '2026/2027 SESSION'), inp('Semester', 'semester', 'First semester')),
+        area('Dates', 'dates', 8, '2027-01-17 | Welcome Home Service | 9am', 'One per line: date | what | time. Filled from the Calendar (special programmes and dates with a topic). Up to 14. Left empty, the card gets lines to write on.'),
+        h('button', { type: 'button', class: 'btn-s btn-s--ghost', style: { marginBottom: '.6rem' }, onclick: function () { f.dates = null; render(); } }, 'Fill again from the Calendar'));
+      dl.push(pdfBtn('Print PDF (A4)', 'semester-programme'));
+    }
+    if (key === 'badges') {
+      var team = mkTeam(who);
+      opts.push(h('span', { class: 'field__label' }, 'Size'), pick(P.BADGES.map(function (b) { return [b.key, b.label + ' · ' + b.size]; }), 'size'),
+        h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, (P.BADGES.filter(function (b) { return b.key === f.size; })[0] || P.BADGES[0]).note),
+        h('span', { class: 'field__label' }, 'Current team' + (team.session ? ' (' + team.session + ')' : '')),
+        team.people.length ? h('div', { class: 'mk-checks mk-team' }, team.people.map(function (p) { return h('label', null, h('input', { type: 'checkbox', checked: !f.off[p.key] || null, onchange: function (e) { if (e.target.checked) delete f.off[p.key]; else f.off[p.key] = 1; render(); } }), ' ', h('b', null, p.name), h('small', { class: 'muted' }, ' ' + p.office + (p.also ? ' + ' + p.also : ''))); }))
+          : h('p', { class: 'muted small' }, 'No current team yet. Add it in Leaders & executives, or type names below.'),
+        h('p', { class: 'muted small' }, 'Two offices: give the person one entry with both offices (★ marks the main one). Photos come from Leaders & executives.'),
+        area('More badges (workers, guests)', 'extra', 4, 'Esther Bello | Worker | Ushering unit', 'One per line: name | office | second office. Only used on this computer: not saved, not published.'));
+      dl.push(pdfBtn('Print PDF (A4)', 'badges-' + f.size));
+    }
+    if (key === 'certs') {
+      var courses = state.data.settings.certCourses || CERT_COURSES;
+      var cs = h('select', { onchange: function (e) { if (e.target.value === '+') { var n = prompt('Name of the course or programme:'); if (n && n.trim()) { state.data.settings.certCourses = courses.concat([n.trim()]); markDirty(); f.course = n.trim(); } } else f.course = e.target.value; render(); } },
+        courses.map(function (c) { return h('option', { value: c }, c); }).concat([h('option', { value: '+' }, 'Add a course…')]));
+      cs.value = courses.indexOf(f.course) > -1 ? f.course : courses[0]; if (courses.indexOf(f.course) < 0) f.course = courses[0];
+      var team2 = mkTeam(who);
+      opts.push(h('span', { class: 'field__label' }, 'Kind'), pick(P.CERT_TYPES.map(function (t) { return [t.key, t.label]; }), 'type'),
+        f.type === 'service' ? h('p', { class: 'muted small', style: { margin: '.4rem 0 .9rem' } }, 'Each line: name | office and session, e.g. Grace Okon | General Secretary, 2025/2026.')
+          : h('label', { class: 'field', style: { marginTop: '.6rem' } }, h('span', { class: 'field__label' }, f.type === 'appreciation' ? 'For' : 'Course or programme'), cs, h('span', { class: 'field__help' }, 'The list is saved with the site settings. Names are not.')),
+        area('Names', 'names', 8, f.type === 'service' ? 'Grace Okon | General Secretary, 2025/2026' : 'One name per line', 'One certificate per name. Only used on this computer: never saved, never published.'),
+        team2.people.length ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { f.names = team2.people.map(function (p) { return p.name + (f.type === 'service' ? ' | ' + p.office + (p.also ? ' and ' + p.also : '') + (team2.session ? ', ' + team2.session : '') : ''); }).join('\n'); render(); } }, 'Fill with the current team') : null,
+        h('div', { class: 'grid2', style: { marginTop: '.8rem' } }, inp('Signature 1', 'sign1'), inp('Signature 2', 'sign2')), inp('Date', 'dateText'));
+      dl.push(pdfBtn('Print PDF (A4)', 'certificates'));
+    }
+    if (key !== 'poster') dl.push(pngBtn('Preview PNG', key + '-preview', 0));
+    out.push(h('div', { class: 'bn-wrap' },
+      h('section', { class: 'panel bn-left' }, pics, info),
+      h('section', { class: 'panel bn-right' },
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, M.national ? 'From' : 'Chapter'), sel),
+        opts, h('h2', { class: 'h3' }, 'Download'), h('div', { class: 'row' }, dl), status)));
+    return out;
+  }
+  function o_venueHint(who) { var c = state.data.chapters[who] || {}; return String((c.venue || {}).name || 'e.g. Lecture Theatre 2'); }
+  /* ---------- Packs: several items in one zip ---------- */
+  var PACKS = [
+    { key: 'semester', name: 'New semester pack', note: 'Venue flyers, direction signs, first-timer cards and the semester programme.', items: ['flyers4', 'signs', 'cards', 'semester'] },
+    { key: 'programme', name: 'Programme pack', note: 'Poster, WhatsApp square and status picture for the next special programme.', items: ['poster'] },
+    { key: 'freshers', name: 'Freshers’ week pack', note: 'Everything for welcoming new students: flyers, signs, cards, poster and roll-up.', items: ['flyers6', 'signs', 'cards', 'poster', 'rollup'] },
+    { key: 'team', name: 'Team pack', note: 'Name badges for the current team in both sizes.', items: ['badges-id', 'badges-large'] }];
+  function runPack(pk, who, done) {
+    var P = window.GBMSF_PRINT, files = [], nm = function (w, ext) { return mkFile(who, w) + ext; };
+    var steps = pk.items.map(function (it) {
+      return function (say) {
+        if (/^flyers/.test(it)) {
+          var F = window.GBMSF_FLYER, B = window.GBMSF_BANNER, o = F.dataFor(state.data, who, { per: it.slice(6) });
+          say('Venue flyers'); return B.build(o).then(function (a) { return F.pdf(a, 600); }).then(function (bl) { files.push({ name: nm('venue-flyers-' + it.slice(6) + '-per-A4', '.pdf'), blob: bl }); });
+        }
+        var key = it.split('-')[0], f = Object.assign({}, mkForm(key, who));
+        if (key === 'badges') { f.size = it.split('-')[1]; f.off = f.off || {}; }
+        say(MAKE[key].name);
+        return mkPages(key, who, f).then(function (r) {
+          if (key === 'poster') return P.pdf([r.pages[0]], 'Poster').then(function (pd) { files.push({ name: nm('poster-A4', '.pdf'), blob: pd }); return P.png(r.pages[1]); })
+            .then(function (a) { files.push({ name: nm('whatsapp-square', '.png'), blob: a }); return P.png(r.pages[2]); }).then(function (a) { files.push({ name: nm('whatsapp-status', '.png'), blob: a }); });
+          var what = { signs: 'direction-signs', cards: 'first-timer-cards', semester: 'semester-programme', rollup: 'roll-up-85x200cm', badges: 'badges-' + f.size }[key];
+          return P.pdf(r.pages, MAKE[key].name).then(function (pd) { files.push({ name: nm(what, '.pdf'), blob: pd }); });
+        });
+      };
+    });
+    var i = 0;
+    return steps.reduce(function (p, s) { return p.then(function () { i++; return s(function (what) { done(what + ' (' + i + ' of ' + steps.length + ')…'); }); }); }, Promise.resolve())
+      .then(function () { return P.zip(files); });
+  }
+  function packsPanel(slug) {
+    var status = h('p', { class: 'muted small bn-status' }, ''), busy = false;
+    return h('section', { class: 'panel ps-packs-wrap' }, h('h2', { class: 'h3', style: { marginTop: 0 } }, 'Packs'), h('p', { class: 'muted small' }, 'Several things in one zip, for ' + mkWhoName(slug) + '. Each uses the words you last typed on its page.'),
+      h('div', { class: 'ps-packs' }, PACKS.map(function (pk) {
+        return h('div', { class: 'ps-pack' }, h('b', null, pk.name), h('small', null, pk.note), h('button', { type: 'button', class: 'btn-s', onclick: function () {
+          if (busy) return; busy = true;
+          runPack(pk, slug, function (t) { status.textContent = 'Making ' + t; })
+            .then(function (z) { var n = mkFile(slug, pk.key + '-pack') + '.zip'; mkDownload(z, n); status.textContent = 'Downloaded ' + n + ' (' + (z.size / 1048576).toFixed(1) + ' MB).'; })
+            .catch(function (e) { status.textContent = ''; toast(e.message, 'err'); }).then(function () { busy = false; });
+        } }, 'Download zip'));
+      })), status);
   }
   function universities() { return G.model.uniList(state.data.settings, chapters()); }
   function addUniversity() {
@@ -3042,7 +3297,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, backdrops: backdropsView, flyers: flyersView, print: printView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, backdrops: backdropsView, flyers: flyersView, make: makeView, print: printView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
     var main = (views[state.view] || homeView)();
     if (PRINT_VIEWS[state.view] && Array.isArray(main)) { if (state.sub && state.data.chapters[state.sub]) state.printFor = state.sub; main.unshift(h('a', { href: '#', class: 'crumb', onclick: function (e) { e.preventDefault(); go('print'); } }, '← Print studio')); }
     shell(main);
