@@ -62,6 +62,11 @@ copyDir(path.join(ROOT, 'src/core'), path.join(OUT, 'admin/engine'));
   const snap = {};
   (function walk(dir) { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) { if (e.name !== 'media') walk(p); } else if (/\.(json|md)$/.test(e.name)) snap[path.relative(ROOT, p).split(path.sep).join('/')] = fs.readFileSync(p, 'utf8'); } })(C);
   fs.writeFileSync(path.join(OUT, 'admin/snapshot.js'), 'window.GBMSF_SNAPSHOT=' + JSON.stringify(snap) + ';\n');
+  // Each file gets ?v=<its fingerprint>, so after an update the browser never mixes old and new console files
+  fs.writeFileSync(ai, fs.readFileSync(ai, 'utf8').replace(/(<(?:script|link)\b[^>]*?\s(?:src|href)=")([^"?#:]+\.(?:js|css))"/g, (all, pre, rel) => {
+    const f = path.join(OUT, 'admin', rel);
+    return fs.existsSync(f) ? pre + rel + '?v=' + crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex').slice(0, 10) + '"' : all;
+  }));
 }
 Object.entries(result.files).forEach(([rel, data]) => write(rel, data));
 

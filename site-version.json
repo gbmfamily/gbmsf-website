@@ -1,5 +1,5 @@
 {
-  "version": "1.47.0",
+  "version": "1.47.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -522,6 +522,12 @@
       "title": "Short links",
       "installedAt": "2026-12-11T22:55:07.692Z",
       "files": 7
+    },
+    {
+      "version": "1.47.1",
+      "title": "Console loads its newest files",
+      "installedAt": "2026-12-11T23:08:11.511Z",
+      "files": 1
     }
   ]
 }
