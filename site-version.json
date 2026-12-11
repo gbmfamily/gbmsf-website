@@ -1,5 +1,5 @@
 {
-  "version": "1.38.1",
+  "version": "1.39.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -468,6 +468,12 @@
       "title": "Chapter web address field",
       "installedAt": "2026-12-11T09:03:44.679Z",
       "files": 3
+    },
+    {
+      "version": "1.39.0",
+      "title": "Backdrops: big square chapter backdrops, 5 templates",
+      "installedAt": "2026-12-11T09:52:34.342Z",
+      "files": 7
     }
   ]
 }

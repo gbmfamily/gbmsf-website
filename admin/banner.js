@@ -11,6 +11,11 @@
   var G = window.GBMSF, b = G.brand;
   var BL = 20, W = 1524, H = 2134, CW = W + 2 * BL, CH = H + 2 * BL, S = 95, M = W - 2 * S;
   var PX = 96 / 25.4; /* CSS px per mm */
+  /* Size of the page being laid out (o.size) and of the printed file (o.print); both default to the 5 x 7 ft banner.
+     Backdrops (1.39.0) lay out at 8 x 8 ft and can print at another size: the same picture, scaled. */
+  var BANNER = { W: W, H: H, BL: BL, CW: CW, CH: CH };
+  function lay(o) { return (o && o.size) || BANNER; }
+  function prn(o) { return (o && (o.print || o.size)) || BANNER; }
   var NAVY = '#1B1464', RED = '#F60700', BLUE = '#0064FF', YELLOW = '#FFD35D';
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var xe = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -91,7 +96,8 @@
   /* ---------- the approved design (banner/source opts2.js optP, Dec 2026), filled in ---------- */
   function lockupSvg(label) { return b.chapterLockup(label, 'color').replace(/<title>[\s\S]*?<\/title>/, ''); }
   function lockupRatio(label) { var m = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(lockupSvg(label)); return m ? +m[1] / +m[2] : 2.216; }
-  function css(f) {
+  function css(f, D) {
+    D = D || BANNER; var CW = D.CW, CH = D.CH, BL = D.BL, W = D.W, H = D.H;
     return '@font-face{font-family:Outfit;src:url(' + f.outfit + ') format("woff2");font-weight:100 900}' +
       '@font-face{font-family:Manrope;src:url(' + f.manrope + ') format("woff2");font-weight:200 800}' +
       '@page{size:' + CW + 'mm ' + CH + 'mm;margin:0}' +
@@ -170,18 +176,19 @@
   var FIT = 'function fitAll(){document.querySelectorAll("[data-fit]").forEach(function(el){var t=parseFloat(el.dataset.fit)*96/25.4,cap=parseFloat(el.dataset.cap||9999)*96/25.4,s=100;el.style.fontSize=s+"px";for(var i=0;i<4;i++){s=s*t/el.scrollWidth;el.style.fontSize=s+"px";}if(s>cap)el.style.fontSize=cap+"px";});' +
     'document.querySelectorAll("[data-max]").forEach(function(el){var t=parseFloat(el.dataset.max)*96/25.4;for(var i=0;i<3&&el.scrollWidth>t;i++){var s=parseFloat(getComputedStyle(el).fontSize);el.style.fontSize=(s*t/el.scrollWidth)+"px";}});}';
   function pageHtml(o, f, print) {
-    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + xe(o.file) + '</title><style>' + css(f) + '</style></head><body><div class="c">' + inner(o) + '</div>' +
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + xe(o.file) + '</title><style>' + css(f, lay(o)) + '</style></head><body><div class="c">' + (o.draw || inner)(o) + '</div>' +
       '<script>' + FIT + 'document.fonts.ready.then(function(){fitAll();document.body.setAttribute("data-ready","1");' + (print ? 'setTimeout(function(){window.print();},300);' : '') + '});<\/script></body></html>';
   }
   /* Lay it out, then return an SVG (the measured page in a foreignObject) that a canvas can draw at any size. */
   function build(o) {
+    var CW = lay(o).CW, CH = lay(o).CH;
     return Promise.all([fonts(), o.crestData ? Promise.resolve(o.crestData) : imageData(o.crestUrl)]).then(function (r) {
       var f = r[0]; o.crestData = r[1];
       return new Promise(function (res, rej) {
         var fr = document.createElement('iframe');
         fr.setAttribute('aria-hidden', 'true');
         fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + CW + 'mm;height:' + CH + 'mm;border:0;visibility:hidden';
-        var done = false, to = setTimeout(function () { if (!done) { done = true; fr.remove(); rej(new Error('The banner took too long to lay out.')); } }, 20000);
+        var done = false, to = setTimeout(function () { if (!done) { done = true; fr.remove(); rej(new Error('The picture took too long to lay out.')); } }, 20000);
         fr.onload = function () {
           var d = fr.contentDocument, tick = function () {
             if (done) return;
@@ -191,7 +198,7 @@
             var xml = new XMLSerializer().serializeToString(root);
             fr.remove();
             var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (CW * PX).toFixed(2) + '" height="' + (CH * PX).toFixed(2) + '" viewBox="0 0 ' + (CW * PX).toFixed(2) + ' ' + (CH * PX).toFixed(2) + '">' +
-              '<foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + xe(css(f)).replace(/&quot;/g, '"') + '</style>' + xml + '</div></foreignObject></svg>';
+              '<foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' + xe(css(f, lay(o))).replace(/&quot;/g, '"') + '</style>' + xml + '</div></foreignObject></svg>';
             res({ svg: svg, html: pageHtml(o, f, true), opts: o });
           };
           tick();
@@ -212,7 +219,7 @@
   /* Small picture for the page (and a PNG to share in a group chat). */
   function preview(art, widthPx) {
     return loadImg(art.svg).then(function (img) {
-      var w = widthPx || 900, hh = Math.round(w * CH / CW), c = document.createElement('canvas');
+      var D = lay(art.opts), w = widthPx || 900, hh = Math.round(w * D.CH / D.CW), c = document.createElement('canvas');
       c.width = w; c.height = hh;
       var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, hh); x.drawImage(img, 0, 0, w, hh);
       return c;
@@ -221,6 +228,7 @@
   function blobOf(c, type, q) { return new Promise(function (res, rej) { c.toBlob(function (bl) { if (bl) res(bl); else rej(new Error('Not enough memory to make this file. Close other tabs, or choose a lower quality.')); }, type, q); }); }
   /* Full-size strips at dpi: [{blob, w, h, y}] */
   function strips(art, dpi, onStep) {
+    var CW = prn(art.opts).CW, CH = prn(art.opts).CH;
     var fullW = Math.round(CW / 25.4 * dpi), fullH = Math.round(CH / 25.4 * dpi), SH = 1200, out = [];
     return loadImg(art.svg).then(function (img) {
       var n = Math.ceil(fullH / SH), i = 0;
@@ -241,6 +249,7 @@
   }
   /* ---------- a small PDF writer: one page, the strips as JPEG images, trim box at the 2 cm bleed ---------- */
   function pdf(art, dpi, onStep) {
+    var P = prn(art.opts), CW = P.CW, CH = P.CH, BL = P.BL;
     return strips(art, dpi, onStep).then(function (st) {
       var pt = function (mm) { return (mm * 72 / 25.4).toFixed(3); };
       var PW = CW * 72 / 25.4, PH = CH * 72 / 25.4, k = 72 / dpi;
@@ -274,6 +283,7 @@
   }
   /* One JPG of the whole banner (what most flex printers ask for). */
   function jpg(art, dpi, onStep) {
+    var CW = prn(art.opts).CW, CH = prn(art.opts).CH;
     var fullW = Math.round(CW / 25.4 * dpi), fullH = Math.round(CH / 25.4 * dpi);
     return loadImg(art.svg).then(function (img) {
       var c = document.createElement('canvas'); c.width = fullW; c.height = fullH;
@@ -291,5 +301,5 @@
     w.document.open(); w.document.write(art.html); w.document.close();
     return true;
   }
-  window.GBMSF_BANNER = { dataFor: dataFor, tilesOf: tilesOf, timeText: timeText, build: build, preview: preview, pdf: pdf, jpg: jpg, printWindow: printWindow, SIZE: { W: W, H: H, BL: BL, CW: CW, CH: CH } };
+  window.GBMSF_BANNER = { dataFor: dataFor, tilesOf: tilesOf, timeText: timeText, build: build, preview: preview, pdf: pdf, jpg: jpg, printWindow: printWindow, fonts: fonts, xe: xe, SIZE: { W: W, H: H, BL: BL, CW: CW, CH: CH } };
 })();

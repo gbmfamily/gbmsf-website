@@ -3,6 +3,7 @@
   const s = (d, extra) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + d + '</svg>';
   const f = (d) => '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + d + '</svg>';
   G.icons = {
+    frame: s('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h6"/><path d="M14 16l2-2 3 3"/>'),
     banner: s('<path d="M5 3h14v15l-7-3-7 3z"/><path d="M9 8h6M9 11h4"/>'),
     chart: s('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
     qr: s('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>'),

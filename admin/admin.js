@@ -473,7 +473,7 @@
         /* Type, short name or campus changed on the same form: redraw the logo (1.36.0) */
         var redraw = function () { if (!document.body.contains(prev)) { if (prev._seen) document.removeEventListener('change', redraw); return; } prev._seen = 1; var l = logoLabel(inp.value); inp.placeholder = logoLabel(''); prev.innerHTML = G.brand.chapterLockup(l, 'color'); prevW.innerHTML = G.brand.chapterLockup(l, 'reverse'); };
         document.addEventListener('change', redraw);
-        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png'), (function () { var sl = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; return sl ? h('button', { type: 'button', class: 'btn-g', onclick: function () { go('banners', sl); } }, 'Wall banner') : null; })()),
+        return h('div', { class: 'field' }, h('label', null, lab, inp), help, h('div', { class: 'grid2' }, prev, prevW), h('div', { class: 'row', style: { marginTop: '.5rem' } }, h('span', { class: 'muted small' }, 'Download:'), dl('color', 'svg'), dl('color', 'png'), dl('reverse', 'svg'), dl('reverse', 'png'), (function () { var sl = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; return sl ? [h('button', { type: 'button', class: 'btn-g', onclick: function () { go('banners', sl); } }, 'Wall banner'), h('button', { type: 'button', class: 'btn-g', onclick: function () { go('backdrops', sl); } }, 'Backdrop')] : null; })()),
           (function () { var slug = obj._slug || Object.keys(state.data.chapters || {}).filter(function (k) { return state.data.chapters[k] === obj; })[0]; if (!slug) return null; var url = String((state.data.settings || {}).siteUrl || 'https://gbmsf.org').replace(/\/+$/, '') + '/brand/' + slug + '/'; return h('p', { class: 'muted small', style: { marginTop: '.4rem' } }, 'For designers: all logo files are at ', h('a', { href: url, target: '_blank', rel: 'noopener' }, url.replace(/^https?:\/\//, '')), ' (updates by itself after you publish).'); })());
       }
       case 'maplink': {
@@ -1760,7 +1760,7 @@
     ['Every week', [['calendar', 'Calendar', 'calendar'], ['blog', 'Blog', 'book']]],
     ['People', [['people', 'Leaders & executives', 'users']]],
     ['Fellowships', [['chapters', 'Chapters', 'pin'], ['universities', 'Universities', 'school']]],
-    ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail'], ['banners', 'Wall banners', 'banner']]],
+    ['Library', [['resources', 'Resources', 'doc'], ['letters', 'Letterheads', 'mail'], ['banners', 'Wall banners', 'banner'], ['backdrops', 'Backdrops', 'frame']]],
     ['Outreach', [['scan', 'Scan & Discover', 'qr']]],
     ['Website', [['analytics', 'Analytics', 'chart'], ['site', 'Site & beliefs', 'link'], ['photos', 'Photo checklist', 'camera'], ['updates', 'Updates', 'download']]]
   ];
@@ -2795,6 +2795,83 @@
       h('li', null, 'Use Chrome or Edge on a computer to make the files (about 20–40 seconds). Phones can show the picture but are too small to make the print file.'))));
     return out;
   }
+  /* ---------- backdrops (1.39.0): a big square backdrop for any chapter, five templates ---------- */
+  var backdropCache = {}, thumbCache = {};
+  function backdropsView() {
+    var B = window.GBMSF_BANNER, BD = window.GBMSF_BACKDROP, list = chapters();
+    var out = [head('Backdrops', 'A big square backdrop for a wall, a stage or a photo spot. Pick a chapter and a template, then download the print file.')];
+    if (!list.length) return out.concat([h('section', { class: 'panel' }, h('p', null, 'Add a chapter first.'))]);
+    var slug = state.sub && state.data.chapters[state.sub] ? state.sub : list[0]._slug, c = state.data.chapters[slug];
+    var form = state.backdropForm = state.backdropForm || { template: 'family', size: '8' };
+    if (form.slug !== slug) { form.slug = slug; form.handle = ''; }
+    var KNOWN = { UNIOSUN: 'media/crests/uniosun.png' };
+    var withCrest = function (o) { var rel = c.crest === 'none' ? '' : o.crest || KNOWN[String(c.shortName || '').toUpperCase()] || ''; o.crestUrl = rel ? mediaUrl(rel) : ''; o.crestRel = rel; return o; };
+    var o = withCrest(BD.dataFor(state.data, slug, form));
+    var crestRel = o.crestRel;
+    var sel = h('select', { onchange: function (e) { go('backdrops', e.target.value); } }, optionNodes(chapterOptions()));
+    sel.value = slug;
+    var pic = h('div', { class: 'bn-pic' }, h('span', { class: 'muted small' }, 'Drawing the backdrop…'));
+    var status = h('p', { class: 'muted small bn-status' }, '');
+    var base = [o.label, o.name, o.url, o.handle, o.place, crestRel];
+    var key = JSON.stringify(base.concat([o.template]));
+    var art = backdropCache[key] || (backdropCache[key] = B.build(o));
+    art.then(function (a) { return B.preview(a, 1000); }).then(function (cv) { pic.innerHTML = ''; cv.className = 'bn-img'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Backdrop preview for GBMSF ' + o.name); pic.appendChild(cv); })
+      .catch(function (e) { pic.textContent = 'Could not draw the backdrop: ' + e.message; });
+    /* small pictures of every template, drawn one after another */
+    var thumbs = BD.TEMPLATES.map(function (t) {
+      var box = h('div', { class: 'bd-thumb' }, h('span', { class: 'muted small' }, '…'));
+      return { t: t, box: box, btn: h('button', { type: 'button', class: 'bd-tpl', 'aria-pressed': String(t.key === o.template), onclick: function () { form.template = t.key; render(); } }, box, h('b', null, t.name), h('small', null, t.note)) };
+    });
+    art.catch(function () {}).then(function () {
+      return thumbs.reduce(function (p, x) {
+        return p.then(function () {
+          var tk = JSON.stringify(base.concat([x.t.key]));
+          var got = thumbCache[tk] || (thumbCache[tk] = (backdropCache[tk] || (backdropCache[tk] = B.build(withCrest(BD.dataFor(state.data, slug, { template: x.t.key, size: form.size, handle: form.handle }))))).then(function (a) { return B.preview(a, 240); }).then(function (cv) { return cv.toDataURL('image/jpeg', 0.85); }));
+          return got.then(function (url) { x.box.innerHTML = ''; x.box.appendChild(h('img', { src: url, alt: '', style: { width: '100%', height: '100%', display: 'block' } })); }).catch(function () { x.box.textContent = ''; });
+        });
+      }, Promise.resolve());
+    });
+    var busy = false;
+    function run(label, fn, ext) {
+      if (busy) return; busy = true; status.textContent = label + '…';
+      art.then(function (a) { a.opts.print = o.print; a.opts.file = o.file; return fn(a, function (i, n) { status.textContent = label + '… ' + Math.round(i / n * 100) + '%'; }); })
+        .then(function (blob) { var el = h('a', { href: URL.createObjectURL(blob), download: o.file + ext }); document.body.appendChild(el); el.click(); el.remove(); status.textContent = 'Downloaded ' + o.file + ext + ' (' + (blob.size / 1048576).toFixed(1) + ' MB).'; })
+        .catch(function (e) { status.textContent = ''; toast(e.message, 'err'); })
+        .then(function () { busy = false; });
+    }
+    var warn = [];
+    if (!crestRel) warn.push('No university logo: it is left out. Upload one below if you have it.');
+    var crestBox = h('div', { class: 'row', style: { alignItems: 'center', gap: '.6rem' } },
+      crestRel ? h('img', { src: mediaUrl(crestRel), alt: '', style: { width: '56px', height: '56px', objectFit: 'contain', borderRadius: '50%', background: '#fff', border: '1px solid var(--line, #ddd)' } }) : null,
+      h('button', { type: 'button', class: 'btn-s', onclick: function () { pickCrest(slug).then(function (rel) { if (!rel) return; c.crest = rel; markDirty(); render(); }); } }, crestRel ? 'Change' : 'Upload university logo'),
+      crestRel ? h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { c.crest = 'none'; markDirty(); render(); } }, 'Leave it out') : null);
+    var sizes = h('div', { class: 'bd-sizes' }, BD.SIZES.map(function (s) { return h('button', { type: 'button', class: s.key === String(form.size || '8') ? 'btn-p' : 'btn-g', title: s.note, onclick: function () { form.size = s.key; render(); } }, s.label); }));
+    var sizeNote = (BD.SIZES.filter(function (s) { return s.key === String(form.size || '8'); })[0] || BD.SIZES[0]).note;
+    var handle = o.template === 'selfie' ? h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Social name on the post'), h('input', { type: 'text', value: o.handle, onchange: function (e) { form.handle = e.target.value.trim(); render(); } }), h('span', { class: 'field__help' }, 'From the chapter\'s Instagram, if set.')) : null;
+    out.push(h('div', { class: 'bn-wrap' },
+      h('section', { class: 'panel bn-left' }, pic),
+      h('section', { class: 'panel bn-right' },
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Chapter'), sel),
+        h('span', { class: 'field__label' }, 'Template'),
+        h('div', { class: 'bd-tpls' }, thumbs.map(function (x) { return x.btn; })),
+        h('span', { class: 'field__label' }, 'Size'), sizes, h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, sizeNote),
+        warn.length ? h('ul', { class: 'bn-warn' }, warn.map(function (w) { return h('li', null, w); })) : h('p', { class: 'bn-ok' }, 'Ready to print.'),
+        handle,
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'University logo (optional)'), crestBox, h('span', { class: 'field__help' }, 'Same logo as the wall banner. A big PNG looks best.')),
+        h('h2', { class: 'h3' }, 'Download'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn-p', onclick: function () { run('Making the print PDF', function (a, step) { return B.pdf(a, 100, step); }, '-PRINT.pdf'); } }, 'Print PDF (100 dpi)'),
+          h('button', { class: 'btn-g', onclick: function () { run('Making the JPG', function (a, step) { return B.jpg(a, 100, step).catch(function () { toast('Not enough memory; making 80 dpi instead.', 'warn'); return B.jpg(a, 80, step); }); }, '-100dpi.jpg'); } }, 'JPG (100 dpi)'),
+          h('button', { class: 'btn-g', onclick: function () { run('Making the picture', function (a) { return B.preview(a, 1600).then(function (cv) { return new Promise(function (r) { cv.toBlob(r, 'image/png'); }); }); }, '-preview.png'); } }, 'Preview PNG')),
+        h('p', { class: 'muted small', style: { marginTop: '.5rem' } }, h('a', { href: '#', onclick: function (e) { e.preventDefault(); art.then(function (a) { if (!B.printWindow(a)) toast('Allow pop-ups for this page.', 'err'); }); } }, 'Vector PDF'), ': opens a print window at 8 × 8 ft; choose "Save as PDF", margins None, Background graphics on.'),
+        status)));
+    out.push(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Printing'), h('ul', { class: 'prose' },
+      h('li', null, 'Square, ' + o.print.ft + ' × ' + o.print.ft + ' ft, with ' + (o.print.BL / 10) + ' cm extra on every side for trimming. Tell the printer "print at ' + o.print.ft + ' × ' + o.print.ft + ' ft, trim the bleed".'),
+      h('li', null, 'Indoor: flex or fabric on a pop-up or X-frame stand. Outdoor: 440 gsm flex with eyelets, or mesh flex if it is windy.'),
+      h('li', null, 'People stand in front of it, so the main words are at the top. Hang it with the bottom near the floor.'),
+      h('li', null, 'Use Chrome or Edge on a computer to make the files (up to a minute).'))));
+    return out;
+  }
   function universities() { return G.model.uniList(state.data.settings, chapters()); }
   function addUniversity() {
     var short = prompt('Short name of the university, as students say it (for example UNILAG, FUOYE, OOU):');
@@ -2868,7 +2945,7 @@
   function render() {
     if (!state.data) return connectScreen();
     if (!state.installed && state.view !== 'published') state.view = 'updates';
-    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
+    var views = { updates: updatesView, home: homeView, calendar: calendarView, services: calendarView, people: peopleView, events: eventsView, blog: blogView, resources: resourcesView, chapters: chaptersView, site: siteView, universities: universitiesView, photos: photosView, letters: lettersView, banners: bannersView, backdrops: backdropsView, scan: scanView, analytics: analyticsView, publish: publishView, published: publishedView };
     shell((views[state.view] || homeView)());
     updateBadge();
   }
