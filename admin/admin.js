@@ -1769,6 +1769,7 @@
     cards: { name: 'First-timer cards', ic: 'user', size: 'A4 · 4 per page', note: 'Black and white. Name, phone, department, who invited them.' },
     signs: { name: 'Direction signs', ic: 'directions', size: 'A4 landscape', note: 'Black and white arrows to the venue. Right, left, straight on.' },
     rollup: { name: 'Roll-up banner', ic: 'banner', size: '85 × 200 cm', note: 'Stands at the gate or entrance. Weekly programmes, QR code.' },
+    signpost: { name: 'Campus signposts', ic: 'directions', size: '4 × 4, 4 × 5 or 5 × 5 ft', note: 'Banners for points around campus: the venue, weekly programmes, QR code and an arrow.' },
     semester: { name: 'Semester programme', ic: 'calendar', size: 'A4', note: 'Every special date this semester on one page, from the Calendar.' },
     badges: { name: 'Name badges', ic: 'users', size: 'ID card holder · 2 sizes', note: 'Portrait cards for the team, with photo and office.', national: true },
     profile: { name: 'Profile pictures', ic: 'instagram', size: '1080 × 1080 · 3 colours', note: 'For WhatsApp, Instagram, Facebook, X, TikTok and YouTube. Fits the round crop.', national: true },
@@ -1782,7 +1783,7 @@
     { group: 'Put up', items: [
       { view: 'banners', name: 'Wall banner', ic: 'banner', size: '5 × 7 ft', note: 'Welcome banner for the venue wall.', chapter: true },
       { view: 'backdrops', name: 'Backdrop', ic: 'frame', size: '8 × 8 ft · 5 templates', note: 'For a stage or a photo spot.', chapter: true },
-      PI('rollup'), PI('signs'), PI('semester')] },
+      PI('signpost'), PI('rollup'), PI('signs'), PI('semester')] },
     { group: 'Team', items: [PI('badges'), PI('certs')] },
     { group: 'Office & online', items: [
       { view: 'letters', name: 'Letterheads', ic: 'mail', size: 'Word (.docx) · A4', note: 'Official letters for the national team and every chapter.' },
@@ -3055,6 +3056,7 @@
   }
   /* The pages for an item (Promise: photos load first) */
   function mkPages(key, who, f) {
+    if (key === 'signpost') { var Ps = window.GBMSF_PRINT, os = Ps.base(state.data, who); if (f.size == null) { f.size = '4x4'; f.arrow = 'right'; f.venue = os.venue; f.address = os.address; f.lead = 'We meet at'; f.tagline = 'Your campus family.'; } return Promise.resolve({ o: os, pages: [Ps.signpost(os, f, f.size)] }); }
     if (key === 'profile') { var Pp = window.GBMSF_PRINT, op = Pp.base(state.data, who); return Promise.resolve({ o: op, pages: Pp.SOCIAL_PROFILES.map(function (x) { return Pp.socialProfile(op, x.key); }) }); }
     if (key === 'progs') { mkDefaults(key, who, f, window.GBMSF_PRINT.base(state.data, who)); return progPages(who, f); }
     var P = window.GBMSF_PRINT, o = P.base(state.data, who);
@@ -3197,6 +3199,14 @@
       opts.push(h('p', { class: 'muted small' }, 'Logo and name come from the chapter. Upload the one you like as the profile picture of every account, so people recognise the fellowship anywhere.'));
       P.SOCIAL_PROFILES.forEach(function (x, i) { dl.push(pngBtn(x.label, 'profile-' + x.key, i)); });
       dl.push(h('button', { class: 'btn-p', onclick: function () { run('Making the pictures', function (r) { return Promise.all(r.pages.map(function (pg) { return P.png(pg); })).then(function (bl) { return P.zip(bl.map(function (x, i) { return { name: file('profile-' + P.SOCIAL_PROFILES[i].key + '.png'), blob: x }; })); }); }, file('profile-pictures') + '.zip'); } }, 'All three (zip)'));
+    }
+    if (key === 'signpost') {
+      opts.push(h('span', { class: 'field__label' }, 'Size'), pick(P.SIGNPOSTS.map(function (x) { return [x.key, x.label]; }), 'size'),
+        h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Arrow'), pick([['right', '→ Right'], ['left', '← Left'], ['ahead', '↑ Ahead'], ['none', 'No arrow']], 'arrow'),
+        h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, 'Make one for each spot, with the arrow pointing to the venue from there. No arrow for the venue itself.'),
+        inp('Top line', 'lead', 'We meet at'), inp('Venue', 'venue', o_venueHint(who)), inp('Landmark', 'address', 'Faculty of Science, beside the library'),
+        f.size === '4x5' ? inp('Tagline (4 × 5 only)', 'tagline', 'Your campus family.') : null);
+      dl.push(pdfBtn('Print PDF (' + String((P.SIGNPOSTS.filter(function (x) { return x.key === f.size; })[0] || {}).label).replace(' (tall)', '') + ')', 'signpost-' + f.size + (f.arrow && f.arrow !== 'none' ? '-' + f.arrow : '')));
     }
     if (key === 'signs') {
       var arrows = f.arrows || [];

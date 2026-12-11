@@ -283,6 +283,47 @@
     else h += '<div class="o" style="margin-top:.8mm;letter-spacing:.14em;font-size:4.2mm;color:' + T.acc + '">STUDENTS’ FELLOWSHIP</div>';
     return { W: 100, H: 100, px: 1080, name: 'profile-' + key, html: h + '</div>' };
   }
+  /* ---------- Campus signpost banners (1.45.0): wall-banner style, 4x4 / 4x5 / 5x5 ft, for points around campus ---------- */
+  var SIGNPOSTS = [
+    { key: '4x4', label: '4 × 4 ft', W: 1219, H: 1219 },
+    { key: '4x5', label: '4 × 5 ft (tall)', W: 1219, H: 1524 },
+    { key: '5x5', label: '5 × 5 ft', W: 1524, H: 1524 }];
+  var SIGN_ARROWS = { none: null, right: 0, left: 180, ahead: -90 };
+  function signpost(o, f, key) {
+    var S = SIGNPOSTS.filter(function (x) { return x.key === key; })[0] || SIGNPOSTS[0], W = S.W, H = S.H, s = W / 1219, tall = H > W * 1.1;
+    var m = function (v) { return (v * s).toFixed(1) + 'mm'; };
+    var shadow = 'box-shadow:0 ' + m(8) + ' ' + m(22) + ' rgba(27,20,100,.18);';
+    var h = '<div class="pg" style="width:' + W + 'mm;height:' + H + 'mm;background:#fff;' + patBg('#F1F3FA', '#F7EAEA', m(300)) + '">';
+    h += '<div style="position:absolute;left:0;right:0;top:0;height:' + m(26) + ';background:' + RED + '"></div>';
+    h += '<div style="position:absolute;left:0;right:0;top:' + m(25) + ';height:' + m(50) + ';background:repeating-linear-gradient(90deg,' + RED + ' 0 ' + m(30) + ',transparent ' + m(30) + ' ' + m(70) + ')"></div>';
+    h += '<div style="position:absolute;left:' + m(-190) + ';top:' + (H * 0.36) + 'mm;width:' + m(330) + ';height:' + m(450) + ';transform:rotate(-22deg)">' + flame(YEL) + '</div>';
+    h += '<div style="position:absolute;right:' + m(-170) + ';top:' + (H * 0.2) + 'mm;width:' + m(300) + ';height:' + m(410) + ';transform:rotate(20deg)">' + flame(YEL) + '</div>';
+    var fH = 70 * s, foot = 205 * s, q = tall ? 1 : 0.86;
+    h += '<div style="position:absolute;left:0;right:0;bottom:' + (foot - 2 * s) + 'mm">' + flameRow(W, fH, RED) + '</div>';
+    h += '<div style="position:absolute;left:0;right:0;bottom:0;height:' + foot + 'mm;background:' + NAVY + ';color:#fff;display:flex;align-items:center;gap:' + m(36) + ';padding:0 ' + m(80) + '">' +
+      '<div style="flex:1;min-width:0;font-family:Outfit;white-space:nowrap">' + line1(o.host + o.path, W - 400 * s, 'font-weight:900;font-size:' + m(56) + ';letter-spacing:-.01em') +
+      line1('Scan for map & directions' + (o.email ? '  ·  ' + o.email : ''), W - 400 * s, 'font-weight:700;font-size:' + m(30) + ';color:#C9C7F2;margin-top:' + m(8)) + '</div>' +
+            '<div style="width:' + m(160) + ';height:' + m(160) + ';flex:none;background:#fff;border-radius:' + m(14) + ';padding:' + m(9) + '">' + qr(o, NAVY) + '</div></div>';
+    h += '<div style="position:absolute;left:' + m(80) + ';right:' + m(80) + ';top:' + m(110) + ';bottom:' + (foot + fH + 24 * s) + 'mm;display:flex;flex-direction:column;justify-content:space-between">';
+    var arr = SIGN_ARROWS[f.arrow];
+    h += '<div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="width:' + m((o.national ? 500 : 400) * q) + ';background:#fff;padding:' + m(18) + ' ' + m(24) + ';border-radius:' + m(8) + ';transform:rotate(-2.5deg);' + shadow + '">' + logo(o).replace('<svg', '<svg width="100%"') + '</div>' +
+      (arr != null ? '<div style="background:' + YEL + ';border-radius:' + m(10) + ';padding:' + m(16) + ' ' + m(26) + ';transform:rotate(3deg);display:flex;align-items:center;gap:' + m(16) + ';' + shadow + '"><svg viewBox="0 0 100 100" style="width:' + m(100 * q) + ';height:' + m(100 * q) + ';transform:rotate(' + arr + 'deg)"><path d="M8 38h48V14l38 36-38 36V62H8z" fill="' + NAVY + '"/></svg><div class="o" style="color:' + NAVY + ';font-size:' + m(40 * q) + ';line-height:.95">THIS<br>WAY</div></div>' : '') + '</div>';
+    h += '<div style="text-align:center">' +
+      '<div class="o" style="font-size:' + m(tall ? 74 : 54) + ';letter-spacing:.06em;color:' + NAVY + '">' + xe(String(f.lead || 'We meet at').toUpperCase()) + '</div>' +
+      '<div style="margin-top:' + m(14) + ';white-space:nowrap"><span class="o tilt" style="background:' + RED + ';color:#fff;line-height:1;letter-spacing:-.03em;padding:' + m(10) + ' ' + m(36) + ' ' + m(24) + ';transform:rotate(-3deg);' + shadow + '"><span style="display:inline-block"' + fit((W - 260 * s).toFixed(1), (190 * q * s).toFixed(1)) + '>' + xe(f.venue || 'Venue to be announced') + '</span></span></div>' +
+      (f.address ? line1(f.address, W - 220 * s, 'font-weight:800;font-size:' + m(38 * q) + ';color:' + NAVY + ';margin-top:' + m(20)) : '') + '</div>';
+    h += '<div style="margin:0 ' + m(-40) + ';background:' + NAVY + ';transform:rotate(2deg);padding:' + m(18 * q) + ' ' + m(40) + ';text-align:center;' + shadow + '"><span class="o" style="display:inline-block;color:#fff;white-space:nowrap;line-height:1"' + fit((W - 160 * s).toFixed(1), (110 * q * s).toFixed(1)) + '>' + xe(o.national ? 'GBMSF' : 'GBMSF ' + o.campusName.toUpperCase()) + '</span></div>';
+    if (tall) h += '<div class="o" style="text-align:center;font-size:' + m(70) + ';color:' + NAVY + ';letter-spacing:-.02em">' + xe(f.tagline || 'Your campus family.') + '</div>';
+    var days = o.tiles.slice(0, 4), n = Math.max(1, days.length), cols = [RED, BLUE, NAVY, ORA];
+    h += '<div style="display:flex;justify-content:center;gap:' + m(26) + '">' + (days.length ? days.map(function (t, i) {
+      var k = t.items.length, sc = Math.min(1, 2 / Math.max(1, k));
+      return '<div style="flex:1;max-width:' + m(330) + ';background:#fff;border-radius:' + m(8) + ';border:' + m(3) + ' solid #ECEAF6;overflow:hidden;text-align:center;transform:rotate(' + [-1.5, 1, -1, 1.5][i % 4] + 'deg);' + shadow + '">' +
+        '<div class="o" style="background:' + cols[i % 4] + ';color:#fff;font-size:' + m(28 * q) + ';letter-spacing:.12em;padding:' + m(8) + ' 0">' + xe(t.day) + '</div><div style="padding:' + m(12) + ' ' + m(10) + '">' +
+        t.items.map(function (it) { return line1(it[0], (W - 200 * s) / n - 40 * s, 'font-weight:700;font-size:' + m(21 * q * Math.max(sc, .8)) + ';color:#4A4680') + line1(it[1], (W - 200 * s) / n - 30 * s, 'font-family:Outfit;font-weight:900;font-size:' + m(34 * q * Math.max(sc, .8)) + ';color:' + NAVY + ';margin-bottom:' + m(4)); }).join('') + '</div></div>';
+    }).join('') : (o.national ? '' : '<div style="font-weight:800;font-size:' + m(36) + ';color:' + NAVY + '">Weekly programmes: add them in Calendar.</div>')) + '</div>';
+    h += '</div>';
+    return { W: W, H: H, dpi: 100, name: 'signpost-' + S.key, html: h + '</div>' };
+  }
   function art(page, o) {
     var key = page.html.length + ':' + page.W + 'x' + page.H + ':' + hash(page.html);
     if (cache[key]) return cache[key];
@@ -362,7 +403,7 @@
   window.GBMSF_PRINT = {
     base: base, ARROWS: ARROWS, BADGES: BADGES, CERT_TYPES: CERT_TYPES, progLine: progLine,
     signs: signPages, cards: cardPages, semester: semesterPages,
-    badges: badgePages, certs: certPages, rollup: rollupPages, PROG_TEMPLATES: PROG_TEMPLATES, PROG_SIZES: PROG_SIZES, progFlyer: progFlyer, qrInfo: qrInfo, SOCIAL_PROFILES: SOCIAL_PROFILES, socialProfile: socialProfile,
+    badges: badgePages, certs: certPages, rollup: rollupPages, PROG_TEMPLATES: PROG_TEMPLATES, PROG_SIZES: PROG_SIZES, progFlyer: progFlyer, qrInfo: qrInfo, SOCIAL_PROFILES: SOCIAL_PROFILES, socialProfile: socialProfile, SIGNPOSTS: SIGNPOSTS, signpost: signpost,
     art: art, canvasOf: canvasOf, png: pngOf, pdf: pdf, zip: zip, toData: toData
   };
 })();

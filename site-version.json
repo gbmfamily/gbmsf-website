@@ -1,5 +1,5 @@
 {
-  "version": "1.44.0",
+  "version": "1.45.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -504,6 +504,12 @@
       "title": "Profile pictures",
       "installedAt": "2026-12-11T19:31:12.306Z",
       "files": 4
+    },
+    {
+      "version": "1.45.0",
+      "title": "Campus signposts",
+      "installedAt": "2026-12-11T22:18:35.655Z",
+      "files": 3
     }
   ]
 }
