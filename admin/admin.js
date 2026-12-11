@@ -130,7 +130,7 @@
      to match (e.g. /unilesha/ → /unilesa/), updates links and other mentions, and adds settings.redirects so old
      links, QR posters and search results forward to the new address. Any other chapter address change
      (e.g. a university gaining a second campus) gets redirects too. */
-  var RESERVED = ['about', 'beliefs', 'leadership', 'contact', 'events', 'hymns', 'resources', 'blog', 'chapters', 'people', 'brand', 'go', 's', 'admin', 'assets', 'media', 'calendar', 'search', 'feed', 'privacy', 'universities', 'scan'];
+  var RESERVED = ['ask', '404', 'about', 'beliefs', 'leadership', 'contact', 'events', 'hymns', 'resources', 'blog', 'chapters', 'people', 'brand', 'go', 's', 'admin', 'assets', 'media', 'calendar', 'search', 'feed', 'privacy', 'universities', 'scan'];
   var isMediaish = function (v) { return /(^|\/)media\/|\.(jpe?g|png|webp|gif|svg|pdf|docx?)$/i.test(v); };
   var reEsc = function (x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   function mapStrings(d, f) {
@@ -151,6 +151,8 @@
     if (!slug) return 'Use letters and numbers.';
     if (RESERVED.indexOf(slug) >= 0) return '/' + slug + '/ is used by another part of the website.';
     if (d.chapters[slug] && slug !== self) return 'Another chapter already uses /' + slug + '/.';
+    var ci = G.model.campusInfo(Object.keys(d.chapters).map(function (k) { return Object.assign({}, d.chapters[k], { slug: k }); }));
+    if (Object.keys(ci).some(function (k) { return k !== self && ci[k].multi && ci[k].groupSlug === slug; })) return '/' + slug + '/ is a university home page.';
     return '';
   }
   function renameChapter(d, old, nu) {
@@ -170,9 +172,10 @@
     // 1. Short name or campus changed since the last publish → move the web address to match.
     Object.keys(base.chapters).forEach(function (s) {
       var ns = cur(s), c = d.chapters[ns], b = base.chapters[s]; if (!c) return;
-      if (String(c.shortName || '') === String(b.shortName || '') && String(c.campus || '') === String(b.campus || '')) return;
-      var want = wantSlug(s, b, c), oldShort = String(b.shortName || '').trim(), newShort = String(c.shortName || '').trim();
-      if (want && want !== ns && !slugProblem(d, want, ns) && renameChapter(d, ns, want)) n++;
+      if (String(c.shortName || '') === String(b.shortName || '') && String(c.campus || '') === String(b.campus || '') && (!c.slug || U.slugify(c.slug) === ns)) return;
+      var asked = U.slugify(c.slug || ''), want = asked && asked !== ns ? asked : wantSlug(s, b, c), oldShort = String(b.shortName || '').trim(), newShort = String(c.shortName || '').trim();
+      if (want && want !== ns) { var prob = slugProblem(d, want, ns); if (!prob && renameChapter(d, ns, want)) n++; else if (asked === want) { c.slug = ns; toast('Web address not changed: ' + prob, 'warn'); } }
+      c = d.chapters[cur(s)];
       var shared = Object.keys(d.chapters).some(function (k) { return String(d.chapters[k].shortName || '').trim() === oldShort; });
       if (oldShort.length >= 3 && newShort && oldShort !== newShort && !shared && !(c._shortFixed === oldShort + '>' + newShort)) {
         var re = new RegExp('(^|[^A-Za-z0-9])' + reEsc(oldShort) + '(?![A-Za-z0-9])', 'g');
@@ -180,6 +183,9 @@
         c._shortFixed = oldShort + '>' + newShort;
       }
     });
+    // New chapters (never published): just use the typed web address.
+    var baseNow = {}; Object.keys(base.chapters).forEach(function (s) { baseNow[cur(s)] = 1; });
+    Object.keys(d.chapters).forEach(function (k) { if (baseNow[k]) return; var c = d.chapters[k], asked = U.slugify(c.slug || ''); if (!asked || asked === k) return; var prob = slugProblem(d, asked, k); if (!prob && renameChapter(d, k, asked)) n++; else { c.slug = k; toast('Web address not changed: ' + prob, 'warn'); } });
     // 2. Every chapter whose address changed: forward old → new (page, QR poster pages, logo page).
     var info = function (chs) { return G.model.campusInfo(Object.keys(chs).map(function (k) { return Object.assign({}, chs[k], { slug: k }); })); };
     var bi = info(base.chapters), ni = info(d.chapters), pairs = [], hubs = [];
@@ -2394,8 +2400,8 @@
   /* Shows where the chapter lives, and what happens to the address when its short name changes. */
   function addressNote(slug, c) {
     var b = null; try { b = state.original && state.original['content/chapters/' + slug + '.json'] ? JSON.parse(state.original['content/chapters/' + slug + '.json']) : null; } catch (e) { b = null; }
-    var changed = b && String(b.shortName || '') !== String(c.shortName || '');
-    var want = changed ? wantSlug(slug, b, c) : slug, prob = want && want !== slug ? slugProblem(state.data, want, slug) : '';
+    var asked = U.slugify(c.slug || ''), changed = b && (String(b.shortName || '') !== String(c.shortName || '') || (asked && asked !== slug));
+    var want = asked && asked !== slug ? asked : changed ? wantSlug(slug, b, c) : slug, prob = want && want !== slug ? slugProblem(state.data, want, slug) : '';
     if (!changed || !want || want === slug) return null;
     return h('div', { class: 'alert' }, prob ? 'The new short name would use the web address /' + want + '/, but ' + prob.charAt(0).toLowerCase() + prob.slice(1) + ' The address stays /' + slug + '/.' : 'When you publish, the web address moves to /' + want + '/ and old /' + slug + '/ links forward to it.');
   }

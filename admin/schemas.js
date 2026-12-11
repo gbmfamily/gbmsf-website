@@ -100,6 +100,7 @@
     chapter: [
       { k: 'shortName', t: 'text', l: 'Short name', ph: 'OAU', req: true, half: true },
       { k: 'name', t: 'text', l: 'Full institution name', ph: 'Obafemi Awolowo University', req: true, half: true },
+      { k: 'slug', t: 'text', l: 'Web address', ph: 'oau', half: true, h: 'gbmsf.org/<this>/. Change it and Publish: old links forward to the new address. Small letters, numbers and dashes. For a campus of a multi-campus university, the page address comes from Short name and Campus; this sets its QR poster and logo pages.' },
       { k: 'university', t: 'university', l: 'University', store: 'name', fill: true, half: true, h: 'Pick from the list of universities. Fellowships on different campuses of the same university use the same Short name.' },
       { k: 'campus', t: 'text', l: 'Campus (optional)', ph: 'Osogbo', half: true, h: 'Only if the university has more than one campus. The name becomes GBMSF UNIOSUN Osogbo, and /uniosun/ becomes the home for all its campuses.' },
       { k: 'featured', t: 'bool', l: 'Always feature on the home page', h: 'Once there are more than 6 chapters, the home page shows 6 at a time and changes them on every visit. Ticked chapters are always among them.' },

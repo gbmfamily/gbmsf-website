@@ -1,5 +1,5 @@
 {
-  "version": "1.38.0",
+  "version": "1.38.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -462,6 +462,12 @@
       "title": "Chapter renames keep old links working",
       "installedAt": "2026-12-11T08:44:20.731Z",
       "files": 2
+    },
+    {
+      "version": "1.38.1",
+      "title": "Chapter web address field",
+      "installedAt": "2026-12-11T09:03:44.679Z",
+      "files": 3
     }
   ]
 }

@@ -45,9 +45,9 @@ Each person is saved **once**: name, photo, course, university, home chapter and
 - **Possible duplicates:** after installing 1.35.0, people whose names appear once get a record by themselves. Names that look alike, such as the same name in two sessions or "Otitoola" and "Otitola", go to **Leaders & executives → Possible duplicates**. Tap **Same person: join** or **Not the same**. Nothing is joined without you. Then **Publish**.
 - **Public page:** each person has a page at /people/their-name/ with their photo and *Served as* (every role, by session). No phone numbers or contact details are ever shown. The *Public link* is shown only if you fill it in.
 
-### Renaming a chapter
+### Renaming a chapter or its web address
 
-Change the **Short name** in **Chapters → chapter → Basics** and press **Publish**. The web address follows (e.g. /unilesha/ → /unilesa/), the name changes in the chapter's text, logo line and links, and old addresses, QR poster pages and logo pages forward to the new ones. Search engines move to the new address by themselves.
+Change the **Short name** in **Chapters → chapter → Basics** and press **Publish**. The web address follows (e.g. /unilesha/ → /unilesa/), the name changes in the chapter's text, logo line and links, and old addresses, QR poster pages and logo pages forward to the new ones. Search engines move to the new address by themselves. To pick the address yourself, edit **Web address** in Basics and Publish.
 
 ### Chapter logos for designers
 
