@@ -1,5 +1,5 @@
 {
-  "version": "1.40.0",
+  "version": "1.41.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -480,6 +480,12 @@
       "title": "Venue flyers: black-and-white handbills, 4 or 6 per A4",
       "installedAt": "2026-12-11T17:06:12.112Z",
       "files": 6
+    },
+    {
+      "version": "1.41.0",
+      "title": "Tidier menu and a Print studio",
+      "installedAt": "2026-12-11T17:08:33.734Z",
+      "files": 4
     }
   ]
 }

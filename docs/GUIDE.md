@@ -14,7 +14,7 @@ The first time on each computer, the console asks for a GitHub access key (see s
 
 ## Finding your way around
 
-- **The menu is grouped by job:** *Every week* (Calendar, Blog), *People* (Leaders & executives), *Fellowships* (Chapters, Universities), *Library* (Resources, Letterheads, Wall banners, Backdrops, Venue flyers) and *Website* (Site & beliefs, Photo checklist, Updates).
+- **The menu is grouped by job:** *Every week* (Calendar, Blog), *Chapters & people* (Chapters, Leaders & executives, Universities), *Make & print* (Print studio, Scan & Discover), *Library* (Resources) and *Website* (Site & beliefs, Photo checklist, Analytics, Updates). **Print studio** holds everything you print: venue flyers, wall banners, backdrops, letterheads, posters and logo files. Pick the chapter once, then what to make.
 - **Find anything:** type in the box at the top of the menu, or press **/** (or Ctrl+K) anywhere. Search a chapter, a person's name, a post, an event, a resource, a university or a setting such as "WhatsApp", then press Enter.
 - **Long forms are in tabs.** A chapter has *Basics, Page text & photo, Venue & map, Contact, Patrons & advisers* and *Questions*. Site settings and About have their own tabs. Each chapter also has quick buttons to its Calendar and executives.
 - **On a phone,** tap **Menu** at the top. The Publish button stays at the top whenever there are changes.
