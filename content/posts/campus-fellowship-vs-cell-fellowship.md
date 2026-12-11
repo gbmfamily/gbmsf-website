@@ -15,7 +15,7 @@ A campus fellowship is a fully established chapter. It holds Sunday services, mi
 
 Right now GBMSF has campus fellowships at:
 
-- [University of Ilesha (UNILESHA)](/unilesha/)
+- [University of Ilesa (UNILESA)](/unilesa/)
 - [Ladoke Akintola University of Technology (LAUTECH), Ogbomoso](/lautech/)
 - [Osun State University (UNIOSUN), Osogbo Campus](/uniosun/)
 
