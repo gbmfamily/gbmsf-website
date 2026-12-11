@@ -1,5 +1,5 @@
 {
-  "version": "1.37.1",
+  "version": "1.38.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -456,6 +456,12 @@
       "title": "UNILESA spelling fix",
       "installedAt": "2026-12-11T08:18:39.246Z",
       "files": 7
+    },
+    {
+      "version": "1.38.0",
+      "title": "Chapter renames keep old links working",
+      "installedAt": "2026-12-11T08:44:20.731Z",
+      "files": 2
     }
   ]
 }

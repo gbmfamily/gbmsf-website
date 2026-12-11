@@ -126,6 +126,92 @@
     }
     return n;
   }
+  /* Chapter web addresses (1.38.0). When a chapter's short name (or campus) changes, Publish moves its web address
+     to match (e.g. /unilesha/ → /unilesa/), updates links and other mentions, and adds settings.redirects so old
+     links, QR posters and search results forward to the new address. Any other chapter address change
+     (e.g. a university gaining a second campus) gets redirects too. */
+  var RESERVED = ['about', 'beliefs', 'leadership', 'contact', 'events', 'hymns', 'resources', 'blog', 'chapters', 'people', 'brand', 'go', 's', 'admin', 'assets', 'media', 'calendar', 'search', 'feed', 'privacy', 'universities', 'scan'];
+  var isMediaish = function (v) { return /(^|\/)media\/|\.(jpe?g|png|webp|gif|svg|pdf|docx?)$/i.test(v); };
+  var reEsc = function (x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  function mapStrings(d, f) {
+    var n = 0;
+    var walk = function (o) { if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) { if (o[i] && typeof o[i] === 'object') walk(o[i]); else if (typeof o[i] === 'string' && !isMediaish(o[i])) { var v = f(o[i]); if (v !== o[i]) { o[i] = v; n++; } } } return; }
+      Object.keys(o).forEach(function (k) { if (k.charAt(0) === '_' || k === 'redirects') return; var x = o[k]; if (x && typeof x === 'object') walk(x); else if (typeof x === 'string' && !isMediaish(x)) { var v = f(x); if (v !== x) { o[k] = v; n++; } } }); };
+    ['settings', 'about', 'people', 'leadership', 'events', 'chapters', 'posts', 'resources', 'scan'].forEach(function (k) { if (d[k] && typeof d[k] === 'object') walk(d[k]); });
+    return n;
+  }
+  /* Only a short-name change moves the address; the old short part is swapped for the new one (uniosun-ikire → newname-ikire). */
+  function wantSlug(slug, b, c) {
+    var o = U.slugify(b.shortName || ''), w = U.slugify(c.shortName || '');
+    if (!w || o === w) return slug;
+    return slug.indexOf(o) === 0 ? w + slug.slice(o.length) : suggestSlug(c);
+  }
+  function suggestSlug(c) { return U.slugify(String(c.shortName || '') + (String(c.campus || '').trim() ? ' ' + c.campus : '')); }
+  function slugProblem(d, slug, self) {
+    if (!slug) return 'Use letters and numbers.';
+    if (RESERVED.indexOf(slug) >= 0) return '/' + slug + '/ is used by another part of the website.';
+    if (d.chapters[slug] && slug !== self) return 'Another chapter already uses /' + slug + '/.';
+    return '';
+  }
+  function renameChapter(d, old, nu) {
+    var c = d.chapters[old]; if (!c || old === nu || d.chapters[nu]) return false;
+    delete d.chapters[old]; d.chapters[nu] = c; c.slug = nu;
+    var fixRef = function (o) { if (Array.isArray(o)) o.forEach(fixRef); else if (o && typeof o === 'object') Object.keys(o).forEach(function (k) { if (k.charAt(0) === '_') return; if (k === 'chapter' && o[k] === old) o[k] = nu; else if (o[k] && typeof o[k] === 'object') fixRef(o[k]); }); };
+    ['people', 'leadership', 'events', 'posts', 'resources', 'scan'].forEach(function (k) { fixRef(d[k]); });
+    if (d.scan && d.scan.campuses && d.scan.campuses[old] && !d.scan.campuses[nu]) { d.scan.campuses[nu] = d.scan.campuses[old]; delete d.scan.campuses[old]; }
+    var r = d._renamed || (d._renamed = {}); Object.keys(r).forEach(function (k) { if (r[k] === old) r[k] = nu; }); r[old] = nu;
+    if (state.view === 'chapters' && state.sub === old) state.sub = nu;
+    return true;
+  }
+  function syncChapterAddresses(d) {
+    if (!state.original || !state.original['content/settings.json']) return 0;
+    var base = parseAll(state.original), n = 0;
+    var cur = function (s) { var ren = d._renamed || {}, x = s, i = 0; while (ren[x] && i++ < 20) x = ren[x]; return x; };
+    // 1. Short name or campus changed since the last publish → move the web address to match.
+    Object.keys(base.chapters).forEach(function (s) {
+      var ns = cur(s), c = d.chapters[ns], b = base.chapters[s]; if (!c) return;
+      if (String(c.shortName || '') === String(b.shortName || '') && String(c.campus || '') === String(b.campus || '')) return;
+      var want = wantSlug(s, b, c), oldShort = String(b.shortName || '').trim(), newShort = String(c.shortName || '').trim();
+      if (want && want !== ns && !slugProblem(d, want, ns) && renameChapter(d, ns, want)) n++;
+      var shared = Object.keys(d.chapters).some(function (k) { return String(d.chapters[k].shortName || '').trim() === oldShort; });
+      if (oldShort.length >= 3 && newShort && oldShort !== newShort && !shared && !(c._shortFixed === oldShort + '>' + newShort)) {
+        var re = new RegExp('(^|[^A-Za-z0-9])' + reEsc(oldShort) + '(?![A-Za-z0-9])', 'g');
+        n += mapStrings(d, function (v) { return v.replace(re, function (m, a) { return a + newShort; }); });
+        c._shortFixed = oldShort + '>' + newShort;
+      }
+    });
+    // 2. Every chapter whose address changed: forward old → new (page, QR poster pages, logo page).
+    var info = function (chs) { return G.model.campusInfo(Object.keys(chs).map(function (k) { return Object.assign({}, chs[k], { slug: k }); })); };
+    var bi = info(base.chapters), ni = info(d.chapters), pairs = [], hubs = [];
+    Object.keys(base.chapters).forEach(function (s) {
+      var ns = cur(s); if (!d.chapters[ns] || !bi[s] || !ni[ns]) return;
+      if (bi[s].path !== ni[ns].path) pairs.push([bi[s].path, ni[ns].path]);
+      if (s !== ns) { pairs.push(['/go/' + s + '/', '/go/' + ns + '/']); pairs.push(['/brand/' + s + '/', '/brand/' + ns + '/']); }
+      if (bi[s].multi && ni[ns].multi && bi[s].groupSlug !== ni[ns].groupSlug) hubs.push(['/' + bi[s].groupSlug + '/', '/' + ni[ns].groupSlug + '/']);
+    });
+    pairs = pairs.concat(hubs);
+    // Links inside text follow the move.
+    var host = String((d.settings && d.settings.siteUrl) || 'https://gbmsf.org').replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    pairs.forEach(function (pr) {
+      if (pr[0].indexOf('/go/') === 0 || pr[0].indexOf('/brand/') === 0 || hubs.indexOf(pr) >= 0) return;
+      var re = new RegExp('(^|[("\'\\s]|' + reEsc(host) + ')' + reEsc(pr[0]), 'g');
+      n += mapStrings(d, function (v) { return v.replace(re, function (m, a) { return a + pr[1]; }); });
+    });
+    // 3. settings.redirects: add new ones, point older ones at the newest address, drop any that shadow a live address.
+    var list = Array.isArray(d.settings.redirects) ? d.settings.redirects : [];
+    var live = {}; Object.keys(ni).forEach(function (k) { live[ni[k].path] = 1; live['/go/' + k + '/'] = 1; live['/brand/' + k + '/'] = 1; if (ni[k].multi) live['/' + ni[k].groupSlug + '/'] = 1; });
+    var before = JSON.stringify(list);
+    pairs.forEach(function (pr) {
+      if (pr[0] === pr[1]) return;
+      list.forEach(function (r) { if (r && r.to && r.to.indexOf(pr[0]) === 0) r.to = pr[1] + r.to.slice(pr[0].length); });
+      var ex = list.filter(function (r) { return r && r.from === pr[0]; })[0];
+      if (ex) ex.to = pr[1]; else list.push({ from: pr[0], to: pr[1] });
+    });
+    list = list.filter(function (r) { return r && r.from && r.to && r.from !== r.to && !live[r.from]; });
+    if (JSON.stringify(list) !== before) { d.settings.redirects = list; n++; }
+    if (!list.length && d.settings.redirects && !d.settings.redirects.length) delete d.settings.redirects;
+    return n;
+  }
   /* Campus chapter names (1.30.0, constitution 7.4.4): a chapter whose university has more than one campus is
      "GBMSF <short> <campus>". Updates the logo line ("UNIOSUN CHAPTER" → "UNIOSUN OSOGBO") and "GBMSF UNIOSUN"
      in that chapter's own text. Runs on the live content; Publish saves it. */
@@ -190,6 +276,7 @@
   }
   function canon(p, text) { if (text == null) return null; if (/\.json$/.test(p)) { try { return JSON.stringify(prune(JSON.parse(text)) || {}); } catch (e) { return text; } } return text; }
   function publish(message) {
+    syncChapterAddresses(state.data);
     stampResources();
     var list = changes(); if (!list.length) { toast('Nothing to publish.'); return Promise.resolve(); }
     if (state.demo) { toast('This is the demo: connect to GitHub to publish.', 'warn'); return Promise.resolve(); }
@@ -2304,6 +2391,14 @@
       blogList()];
   }
 
+  /* Shows where the chapter lives, and what happens to the address when its short name changes. */
+  function addressNote(slug, c) {
+    var b = null; try { b = state.original && state.original['content/chapters/' + slug + '.json'] ? JSON.parse(state.original['content/chapters/' + slug + '.json']) : null; } catch (e) { b = null; }
+    var changed = b && String(b.shortName || '') !== String(c.shortName || '');
+    var want = changed ? wantSlug(slug, b, c) : slug, prob = want && want !== slug ? slugProblem(state.data, want, slug) : '';
+    if (!changed || !want || want === slug) return null;
+    return h('div', { class: 'alert' }, prob ? 'The new short name would use the web address /' + want + '/, but ' + prob.charAt(0).toLowerCase() + prob.slice(1) + ' The address stays /' + slug + '/.' : 'When you publish, the web address moves to /' + want + '/ and old /' + slug + '/ links forward to it.');
+  }
   function chaptersView() {
     var list = chapters();
     if (state.sub && state.data.chapters[state.sub]) {
@@ -2312,6 +2407,7 @@
         h('div', { class: 'row jump' }, h('span', { class: 'muted small' }, 'Also for this chapter:'),
           h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('calendar', state.sub); } }, icon('calendar'), ' Calendar'),
           h('button', { class: 'btn-s btn-s--ghost', onclick: function () { go('people', state.sub); } }, icon('users'), ' Executives')),
+        addressNote(state.sub, c),
         sectionedForm('chapter', c),
         h('button', { class: 'btn-s btn-s--danger', onclick: function () { if (confirm('Remove GBMSF ' + c.shortName + ' from the website? Its page, services and executives will be deleted.')) { delete state.data.chapters[state.sub]; markDirty(); go('chapters'); } } }, 'Remove chapter')];
     }
@@ -2743,6 +2839,7 @@
   }
 
   function publishView() {
+    syncChapterAddresses(state.data);
     var list = changes();
     var msg = h('input', { type: 'text', placeholder: 'What changed? e.g. "Added December services for LAUTECH"' });
     var label = function (c) { var p = c.path.replace(/^content\//, ''); return { 'settings.json': 'Site settings', 'about.json': 'About & beliefs', 'leadership.json': 'Leaders & executives (national)', 'events.json': 'Events' }[p] || p.replace(/^chapters\/(.+)\.json$/, 'Chapter: $1').replace(/^posts\/(.+)\.md$/, 'Blog post: $1').replace(/^media\//, 'Photo: '); };
