@@ -545,3 +545,4 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .ps-packs-wrap { margin-top: 1.4rem; }
 .mk-rules .field { margin-bottom: .4rem; }
 .mk-rules { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 .8rem; }
+.mk-img.mk-round { border-radius: 50%; max-width: calc(33% - .6rem) !important; }

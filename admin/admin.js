@@ -1771,6 +1771,7 @@
     rollup: { name: 'Roll-up banner', ic: 'banner', size: '85 × 200 cm', note: 'Stands at the gate or entrance. Weekly programmes, QR code.' },
     semester: { name: 'Semester programme', ic: 'calendar', size: 'A4', note: 'Every special date this semester on one page, from the Calendar.' },
     badges: { name: 'Name badges', ic: 'users', size: 'ID card holder · 2 sizes', note: 'Portrait cards for the team, with photo and office.', national: true },
+    profile: { name: 'Profile pictures', ic: 'instagram', size: '1080 × 1080 · 3 colours', note: 'For WhatsApp, Instagram, Facebook, X, TikTok and YouTube. Fits the round crop.', national: true },
     certs: { name: 'Certificates', ic: 'doc', size: 'A4 landscape', note: 'Completion, service, participation, appreciation. Names stay on this computer.', national: true } };
   var PI = function (k) { var M = MAKE[k]; return { view: 'make', sub: k, name: M.name, ic: M.ic, size: M.size, note: M.note, chapter: true, national: M.national }; };
   var PRINT_ITEMS = [
@@ -1783,8 +1784,9 @@
       { view: 'backdrops', name: 'Backdrop', ic: 'frame', size: '8 × 8 ft · 5 templates', note: 'For a stage or a photo spot.', chapter: true },
       PI('rollup'), PI('signs'), PI('semester')] },
     { group: 'Team', items: [PI('badges'), PI('certs')] },
-    { group: 'Office', items: [
+    { group: 'Office & online', items: [
       { view: 'letters', name: 'Letterheads', ic: 'mail', size: 'Word (.docx) · A4', note: 'Official letters for the national team and every chapter.' },
+      PI('profile'),
       { view: 'chapters', name: 'Logo files', ic: 'shield', size: 'SVG · PNG', note: 'The chapter logo, colour and white.', chapter: true }] }];
   var PRINT_VIEWS = { flyers: 1, banners: 1, backdrops: 1, letters: 1, make: 1 };
   /* ---------- Find anything: chapters, people, posts, events, resources, settings ---------- */
@@ -3053,6 +3055,7 @@
   }
   /* The pages for an item (Promise: photos load first) */
   function mkPages(key, who, f) {
+    if (key === 'profile') { var Pp = window.GBMSF_PRINT, op = Pp.base(state.data, who); return Promise.resolve({ o: op, pages: Pp.SOCIAL_PROFILES.map(function (x) { return Pp.socialProfile(op, x.key); }) }); }
     if (key === 'progs') { mkDefaults(key, who, f, window.GBMSF_PRINT.base(state.data, who)); return progPages(who, f); }
     var P = window.GBMSF_PRINT, o = P.base(state.data, who);
     mkDefaults(key, who, f, o);
@@ -3139,11 +3142,11 @@
     var made = mkPages(key, who, f), busy = false;
     var stamp = state.mkStamp = (state.mkStamp || 0) + 1;
     made.then(function (r) {
-      info.textContent = r.pages.length + (r.pages.length === 1 ? ' page' : ' pages') + (key === 'badges' ? (r.count ? ' · ' + r.count + ' badges' : ' · sample only: tick or type names') : key === 'certs' ? ' · ' + (r.count || 'no') + ' names' : '');
-      var show = r.pages.slice(0, key === 'progs' ? 3 : 2);
+      info.textContent = r.pages.length + (key === 'profile' ? ' pictures (shown as the round crop)' : r.pages.length === 1 ? ' page' : ' pages') + (key === 'badges' ? (r.count ? ' · ' + r.count + ' badges' : ' · sample only: tick or type names') : key === 'certs' ? ' · ' + (r.count || 'no') + ' names' : '');
+      var show = r.pages.slice(0, key === 'progs' || key === 'profile' ? 3 : 2);
       return show.reduce(function (p, pg, i) { return p.then(function (arr) { return P.canvasOf(pg, pg.W > pg.H ? 900 : 640).then(function (cv) { arr.push(cv); return arr; }); }); }, Promise.resolve([])).then(function (cvs) {
         if (stamp !== state.mkStamp) return;
-        pics.innerHTML = ''; cvs.forEach(function (cv, i) { cv.className = 'mk-img'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.name + ', page ' + (i + 1)); pics.appendChild(cv); });
+        pics.innerHTML = ''; cvs.forEach(function (cv, i) { cv.className = 'mk-img' + (key === 'profile' ? ' mk-round' : ''); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.name + ', page ' + (i + 1)); pics.appendChild(cv); });
       });
     }).catch(function (e) { pics.textContent = 'Could not draw this: ' + e.message; });
     function run(label, fn, name) {
@@ -3190,6 +3193,11 @@
             .then(function (r) { var n = file('semester-flyers') + '.zip'; mkDownload(r.zip, n); bst.textContent = 'Downloaded ' + n + ': ' + r.count + ' programmes (' + (r.zip.size / 1048576).toFixed(1) + ' MB).'; })
             .catch(function (er) { bst.textContent = ''; toast(er.message, 'err'); }).then(function () { btn.disabled = false; }); } }, 'Download all (zip)'), bst));
     }
+    if (key === 'profile') {
+      opts.push(h('p', { class: 'muted small' }, 'Logo and name come from the chapter. Upload the one you like as the profile picture of every account, so people recognise the fellowship anywhere.'));
+      P.SOCIAL_PROFILES.forEach(function (x, i) { dl.push(pngBtn(x.label, 'profile-' + x.key, i)); });
+      dl.push(h('button', { class: 'btn-p', onclick: function () { run('Making the pictures', function (r) { return Promise.all(r.pages.map(function (pg) { return P.png(pg); })).then(function (bl) { return P.zip(bl.map(function (x, i) { return { name: file('profile-' + P.SOCIAL_PROFILES[i].key + '.png'), blob: x }; })); }); }, file('profile-pictures') + '.zip'); } }, 'All three (zip)'));
+    }
     if (key === 'signs') {
       var arrows = f.arrows || [];
       opts.push(h('span', { class: 'field__label' }, 'Arrows (one page each)'), h('div', { class: 'mk-checks' }, P.ARROWS.map(function (a) { return h('label', null, h('input', { type: 'checkbox', checked: arrows.indexOf(a[0]) > -1 || null, onchange: function (e) { f.arrows = P.ARROWS.map(function (x) { return x[0]; }).filter(function (k) { return k === a[0] ? e.target.checked : arrows.indexOf(k) > -1; }); render(); } }), ' ' + a[2]); })),
@@ -3229,7 +3237,7 @@
         h('div', { class: 'grid2', style: { marginTop: '.8rem' } }, inp('Signature 1', 'sign1'), inp('Signature 2', 'sign2')), inp('Date', 'dateText'));
       dl.push(pdfBtn('Print PDF (A4)', 'certificates'));
     }
-    if (key !== 'progs') dl.push(pngBtn('Preview PNG', key + '-preview', 0));
+    if (key !== 'progs' && key !== 'profile') dl.push(pngBtn('Preview PNG', key + '-preview', 0));
     out.push(h('div', { class: 'bn-wrap' },
       h('section', { class: 'panel bn-left' }, pics, info),
       h('section', { class: 'panel bn-right' },

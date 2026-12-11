@@ -269,6 +269,20 @@
     if (S.px) pg.px = S.px;
     return pg;
   }
+  /* ---------- Social media profile pictures (1.44.0): 1080 square, safe inside a round crop ---------- */
+  var SOCIAL_PROFILES = [{ key: 'navy', label: 'Navy' }, { key: 'white', label: 'White' }, { key: 'red', label: 'Red' }];
+  function shortWords(o) { return o.national ? ['GBMSF', 'NATIONAL'] : String(o.label || o.name || '').toUpperCase().split(/\s+/).filter(function (w) { return !/^(CHAPTER|CELL)$/.test(w); }); }
+  function socialProfile(o, key) {
+    var T = { navy: { bg: NAVY, fg: '#fff', acc: YEL, mk: 'reverse' }, white: { bg: '#fff', fg: NAVY, acc: RED, mk: 'color' }, red: { bg: RED, fg: '#fff', acc: YEL, mk: 'reverse' } }[key] || { bg: NAVY, fg: '#fff', acc: YEL, mk: 'reverse' };
+    var w = shortWords(o), top = w[0] || 'GBMSF', sub = w.slice(1).join(' ');
+    var mk = clean(b.mark(T.mk)); if (key === 'red') mk = mk.replace(/#F60700/gi, YEL);
+    var h = '<div class="pg" style="width:100mm;height:100mm;background:' + T.bg + ';color:' + T.fg + ';display:flex;flex-direction:column;align-items:center;justify-content:center">';
+    h += '<div style="width:34mm;height:40mm;margin-top:-4mm">' + mk.replace('<svg', '<svg width="100%" height="100%"') + '</div>';
+    h += '<div class="o" style="margin-top:2.5mm;white-space:nowrap;line-height:.95;letter-spacing:-.02em"><span style="display:inline-block"' + fit(58, 13) + '>' + xe(o.national ? 'GBMSF' : top) + '</span></div>';
+    if (sub || !o.national) h += '<div class="o" style="margin-top:.8mm;white-space:nowrap;letter-spacing:.14em;color:' + T.acc + '"><span style="display:inline-block"' + fit(44, 5.2) + '>' + xe(o.national ? 'STUDENTS’ FELLOWSHIP' : (sub || 'GBMSF')) + '</span></div>';
+    else h += '<div class="o" style="margin-top:.8mm;letter-spacing:.14em;font-size:4.2mm;color:' + T.acc + '">STUDENTS’ FELLOWSHIP</div>';
+    return { W: 100, H: 100, px: 1080, name: 'profile-' + key, html: h + '</div>' };
+  }
   function art(page, o) {
     var key = page.html.length + ':' + page.W + 'x' + page.H + ':' + hash(page.html);
     if (cache[key]) return cache[key];
@@ -348,7 +362,7 @@
   window.GBMSF_PRINT = {
     base: base, ARROWS: ARROWS, BADGES: BADGES, CERT_TYPES: CERT_TYPES, progLine: progLine,
     signs: signPages, cards: cardPages, semester: semesterPages,
-    badges: badgePages, certs: certPages, rollup: rollupPages, PROG_TEMPLATES: PROG_TEMPLATES, PROG_SIZES: PROG_SIZES, progFlyer: progFlyer, qrInfo: qrInfo,
+    badges: badgePages, certs: certPages, rollup: rollupPages, PROG_TEMPLATES: PROG_TEMPLATES, PROG_SIZES: PROG_SIZES, progFlyer: progFlyer, qrInfo: qrInfo, SOCIAL_PROFILES: SOCIAL_PROFILES, socialProfile: socialProfile,
     art: art, canvasOf: canvasOf, png: pngOf, pdf: pdf, zip: zip, toData: toData
   };
 })();
