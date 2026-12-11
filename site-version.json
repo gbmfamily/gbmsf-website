@@ -1,5 +1,5 @@
 {
-  "version": "1.45.0",
+  "version": "1.46.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -510,6 +510,12 @@
       "title": "Campus signposts",
       "installedAt": "2026-12-11T22:18:35.655Z",
       "files": 3
+    },
+    {
+      "version": "1.46.0",
+      "title": "Full name on designs + QR logo",
+      "installedAt": "2026-12-11T22:47:21.681Z",
+      "files": 5
     }
   ]
 }

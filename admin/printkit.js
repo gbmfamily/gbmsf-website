@@ -14,8 +14,10 @@
   function logo(o, variant) { return clean(o.national ? b.horizontal(variant || 'color') : b.chapterLockup(o.label, variant || 'color')); }
   function logoOnDark(o) { var n = 0; return logo(o, 'reverse').replace(/#F60700/gi, function (m) { return n++ ? YEL : m; }); } /* red flame, yellow words */
   function logoBlack(o) { return logo(o, 'navy').replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="#000"'); }
+  var FULL = 'GRACE BIBLE MISSION STUDENTS’ FELLOWSHIP';
+  function fullLine(w, size, color, extra) { return '<div style="font-weight:800;letter-spacing:.16em;white-space:nowrap;color:' + color + ';font-size:' + size + ';' + (extra || '') + '"><span style="display:inline-block" data-max="' + w + '">' + FULL + '</span></div>'; }
   function flame(c) { return clean(b.flameBig(c)).replace('<svg', '<svg width="100%" height="100%"'); }
-  function qr(o, dark) { return G.qr.svg(o.url, { ecc: 'M', margin: 0, dark: dark || '#000', light: '#fff' }).replace('<svg', '<svg width="100%" height="100%"'); }
+  function qr(o, dark) { return G.qr.svg(o.url, { ecc: 'M', margin: 0, dark: dark || '#000', light: '#fff', logo: dark === '#000' ? clean(b.mark('navy')).replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="#000"') : b.mark('color') }).replace('<svg', '<svg width="100%" height="100%"'); }
   function patBg(fg, fl, size) {
     var t = decodeURIComponent(b.patternTile('marks', { fg: fg, flame: fl }).split(',').slice(1).join(','));
     return "background-image:url('data:image/svg+xml;charset=utf-8," + encodeURIComponent(t).replace(/'/g, '%27') + "');background-size:" + size + ';';
@@ -66,7 +68,7 @@
         '<div class="o" style="border:1.2mm solid #000;border-radius:3mm;padding:2mm 6mm;font-size:9mm;transform:rotate(3deg)">This way!</div></div>' +
         '<div style="flex:1;display:flex;align-items:center;gap:10mm">' +
         '<svg viewBox="0 0 100 100" style="width:92mm;height:92mm;flex:none;transform:rotate(' + a[1] + 'deg)"><path d="M8 38h48V14l38 36-38 36V62H8z" fill="#000"/></svg>' +
-        '<div style="min-width:0;white-space:nowrap"><div class="o" style="font-size:30mm;line-height:.9;letter-spacing:-.03em">GBMSF</div><div class="o" style="font-size:12mm;margin-top:2mm"><span style="display:inline-block" data-max="150">' + xe(o.national ? 'STUDENTS’ FELLOWSHIP' : o.name) + '</span></div>' +
+        '<div style="min-width:0;white-space:nowrap"><div class="o" style="font-size:30mm;line-height:.9;letter-spacing:-.03em">GBMSF</div><div class="o" style="font-size:12mm;margin-top:2mm"><span style="display:inline-block" data-max="150">' + xe(o.national ? 'STUDENTS’ FELLOWSHIP' : o.name) + '</span></div>' + (o.national ? '' : fullLine(150, '4.4mm', '#000', 'margin-top:2mm')) +
         (f.venue ? '<div style="font-weight:800;font-size:8mm;margin-top:6mm"><span style="display:inline-block" data-max="150">' + xe(f.venue) + '</span></div>' : '') + '</div></div>' +
         '<div style="border-top:1.2mm solid #000;padding-top:4mm;display:flex;justify-content:space-between;gap:6mm;font-weight:800;font-size:7mm;white-space:nowrap"><span style="display:inline-block" data-max="200">' + xe(f.bottom || '') + '</span><span>Welcome home!</span></div></div>';
       return { W: 297, H: 210, bw: true, name: 'sign-' + d, html: html };
@@ -78,7 +80,7 @@
     var line = function (l) { return '<div style="display:flex;align-items:flex-end;gap:2mm;margin-top:4.6mm"><b style="font-size:3.3mm;white-space:nowrap">' + l + '</b><span style="flex:1;border-bottom:.35mm solid #000;height:4mm"></span></div>'; };
     var box = function (l) { return '<div style="display:flex;align-items:center;gap:2mm;font-size:3.2mm;font-weight:600;margin-top:2.4mm"><span style="width:4mm;height:4mm;border:.4mm solid #000;border-radius:.6mm;flex:none"></span>' + l + '</div>'; };
     var one = '<div style="padding:7mm 8mm 6mm;color:#000;display:flex;flex-direction:column;height:100%">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center"><div style="height:10mm">' + logoBlack(o).replace('<svg', '<svg height="100%"') + '</div><div class="o" style="font-size:3mm;border:.45mm solid #000;border-radius:1.2mm;padding:.8mm 2mm;transform:rotate(3deg)">FIRST TIME HERE</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><div style="height:10mm">' + logoBlack(o).replace('<svg', '<svg height="100%"') + '</div><div class="o" style="font-size:3mm;border:.45mm solid #000;border-radius:1.2mm;padding:.8mm 2mm;transform:rotate(3deg)">FIRST TIME HERE</div></div>' + (o.national ? '' : fullLine(89, '2.3mm', '#000', 'margin-top:1.6mm')) +
       '<div class="o" style="font-size:11mm;line-height:.95;letter-spacing:-.03em;margin-top:4.5mm">Welcome home!</div>' +
       '<div style="font-size:3mm;font-weight:600;margin-top:1mm">We’re glad you came. Fill this so we can keep in touch.</div>' +
       line('Name') + line('Phone / WhatsApp') + '<div style="display:flex;gap:4mm"><div style="flex:1.4">' + line('Department') + '</div><div style="flex:1">' + line('Level') + '</div></div>' + line('Hostel / where you stay') + line('Birthday (day & month)') + line('Who invited you?') +
@@ -98,7 +100,7 @@
     var list = (f.dates || []).slice(0, 14);
     if (!list.length) list = [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return { when: '', day: '', title: '', time: '' }; }); /* nothing in the Calendar yet: lines to write on */
     var html = '<div class="pg" style="width:210mm;height:297mm;background:#fff;padding:14mm 16mm;display:flex;flex-direction:column">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6mm"><div style="width:62mm;flex:none">' + logo(o).replace('<svg', '<svg width="100%"') + '</div><div style="text-align:right;white-space:nowrap"><div class="o" style="font-size:4mm;letter-spacing:.16em;color:' + RED + '">' + xe(f.session || '') + '</div><div class="o" style="font-size:9mm"><span style="display:inline-block" data-max="100">' + xe(f.semester || 'This semester') + '</span></div></div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6mm"><div style="width:62mm;flex:none">' + logo(o).replace('<svg', '<svg width="100%"') + (o.national ? '' : fullLine(62, '2.2mm', NAVY, 'margin-top:1.5mm')) + '</div><div style="text-align:right;white-space:nowrap"><div class="o" style="font-size:4mm;letter-spacing:.16em;color:' + RED + '">' + xe(f.session || '') + '</div><div class="o" style="font-size:9mm"><span style="display:inline-block" data-max="100">' + xe(f.semester || 'This semester') + '</span></div></div></div>' +
       '<div style="height:3mm;background:' + RED + ';margin:6mm 0 0"></div>' +
       '<div class="o" style="font-size:20mm;letter-spacing:-.04em;line-height:.9;margin-top:8mm">What’s on<span style="color:' + RED + '">.</span></div>' +
       '<div style="display:grid;grid-template-columns:repeat(' + n + ',1fr);gap:4mm;margin-top:7mm">' + (o.tiles.length ? o.tiles.slice(0, 4).map(function (t, i) {
@@ -162,8 +164,8 @@
       '<div style="position:absolute;left:-10mm;bottom:-14mm;width:46mm;height:62mm;transform:rotate(-18deg)">' + flame(YEL) + '</div>' +
       '<div style="position:absolute;right:-8mm;bottom:-12mm;width:42mm;height:58mm;transform:rotate(16deg)">' + flame(RED) + '</div>' +
       '<div style="position:absolute;left:20mm;right:20mm;top:20mm;text-align:center">' +
-      '<div style="width:' + (o.national ? 92 : 74) + 'mm;margin:0 auto">' + logo(o).replace('<svg', '<svg width="100%"') + '</div>' +
-      '<div class="o" style="font-size:7mm;letter-spacing:.3em;color:' + RED + ';margin-top:7mm">' + xe(f.title) + '</div>' +
+      '<div style="width:' + (o.national ? 92 : 74) + 'mm;margin:0 auto">' + logo(o).replace('<svg', '<svg width="100%"') + '</div>' + (o.national ? '' : fullLine(200, '3.6mm', NAVY, 'margin-top:2.6mm')) +
+      '<div class="o" style="font-size:7mm;letter-spacing:.3em;color:' + RED + ';margin-top:5mm">' + xe(f.title) + '</div>' +
       '<div style="font-weight:600;font-size:5mm;margin-top:5mm">This is to certify that</div>' +
       '<div class="o" style="letter-spacing:-.02em;margin-top:2mm;white-space:nowrap"><span style="display:inline-block"' + fit(230, 17) + '>' + xe(person.name) + '</span></div>' +
       '<div style="width:150mm;height:.6mm;background:' + NAVY + ';margin:1mm auto 0"></div>' +
@@ -185,7 +187,7 @@
       '<div style="position:absolute;left:0;right:0;top:0;height:28mm;background:' + RED + '"></div>' +
       '<div style="position:absolute;left:-120mm;top:900mm;width:300mm;height:410mm;transform:rotate(-20deg)">' + flame(YEL) + '</div>' +
       '<div style="position:absolute;right:-110mm;top:640mm;width:280mm;height:380mm;transform:rotate(18deg)">' + flame(YEL) + '</div>' +
-      '<div style="position:absolute;left:70mm;right:70mm;top:110mm;text-align:center"><div style="display:inline-block;width:' + (o.national ? 600 : 520) + 'mm;background:#fff;padding:24mm 30mm;border-radius:8mm;box-shadow:0 8mm 22mm rgba(27,20,100,.16);transform:rotate(-2deg)">' + logo(o).replace('<svg', '<svg width="100%"') + '</div></div>' +
+      '<div style="position:absolute;left:70mm;right:70mm;top:110mm;text-align:center"><div style="display:inline-block;width:' + (o.national ? 600 : 520) + 'mm;background:#fff;padding:24mm 30mm;border-radius:8mm;box-shadow:0 8mm 22mm rgba(27,20,100,.16);transform:rotate(-2deg)">' + logo(o).replace('<svg', '<svg width="100%"') + (o.national ? '' : fullLine(460, '19mm', NAVY, 'margin-top:12mm')) + '</div></div>' +
       '<div class="o" style="position:absolute;left:0;right:0;top:470mm;text-align:center;font-size:190mm;line-height:.86;letter-spacing:-.045em">Welcome</div>' +
       '<div style="position:absolute;left:0;right:0;top:650mm;text-align:center"><span class="o tilt" style="background:' + RED + ';color:#fff;font-size:190mm;line-height:.9;letter-spacing:-.045em;padding:6mm 40mm 26mm;transform:rotate(-4deg);box-shadow:0 8mm 22mm rgba(27,20,100,.18)">Home!</span></div>' +
       '<div class="o" style="position:absolute;left:0;right:0;top:930mm;text-align:center;font-size:62mm;white-space:nowrap"><span style="display:inline-block" data-max="760">' + xe(f.tagline || 'Your campus family.') + '</span></div>' +
@@ -258,7 +260,7 @@
     h += line1([f.timeText, f.venue].filter(Boolean).join('   ·   '), W - 70, 'font-family:Outfit;font-weight:900;font-size:' + (tall ? 5.6 : 5) + 'mm;margin-bottom:' + (tall ? 5 : 4) + 'mm');
     h += '<div style="display:flex;align-items:center;gap:3.5mm;border-top:.4mm solid ' + (T.fg === '#fff' ? 'rgba(255,255,255,.35)' : 'rgba(27,20,100,.2)') + ';padding-top:' + (tall ? 4.5 : 3.5) + 'mm">' +
       '<div style="width:' + (tall ? 20 : 16) + 'mm;height:' + (tall ? 20 : 16) + 'mm;flex:none;background:#fff;padding:1.2mm;border-radius:1.6mm">' + qr({ url: q.url }, NAVY) + '</div>' +
-      '<div style="min-width:0"><div class="o" style="font-size:3mm;letter-spacing:.14em;color:' + T.acc + '">' + q.top + '</div>' + line1(q.line, W - 60, 'font-family:Outfit;font-weight:900;font-size:4.8mm;margin-top:.4mm') + '</div></div>';
+      '<div style="min-width:0"><div class="o" style="font-size:3mm;letter-spacing:.14em;color:' + T.acc + '">' + q.top + '</div>' + line1(q.line, W - 60, 'font-family:Outfit;font-weight:900;font-size:4.8mm;margin-top:.4mm') + (o.national ? '' : fullLine(W - 70, (tall ? 2.6 : 2.3) + 'mm', T.fg, 'margin-top:.8mm;opacity:.85')) + '</div></div>';
     h += '</div>';
     return h + '</div>';
   }
@@ -302,7 +304,7 @@
     h += '<div style="position:absolute;left:0;right:0;bottom:' + (foot - 2 * s) + 'mm">' + flameRow(W, fH, RED) + '</div>';
     h += '<div style="position:absolute;left:0;right:0;bottom:0;height:' + foot + 'mm;background:' + NAVY + ';color:#fff;display:flex;align-items:center;gap:' + m(36) + ';padding:0 ' + m(80) + '">' +
       '<div style="flex:1;min-width:0;font-family:Outfit;white-space:nowrap">' + line1(o.host + o.path, W - 400 * s, 'font-weight:900;font-size:' + m(56) + ';letter-spacing:-.01em') +
-      line1('Scan for map & directions' + (o.email ? '  ·  ' + o.email : ''), W - 400 * s, 'font-weight:700;font-size:' + m(30) + ';color:#C9C7F2;margin-top:' + m(8)) + '</div>' +
+      line1('Scan for map & directions', W - 400 * s, 'font-weight:700;font-size:' + m(30) + ';color:#C9C7F2;margin-top:' + m(8)) + '</div>' +
             '<div style="width:' + m(160) + ';height:' + m(160) + ';flex:none;background:#fff;border-radius:' + m(14) + ';padding:' + m(9) + '">' + qr(o, NAVY) + '</div></div>';
     h += '<div style="position:absolute;left:' + m(80) + ';right:' + m(80) + ';top:' + m(110) + ';bottom:' + (foot + fH + 24 * s) + 'mm;display:flex;flex-direction:column;justify-content:space-between">';
     var arr = SIGN_ARROWS[f.arrow];
@@ -312,7 +314,7 @@
       '<div class="o" style="font-size:' + m(tall ? 74 : 54) + ';letter-spacing:.06em;color:' + NAVY + '">' + xe(String(f.lead || 'We meet at').toUpperCase()) + '</div>' +
       '<div style="margin-top:' + m(14) + ';white-space:nowrap"><span class="o tilt" style="background:' + RED + ';color:#fff;line-height:1;letter-spacing:-.03em;padding:' + m(10) + ' ' + m(36) + ' ' + m(24) + ';transform:rotate(-3deg);' + shadow + '"><span style="display:inline-block"' + fit((W - 260 * s).toFixed(1), (190 * q * s).toFixed(1)) + '>' + xe(f.venue || 'Venue to be announced') + '</span></span></div>' +
       (f.address ? line1(f.address, W - 220 * s, 'font-weight:800;font-size:' + m(38 * q) + ';color:' + NAVY + ';margin-top:' + m(20)) : '') + '</div>';
-    h += '<div style="margin:0 ' + m(-40) + ';background:' + NAVY + ';transform:rotate(2deg);padding:' + m(18 * q) + ' ' + m(40) + ';text-align:center;' + shadow + '"><span class="o" style="display:inline-block;color:#fff;white-space:nowrap;line-height:1"' + fit((W - 160 * s).toFixed(1), (110 * q * s).toFixed(1)) + '>' + xe(o.national ? 'GBMSF' : 'GBMSF ' + o.campusName.toUpperCase()) + '</span></div>';
+    h += '<div style="margin:0 ' + m(-40) + ';background:' + NAVY + ';transform:rotate(2deg);padding:' + m(18 * q) + ' ' + m(40) + ';text-align:center;' + shadow + '"><span class="o" style="display:inline-block;color:#fff;white-space:nowrap;line-height:1"' + fit((W - 160 * s).toFixed(1), ((o.national ? 110 : 64) * q * s).toFixed(1)) + '>' + (o.national ? 'GBMSF' : FULL) + '</span></div>';
     if (tall) h += '<div class="o" style="text-align:center;font-size:' + m(70) + ';color:' + NAVY + ';letter-spacing:-.02em">' + xe(f.tagline || 'Your campus family.') + '</div>';
     var days = o.tiles.slice(0, 4), n = Math.max(1, days.length), cols = [RED, BLUE, NAVY, ORA];
     h += '<div style="display:flex;justify-content:center;gap:' + m(26) + '">' + (days.length ? days.map(function (t, i) {

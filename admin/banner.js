@@ -134,7 +134,7 @@
     h += '<div class="abs" style="left:0;width:' + W + 'mm;top:655mm;text-align:center"><span style="display:inline-block;background:' + RED + ';' + lab + 'transform:rotate(-4deg);padding:14mm 60mm 34mm;font-family:Outfit;font-weight:900;letter-spacing:-.045em;line-height:.9;color:#fff;font-size:270mm">Home!</span></div>';
     /* name band */
     var parts = String(o.name).split(' ');
-    h += '<div class="abs" style="left:' + (S - 25) + 'mm;width:' + (M + 50) + 'mm;top:1050mm;height:235mm;background:' + NAVY + ';' + lab + 'transform:rotate(2.5deg);display:flex;align-items:center;justify-content:center"><span class="d" style="color:#fff;letter-spacing:-.025em;display:inline-block" data-fit="' + (M - 90) + '" data-cap="150">GBMSF <span style="color:' + YELLOW + '">' + xe(parts.join(' ')) + '</span></span></div>';
+    h += '<div class="abs" style="left:' + (S - 25) + 'mm;width:' + (M + 50) + 'mm;top:1050mm;height:235mm;background:' + NAVY + ';' + lab + 'transform:rotate(2.5deg);display:flex;flex-direction:column;align-items:center;justify-content:center"><span class="d" style="color:#fff;letter-spacing:-.025em;display:inline-block;line-height:1" data-fit="' + (M - 90) + '" data-cap="124">GBMSF <span style="color:' + YELLOW + '">' + xe(parts.join(' ')) + '</span></span><div style="font-family:Manrope;font-weight:800;font-size:31mm;letter-spacing:.16em;color:#fff;margin-top:12mm;white-space:nowrap"><span style="display:inline-block" data-max="' + (M - 90) + '">GRACE BIBLE MISSION STUDENTS’ FELLOWSHIP</span></div></div>';
     h += '<div class="abs" style="left:0;width:' + W + 'mm;top:1300mm;text-align:center;color:' + NAVY + '">' +
       '<div style="font-family:Outfit;font-weight:900;font-size:82mm;letter-spacing:-.025em;white-space:nowrap"><span style="display:inline-block" data-max="' + (M - 40) + '">' + xe(o.tagline) + '</span></div>' +
       '<div style="font-family:Manrope;font-weight:700;font-size:35mm;margin-top:10mm">“Bringing many sons to glory.” <b style="color:' + RED + ';letter-spacing:.1em;font-size:28mm">HEBREWS 2:10</b></div></div>';
@@ -167,7 +167,7 @@
     h += '<div class="abs" style="left:' + (BL + S) + 'mm;top:' + (fT + 58) + 'mm;color:#fff;font-family:Outfit;white-space:nowrap">' +
       '<div style="font-weight:900;font-size:66mm;letter-spacing:-.01em"><span style="display:inline-block" data-max="' + txtMax + '">' + xe(o.host) + '<span style="color:' + YELLOW + '">' + xe(o.path) + '</span></span></div>' +
       '<div style="font-weight:700;font-size:32mm;color:#C9C7F2;margin-top:10mm"><span style="display:inline-block" data-max="' + txtMax + '">' + (o.email ? xe(o.email) + ' · ' : '') + '<span style="color:' + YELLOW + ';font-weight:900">JESUS ARMY</span></span></div></div>';
-    var qr = G.qr.svg(o.url, { ecc: 'M', margin: 2, dark: NAVY, light: '#FFFFFF' });
+    var qr = G.qr.svg(o.url, { ecc: 'M', margin: 2, dark: NAVY, light: '#FFFFFF', logo: b.mark('color') });
     h += '<div class="abs" style="left:' + qrX + 'mm;top:' + (fT + 22) + 'mm;width:' + qrS + 'mm;height:' + qrS + 'mm;background:#fff;border-radius:' + (qrS * 0.08) + 'mm;padding:' + (qrS * 0.04) + 'mm">' + qr.replace('<svg', '<svg width="100%" height="100%"') + '</div>';
     h += '<div class="abs" style="left:' + (qrX - 210) + 'mm;top:' + (fT + 70) + 'mm;width:190mm;text-align:right;color:' + YELLOW + ';font-family:Outfit;font-weight:800;font-size:30mm;line-height:1.1">Scan for<br/>map &amp; events</div>';
     return h;

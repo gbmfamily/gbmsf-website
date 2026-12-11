@@ -50,11 +50,13 @@
   function nameHtml(o) { var p = o.name.split(' '), first = p.shift(); return 'GBMSF <span style="color:' + YEL + '">' + xe([first].concat(p).join(' ')) + '</span>'; }
   function urlHtml(o) { return xe(o.host) + '<span style="color:' + YEL + '">' + xe(o.path) + '</span>'; }
   var FT = BL + 2245;
+  var FULL = 'GRACE BIBLE MISSION STUDENTS’ FELLOWSHIP';
   function footer(left, right, fcol) {
     var h = '';
     if (fcol) h += flameRow(FT - 110, 112, fcol);
     h += '<div class="abs" style="left:0;width:' + CW + 'mm;top:' + FT + 'mm;height:' + (CH - FT) + 'mm;background:' + NAVY + '"></div>';
-    h += '<div class="abs o" style="left:' + (BL + 140) + 'mm;top:' + (FT + 58) + 'mm;color:#fff;font-size:86mm;letter-spacing:-.01em;white-space:nowrap"><span style="display:inline-block" data-max="1480">' + left + '</span></div>';
+    h += '<div class="abs o" style="left:' + (BL + 140) + 'mm;top:' + (FT + 36) + 'mm;color:#fff;font-size:86mm;letter-spacing:-.01em;white-space:nowrap"><span style="display:inline-block" data-max="1480">' + left + '</span></div>';
+    h += '<div class="abs" style="left:' + (BL + 140) + 'mm;top:' + (FT + 136) + 'mm;color:#C9C7F2;font-family:Manrope;font-weight:800;font-size:30mm;letter-spacing:.16em;white-space:nowrap">' + FULL + '</div>';
     h += '<div class="abs o" style="right:' + (BL + 140) + 'mm;top:' + (FT + 70) + 'mm;color:' + YEL + ';font-size:64mm;letter-spacing:.06em;white-space:nowrap">' + right + '</div>';
     return h;
   }
@@ -69,7 +71,7 @@
     h += '<div class="abs" style="left:' + S + 'mm;top:170mm;width:600mm;padding:24mm 32mm;background:#fff;border-radius:10mm;transform:rotate(-2.5deg);' + SH + '">' + lockup(o.words) + '</div>';
     h += tape(S + 470, 140, 160, 30) + crest(o, W - S - 280, 150, 280, SH);
     h += '<div class="abs" style="left:0;width:' + W + 'mm;top:470mm;text-align:center;white-space:nowrap"><span class="o" style="color:' + NAVY + ';font-size:300mm;letter-spacing:-.045em;vertical-align:middle">We are </span><span class="o" style="display:inline-block;vertical-align:middle;background:' + RED + ';' + SH + 'transform:rotate(-3.5deg);padding:6mm 50mm 34mm;letter-spacing:-.045em;line-height:.95;color:#fff;font-size:300mm">family.</span></div>';
-    h += '<div class="abs" style="left:0;width:' + W + 'mm;top:860mm;text-align:center"><span style="display:inline-block;background:' + NAVY + ';' + SH + 'transform:rotate(1.5deg);padding:26mm 70mm"><span class="o" style="display:inline-block;color:#fff;font-size:118mm;letter-spacing:-.02em;white-space:nowrap" data-max="1900">' + nameHtml(o) + '</span></span></div>';
+    h += '<div class="abs" style="left:0;width:' + W + 'mm;top:860mm;text-align:center"><span style="display:inline-block;background:' + NAVY + ';' + SH + 'transform:rotate(1.5deg);padding:26mm 70mm"><span class="o" style="display:block;color:#fff;font-size:118mm;letter-spacing:-.02em;white-space:nowrap;line-height:1" data-max="1900">' + nameHtml(o) + '</span><span style="display:block;color:#fff;font-family:Manrope;font-weight:800;font-size:34mm;letter-spacing:.16em;margin-top:14mm;white-space:nowrap">' + FULL + '</span></span></div>';
     h += card(S - 50, 1180, 620, -4, 'God setteth the solitary in families.', 'PSALM 68:6', '#fff', NAVY, RED);
     h += card(W - S - 570, 1180, 620, 3, 'Ye are of the household of God.', 'EPHESIANS 2:19', BLUE, '#fff', YEL);
     h += tape(S + 170, 1150, 160, -6) + tape(W - S - 340, 1150, 160, 5);
@@ -89,7 +91,8 @@
     h += '<div class="abs" style="left:0;width:' + W + 'mm;top:1250mm;text-align:center;color:#fff"><div class="o" style="font-size:76mm">“Endure hardness, as a good soldier of Jesus Christ.”</div><div class="o" style="margin-top:14mm;color:' + YEL + ';font-size:44mm;letter-spacing:.16em">2 TIMOTHY 2:3</div></div>';
     h += '</div>';
     h += '<div class="abs" style="left:0;width:' + CW + 'mm;top:' + FT + 'mm;height:' + (CH - FT) + 'mm;background:' + NAVY + '"></div>';
-    h += '<div class="abs o" style="left:0;width:' + CW + 'mm;top:' + (FT + 62) + 'mm;text-align:center;color:#fff;white-space:nowrap"><span style="display:inline-block;font-size:80mm" data-max="2200">' + nameHtml(o) + ' <span style="color:#8D89D6">&nbsp;·&nbsp;</span> <span style="color:#C9C7F2">' + xe(o.host + o.path) + '</span></span></div>';
+    h += '<div class="abs o" style="left:0;width:' + CW + 'mm;top:' + (FT + 36) + 'mm;text-align:center;color:#fff;white-space:nowrap"><span style="display:inline-block;font-size:80mm" data-max="2200">' + nameHtml(o) + ' <span style="color:#8D89D6">&nbsp;·&nbsp;</span> <span style="color:#C9C7F2">' + xe(o.host + o.path) + '</span></span></div>';
+    h += '<div class="abs" style="left:0;width:' + CW + 'mm;top:' + (FT + 134) + 'mm;text-align:center;color:#C9C7F2;font-family:Manrope;font-weight:800;font-size:30mm;letter-spacing:.16em;white-space:nowrap">' + FULL + '</div>';
     return h;
   }
   /* ---------- 3. Photo Wall: electric blue step-and-repeat under a white welcome band ---------- */

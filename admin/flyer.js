@@ -43,7 +43,7 @@
     '.cut{position:absolute;border:0 dashed #000}' +
     '.cut.v{top:0;bottom:0;left:104.85mm;border-left-width:.3mm}.cut.hz{left:0;right:0;border-top-width:.3mm}' +
     '.sc{position:absolute;width:4.4mm;height:4.4mm;background:#fff;padding:.3mm}' +
-    '.logo{display:block}' +
+    '.logo{display:block}.fn{font-weight:800;letter-spacing:.14em;white-space:nowrap;margin-top:1mm;font-size:2.2mm}.f6 .fn{font-size:1.9mm}' +
     '.h{font-family:Outfit;font-weight:800;letter-spacing:.12em;font-size:2.6mm}' +
     '.hl{font-family:Outfit;font-weight:900;color:#000}.hm{position:relative;display:inline-block}' +
     '.hm .fl{position:absolute;left:100%;bottom:.08em}.fl svg{display:block;width:100%;height:100%}' +
@@ -95,13 +95,13 @@
     var foot = '<div class="ft"><div class="qr">' + qr + '</div><div><div class="scan">Scan for map &amp; events</div><div class="u">' + xe(o.host + o.path) + '</div>' + (o.email ? '<div class="em">' + xe(o.email) + '</div>' : '') + '</div></div>';
     var noProg = '<div class="wk"><div class="it" style="justify-content:center"><b>Programmes coming soon</b></div></div>';
     if (o.per === 4) {
-      return '<div class="f f4"><div class="in">' + logo +
+      return '<div class="f f4"><div class="in">' + logo + (o.national ? '' : '<div class="fn">GRACE BIBLE MISSION STUDENTS’ FELLOWSHIP</div>') +
         '<div class="hl">Welcome<br>' + hm('Home!') + '</div>' +
         '<div class="sub">Your campus family at ' + xe(o.campusName) + '.</div>' + findUs(o) +
         '<div class="h">EVERY WEEK</div>' + (o.tiles.length ? weekly(o) : noProg) +
         '<div class="stk">New here? You\'re welcome!</div>' + foot + '</div></div>';
     }
-    return '<div class="f f6"><div class="in">' + logo +
+    return '<div class="f f6"><div class="in">' + logo + (o.national ? '' : '<div class="fn">GRACE BIBLE MISSION STUDENTS’ FELLOWSHIP</div>') +
       '<div class="hl">' + hm('Welcome Home!') + '</div>' +
       '<div class="sub">Your campus family. New here? You\'re welcome!</div>' +
       '<div class="cols"><div class="c1">' + findUs(o) + '</div><div class="c2"><div class="h">EVERY WEEK</div>' + (o.tiles.length ? weekly(o) : noProg) + '</div></div>' +
@@ -111,7 +111,7 @@
     var n = o.per === 6 ? 6 : 4, rows = n / 2, rh = 297 / rows;
     var logo = b.chapterLockup(o.label, 'navy').replace(/<title>[\s\S]*?<\/title>/, '').replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="#000"').replace('<svg', '<svg class="logo"');
     var flame = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 28"><path fill="#000" d="M10 0C11 6 18 9 18 17a8 8 0 0 1-16 0c0-4 2-6 4-8 0 3 1 5 3 5-1-5 0-10 1-14z"/></svg>';
-    var qr = G.qr.svg(o.url, { ecc: 'M', margin: 0, dark: '#000', light: '#fff' });
+    var qr = G.qr.svg(o.url, { ecc: 'M', margin: 0, dark: '#000', light: '#fff', logo: b.mark('navy').replace(/fill="#[0-9a-fA-F]{3,6}"/g, 'fill="#000"') });
     var one = flyer(o, logo, flame, qr), h = '<style>' + CSS + '</style><div class="fp fp' + n + '">';
     for (var i = 0; i < n; i++) h += one;
     h += '</div><div class="cut v"></div>';

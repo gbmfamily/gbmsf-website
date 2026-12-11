@@ -124,12 +124,22 @@
   }
 
   /* SVG: dark modules as one path; a white margin of `margin` modules (4 is the standard minimum). */
+  /* o.logo: an SVG string drawn in the middle (ecc goes to H; the cleared centre stays well inside what H can repair). */
   function svg(text, o) {
     o = o || {};
+    if (o.logo) o = Object.assign({}, o, { ecc: 'H' });
     const q = make(text, o), m = o.margin == null ? 4 : o.margin, n = q.size + m * 2;
+    let c0 = -1, c1 = -1;
+    if (o.logo) { let k = Math.round(q.size * 0.22); if ((q.size - k) % 2) k++; c0 = (q.size - k) / 2; c1 = c0 + k; }
     let d = '';
-    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y)) d += 'M' + (x + m) + ' ' + (y + m) + 'h1v1h-1z';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges"' + (o.size ? ' width="' + o.size + '" height="' + o.size + '"' : '') + '><rect width="' + n + '" height="' + n + '" fill="' + (o.light || '#fff') + '"/><path d="' + d + '" fill="' + (o.dark || '#000') + '"/></svg>';
+    for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) if (q.get(x, y) && !(x >= c0 && x < c1 && y >= c0 && y < c1)) d += 'M' + (x + m) + ' ' + (y + m) + 'h1v1h-1z';
+    let logo = '';
+    if (o.logo) {
+      const k = c1 - c0, pad = k * 0.12;
+      logo = '<rect x="' + (c0 + m) + '" y="' + (c0 + m) + '" width="' + k + '" height="' + k + '" rx="' + (k * 0.18).toFixed(2) + '" fill="' + (o.light || '#fff') + '"/>' +
+        String(o.logo).replace(/<title>[\s\S]*?<\/title>/, '').replace(/^<svg\b/, '<svg x="' + (c0 + m + pad) + '" y="' + (c0 + m + pad) + '" width="' + (k - 2 * pad) + '" height="' + (k - 2 * pad) + '"');
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '"' + (o.size ? ' width="' + o.size + '" height="' + o.size + '"' : '') + '><rect width="' + n + '" height="' + n + '" fill="' + (o.light || '#fff') + '"/><path shape-rendering="crispEdges" d="' + d + '" fill="' + (o.dark || '#000') + '"/>' + logo + '</svg>';
   }
   G.qr = { make, svg };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});
