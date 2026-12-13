@@ -1,5 +1,5 @@
 {
-  "version": "1.48.3",
+  "version": "1.48.4",
   "installed": [
     {
       "version": "1.0.0",
@@ -551,6 +551,12 @@
       "version": "1.48.3",
       "title": "Signposts: neater top",
       "installedAt": "2026-12-13T12:08:19.531Z",
+      "files": 1
+    },
+    {
+      "version": "1.48.4",
+      "title": "Signposts: readable address",
+      "installedAt": "2026-12-13T12:39:02.238Z",
       "files": 1
     }
   ]
