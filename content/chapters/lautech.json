@@ -40,13 +40,13 @@
       "endTime": "11:30"
     },
     {
-      "title": "Wednesday Prayer Meeting",
+      "title": "Prayer Meeting",
       "day": "Wednesday",
       "time": "17:00",
       "id": "prayer-meeting"
     },
     {
-      "title": "Friday Bible Study",
+      "title": "Bible Study",
       "day": "Friday",
       "time": "17:00",
       "id": "bible-study"
@@ -232,5 +232,6 @@
       "reason": "Christmas Break"
     }
   ],
-  "advisers": []
+  "advisers": [],
+  "crest": "media/crests/lautech-uswth.png"
 }
