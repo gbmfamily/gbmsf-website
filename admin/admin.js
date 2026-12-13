@@ -3220,7 +3220,11 @@
   }
   /* The pages for an item (Promise: photos load first) */
   function mkPages(key, who, f) {
-    if (key === 'signpost') { var Ps = window.GBMSF_PRINT, os = Ps.base(state.data, who); if (f.size == null) { f.size = '4x4'; f.arrow = 'right'; f.venue = os.venue; f.address = os.address; f.lead = 'We meet at'; f.call = 'Join us!'; f.tagline = 'Your campus family.'; } return Promise.resolve({ o: os, pages: [Ps.signpost(os, f, f.size)] }); }
+    if (key === 'signpost') { var Ps = window.GBMSF_PRINT, os = Ps.base(state.data, who); if (f.size == null) { f.size = '4x4'; f.arrow = 'right'; f.venue = os.venue; f.address = os.address; f.lead = 'We meet at'; f.call = 'Join us!'; f.tagline = 'Your campus family.'; } if (f.crest == null) f.crest = 'show';
+      /* university logo (1.48.2): the same one as the wall banner */
+      var sc = state.data.chapters[who], sb = sc && window.GBMSF_BANNER ? window.GBMSF_BANNER.dataFor(state.data, who, {}) : {};
+      var srel = f.crest !== 'show' || !sc || sc.crest === 'none' ? '' : sb.crest || ({ UNIOSUN: 'media/crests/uniosun.png' })[String(sc.shortName || '').toUpperCase()] || '';
+      return (srel ? Ps.toData(mediaUrl(srel)).catch(function () { return ''; }) : Promise.resolve('')).then(function (d) { os.crestData = d || ''; return { o: os, pages: [Ps.signpost(os, f, f.size)] }; }); }
     if (key === 'profile') { var Pp = window.GBMSF_PRINT, op = Pp.base(state.data, who); return Promise.resolve({ o: op, pages: Pp.SOCIAL_PROFILES.map(function (x) { return Pp.socialProfile(op, x.key); }) }); }
     if (key === 'progs') { mkDefaults(key, who, f, window.GBMSF_PRINT.base(state.data, who)); return progPages(who, f); }
     var P = window.GBMSF_PRINT, o = P.base(state.data, who);
@@ -3368,6 +3372,8 @@
       opts.push(h('span', { class: 'field__label' }, 'Size'), pick(P.SIGNPOSTS.map(function (x) { return [x.key, x.label]; }), 'size'),
         h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Arrow'), pick([['right', '→ Right'], ['left', '← Left'], ['ahead', '↑ Ahead'], ['none', 'No arrow']], 'arrow'),
         h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, 'Make one for each spot, with the arrow pointing to the venue from there. No arrow for the venue itself.'),
+        who !== 'national' ? h('span', { class: 'field__label' }, 'University logo') : null, who !== 'national' ? pick([['show', 'Show'], ['hide', 'Hide']], 'crest') : null,
+        who !== 'national' ? h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, 'The same logo as the wall banner. To add or change it, open Wall banner for this chapter.') : null,
         inp('Big call line', 'call', 'Join us!', 'Type your own, or tap one below. Put " / " between two lines.'),
         h('div', { class: 'mk-chips' }, [['Join us!', 'We meet at'], ['Worship with us!', 'We meet at'], ['New on campus? / Join us!', 'We meet at'], ['Come as you are. / You belong here.', 'Join us at'], ['You are welcome here!', 'We meet at'], ['', 'We meet at']].map(function (c) {
           return h('button', { type: 'button', class: 'btn-s' + (String(f.call || '') === c[0] ? '' : ' btn-s--ghost'), onclick: function () { f.call = c[0]; f.lead = c[1]; render(); } }, c[0] ? c[0].replace(' / ', ' ') : 'No big line');
