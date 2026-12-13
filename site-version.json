@@ -1,5 +1,5 @@
 {
-  "version": "1.48.0",
+  "version": "1.48.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -534,6 +534,12 @@
       "title": "Signposts: big call line",
       "installedAt": "2026-12-13T11:48:00.630Z",
       "files": 4
+    },
+    {
+      "version": "1.48.1",
+      "title": "Signposts: more room",
+      "installedAt": "2026-12-13T11:49:46.928Z",
+      "files": 1
     }
   ]
 }

@@ -304,7 +304,7 @@
     h += '<div style="position:absolute;left:0;right:0;bottom:' + (foot - 2 * s) + 'mm">' + flameRow(W, fH, RED) + '</div>';
     h += '<div style="position:absolute;left:0;right:0;bottom:0;height:' + foot + 'mm;background:' + NAVY + ';color:#fff;display:flex;align-items:center;gap:' + m(36) + ';padding:0 ' + m(80) + '">' +
       '<div style="flex:1;min-width:0;font-family:Outfit;white-space:nowrap">' + line1(o.host + o.path, W - 400 * s, 'font-weight:900;font-size:' + m(56) + ';letter-spacing:-.01em') +
-      line1('Scan for map & directions', W - 400 * s, 'font-weight:700;font-size:' + m(30) + ';color:#C9C7F2;margin-top:' + m(8)) + '</div>' +
+      line1(o.national ? 'Scan for map & directions' : FULL, W - 400 * s, 'font-weight:800;font-size:' + m(28) + ';letter-spacing:.08em;color:#C9C7F2;margin-top:' + m(8)) + '</div>' +
             '<div style="width:' + m(160) + ';height:' + m(160) + ';flex:none;background:#fff;border-radius:' + m(14) + ';padding:' + m(9) + '">' + qr(o, NAVY) + '</div></div>';
     h += '<div style="position:absolute;left:' + m(80) + ';right:' + m(80) + ';top:' + m(110) + ';bottom:' + (foot + fH + 24 * s) + 'mm;display:flex;flex-direction:column;justify-content:space-between">';
     var arr = SIGN_ARROWS[f.arrow];
@@ -316,7 +316,7 @@
       '<div class="o" style="font-size:' + m((tall ? 74 : 54) * (callL.length ? 0.8 : 1)) + ';letter-spacing:.06em;color:' + NAVY + '">' + xe(String(f.lead || 'We meet at').toUpperCase()) + '</div>' +
       '<div style="margin-top:' + m(14) + ';white-space:nowrap"><span class="o tilt" style="background:' + RED + ';color:#fff;line-height:1;letter-spacing:-.03em;padding:' + m(10) + ' ' + m(36) + ' ' + m(24) + ';transform:rotate(-3deg);' + shadow + '"><span style="display:inline-block"' + fit((W - 260 * s).toFixed(1), ((callL.length ? 150 : 190) * q * s).toFixed(1)) + '>' + xe(f.venue || 'Venue to be announced') + '</span></span></div>' +
       (f.address ? line1(f.address, W - 220 * s, 'font-weight:800;font-size:' + m(38 * q) + ';color:' + NAVY + ';margin-top:' + m(20)) : '') + '</div>';
-    h += '<div style="margin:0 ' + m(-40) + ';background:' + NAVY + ';transform:rotate(2deg);padding:' + m(18 * q) + ' ' + m(40) + ';text-align:center;' + shadow + '"><span class="o" style="display:inline-block;color:#fff;white-space:nowrap;line-height:1"' + fit((W - 160 * s).toFixed(1), ((o.national ? 110 : 64) * q * s).toFixed(1)) + '>' + (o.national ? 'GBMSF' : FULL) + '</span></div>';
+    /* 1.48.1: no name band (it crowded the call line); the full name sits in the footer */
     if (tall && !callL.length) h += '<div class="o" style="text-align:center;font-size:' + m(70) + ';color:' + NAVY + ';letter-spacing:-.02em">' + xe(f.tagline || 'Your campus family.') + '</div>';
     var days = o.tiles.slice(0, 4), n = Math.max(1, days.length), cols = [RED, BLUE, NAVY, ORA];
     h += '<div style="display:flex;justify-content:center;gap:' + m(26) + '">' + (days.length ? days.map(function (t, i) {
