@@ -1,5 +1,5 @@
 {
-  "version": "1.48.2",
+  "version": "1.48.3",
   "installed": [
     {
       "version": "1.0.0",
@@ -546,6 +546,12 @@
       "title": "Signposts: university logo",
       "installedAt": "2026-12-13T12:02:34.804Z",
       "files": 2
+    },
+    {
+      "version": "1.48.3",
+      "title": "Signposts: neater top",
+      "installedAt": "2026-12-13T12:08:19.531Z",
+      "files": 1
     }
   ]
 }
