@@ -1,5 +1,5 @@
 {
-  "version": "1.47.1",
+  "version": "1.48.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -528,6 +528,12 @@
       "title": "Console loads its newest files",
       "installedAt": "2026-12-11T23:08:11.511Z",
       "files": 1
+    },
+    {
+      "version": "1.48.0",
+      "title": "Signposts: big call line",
+      "installedAt": "2026-12-13T11:48:00.630Z",
+      "files": 4
     }
   ]
 }

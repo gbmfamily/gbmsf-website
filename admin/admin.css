@@ -566,3 +566,4 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .lk-qr { width: 180px; flex: none; border: 1px solid #E4E4F1; border-radius: 10px; overflow: hidden; }
 .lk-qr svg { display: block; width: 100%; height: auto; }
 .lk-qrrow > div:last-child { flex: 1 1 220px; }
+.mk-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: -.4rem 0 .9rem; }

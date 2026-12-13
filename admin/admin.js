@@ -3220,7 +3220,7 @@
   }
   /* The pages for an item (Promise: photos load first) */
   function mkPages(key, who, f) {
-    if (key === 'signpost') { var Ps = window.GBMSF_PRINT, os = Ps.base(state.data, who); if (f.size == null) { f.size = '4x4'; f.arrow = 'right'; f.venue = os.venue; f.address = os.address; f.lead = 'We meet at'; f.tagline = 'Your campus family.'; } return Promise.resolve({ o: os, pages: [Ps.signpost(os, f, f.size)] }); }
+    if (key === 'signpost') { var Ps = window.GBMSF_PRINT, os = Ps.base(state.data, who); if (f.size == null) { f.size = '4x4'; f.arrow = 'right'; f.venue = os.venue; f.address = os.address; f.lead = 'We meet at'; f.call = 'Join us!'; f.tagline = 'Your campus family.'; } return Promise.resolve({ o: os, pages: [Ps.signpost(os, f, f.size)] }); }
     if (key === 'profile') { var Pp = window.GBMSF_PRINT, op = Pp.base(state.data, who); return Promise.resolve({ o: op, pages: Pp.SOCIAL_PROFILES.map(function (x) { return Pp.socialProfile(op, x.key); }) }); }
     if (key === 'progs') { mkDefaults(key, who, f, window.GBMSF_PRINT.base(state.data, who)); return progPages(who, f); }
     var P = window.GBMSF_PRINT, o = P.base(state.data, who);
@@ -3368,7 +3368,11 @@
       opts.push(h('span', { class: 'field__label' }, 'Size'), pick(P.SIGNPOSTS.map(function (x) { return [x.key, x.label]; }), 'size'),
         h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Arrow'), pick([['right', '→ Right'], ['left', '← Left'], ['ahead', '↑ Ahead'], ['none', 'No arrow']], 'arrow'),
         h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, 'Make one for each spot, with the arrow pointing to the venue from there. No arrow for the venue itself.'),
-        inp('Top line', 'lead', 'We meet at'), inp('Venue', 'venue', o_venueHint(who)), inp('Landmark', 'address', 'Faculty of Science, beside the library'),
+        inp('Big call line', 'call', 'Join us!', 'Type your own, or tap one below. Put " / " between two lines.'),
+        h('div', { class: 'mk-chips' }, [['Join us!', 'We meet at'], ['Worship with us!', 'We meet at'], ['New on campus? / Join us!', 'We meet at'], ['Come as you are. / You belong here.', 'Join us at'], ['You are welcome here!', 'We meet at'], ['', 'We meet at']].map(function (c) {
+          return h('button', { type: 'button', class: 'btn-s' + (String(f.call || '') === c[0] ? '' : ' btn-s--ghost'), onclick: function () { f.call = c[0]; f.lead = c[1]; render(); } }, c[0] ? c[0].replace(' / ', ' ') : 'No big line');
+        })),
+        inp('Line above the venue', 'lead', 'We meet at'), inp('Venue', 'venue', o_venueHint(who)), inp('Landmark', 'address', 'Faculty of Science, beside the library'),
         f.size === '4x5' ? inp('Tagline (4 × 5 only)', 'tagline', 'Your campus family.') : null);
       dl.push(pdfBtn('Print PDF (' + String((P.SIGNPOSTS.filter(function (x) { return x.key === f.size; })[0] || {}).label).replace(' (tall)', '') + ')', 'signpost-' + f.size + (f.arrow && f.arrow !== 'none' ? '-' + f.arrow : '')));
     }
