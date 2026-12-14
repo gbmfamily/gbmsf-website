@@ -2726,8 +2726,10 @@
     });
     out.push(grid);
     out.push(h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'Tips'), h('ul', { class: 'prose' },
-      h('li', null, 'The logo, contact details, watermark and footer are locked in the page header and footer, so they repeat on every page and can’t be moved by accident.'),
+      h('li', null, 'Page 1 has the full letterhead. Later pages get a slim header (GBMSF mark, name and page number) and a thin footer with the web address. Both are locked in the header and footer, so they can’t be moved by accident.'),
+      h('li', null, 'For a report or attachment after the letter, use Word’s styles: Title, Heading 1, 2 and 3, List Bullet, List Number, Quote, and the GBMSF Table style. Headings show in the Navigation pane. The filled sample shows them all.'),
       h('li', null, 'Write letters in the body. Change the reference number and date at the top.'),
+      h('li', null, 'Print blank / save PDF gives two sheets: page 1 with the full letterhead and a continuation sheet for page 2 onwards. Print as many of each as you need.'),
       h('li', null, 'To send by email, use File → Save as / Download → PDF in Word or Google Docs.'),
       h('li', null, 'When a phone number or email changes, update it in the console, publish, and download the letterhead again.'))));
     return out;

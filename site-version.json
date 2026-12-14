@@ -1,5 +1,5 @@
 {
-  "version": "1.48.4",
+  "version": "1.49.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -558,6 +558,12 @@
       "title": "Signposts: readable address",
       "installedAt": "2026-12-13T12:39:02.238Z",
       "files": 1
+    },
+    {
+      "version": "1.49.0",
+      "title": "Letterheads: continuation pages and Word styles",
+      "installedAt": "2026-12-14T10:41:11.423Z",
+      "files": 3
     }
   ]
 }

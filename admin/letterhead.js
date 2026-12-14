@@ -5,6 +5,7 @@
   var NAVY = '#1B1464', RED = '#F60700', GREY = '#4a4a6a', SOFT = '#5b5f86';
   var DPI = 300, PX = DPI / 25.4;            // canvas pixels per mm
   var PAGE_W = 210, PAGE_H = 297, SIDE = 15.9; // mm
+  var CONT = { markH: 7, gap: 2.5, top: 25, head: 10, foot: 10 }; // pages 2+: mm
   var DISPLAY = "'Outfit Variable', Outfit, Arial, sans-serif", BODY = "'Manrope Variable', Manrope, Arial, sans-serif";
 
   function svgImage(svg) {
@@ -71,6 +72,7 @@
     });
     var tag = s.tagline || 'Bringing many sons to glory';
     units[0].socials = socialsOf(s.social || {});
+    units.forEach(function (u) { u.short = (s.shortName || 'GBMSF') + ' ' + (u.key === 'national' ? 'National' : u.title); });
     units.forEach(function (u) { u.footLeft = (s.motto || 'Jesus Army'); u.footVerse = ' · "' + tag + '" (Hebrews 2:10)'; u.footRight = 'A ministry of Grace Bible Mission · '; u.host = u.web || host; });
     return units;
   }
@@ -141,7 +143,15 @@
       // ---- watermark
       var WW = 95, WH = WW / ratio(mark), wc = canvas(WW, WH), w = wc.getContext('2d');
       w.globalAlpha = 0.045; w.drawImage(mark, 0, 0, wc.width, wc.height);
-      return { header: hc, headerH: H, footer: fc, footerH: FH, wm: wc, wmW: WW, wmH: WH };
+      // ---- pages 2+ (1.49.0): small mark and the brand rule that starts just after it
+      var mc = canvas(CONT.markH * ratio(mark), CONT.markH), m = mc.getContext('2d');
+      return svgImage(B.mark('color')).then(function (cm) {
+        m.drawImage(cm, 0, 0, mc.width, mc.height);
+        var rw = PAGE_W - 2 * SIDE - CONT.markH * ratio(cm) - CONT.gap, rc = canvas(rw, 0.5), r = rc.getContext('2d');
+        r.fillStyle = NAVY; r.fillRect(0, 0, rc.width, rc.height);
+        r.fillStyle = RED; r.fillRect(0, 0, 23 * PX, rc.height);
+        return { header: hc, headerH: H, footer: fc, footerH: FH, wm: wc, wmW: WW, wmH: WH, mark: mc, markW: CONT.markH * ratio(cm), rule: rc, ruleW: rw };
+      });
     });
   }
   function roundRect(x, l, t, w, h, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); x.fill(); }
@@ -234,41 +244,143 @@
       para('Tolu Adebayo (sample name)', { b: true, after: 0 }), para(u.signer)
     ].join('');
   }
+  /* Word styles (1.49.0): Arial brand set, real built-in style ids so the Navigation pane and style gallery work */
+  function rpr(size, color, bold) { return (bold ? '<w:b/>' : '') + '<w:color w:val="' + color + '"/><w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/>'; }
+  var C_NAVY = '1B1464', C_RED = 'F60700', C_BLUE = '024AA4', C_GREY = '5A5F73', C_SOFT = '8A8FA3';
+  function stylesXml() {
+    var ps = function (id, name, ppr, rp, next) {
+      return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name + '"/><w:basedOn w:val="Normal"/>' + (next ? '<w:next w:val="' + next + '"/>' : '') + '<w:qFormat/><w:pPr>' + (ppr || '') + '</w:pPr><w:rPr>' + (rp || '') + '</w:rPr></w:style>';
+    };
+    var tight = '<w:spacing w:after="0" w:line="240" w:lineRule="auto"/>';
+    return XMLH + '<w:styles ' + NS + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="222222"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+      ps('Title', 'Title', '<w:spacing w:before="0" w:after="60" w:line="240" w:lineRule="auto"/><w:outlineLvl w:val="0"/>', rpr(44, C_NAVY, true), 'Subtitle') +
+      ps('Subtitle', 'Subtitle', '<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="8" w:color="' + C_RED + '"/></w:pBdr><w:spacing w:after="320"/>', rpr(22, C_GREY), 'Normal') +
+      ps('Heading1', 'heading 1', '<w:keepNext/><w:keepLines/><w:spacing w:before="360" w:after="120" w:line="240" w:lineRule="auto"/><w:outlineLvl w:val="0"/>', rpr(28, C_NAVY, true), 'Normal') +
+      ps('Heading2', 'heading 2', '<w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="80" w:line="240" w:lineRule="auto"/><w:outlineLvl w:val="1"/>', rpr(24, C_NAVY, true), 'Normal') +
+      ps('Heading3', 'heading 3', '<w:keepNext/><w:keepLines/><w:spacing w:before="200" w:after="60" w:line="240" w:lineRule="auto"/><w:outlineLvl w:val="2"/>', rpr(22, C_BLUE, true), 'Normal') +
+      ps('Quote', 'Quote', '<w:pBdr><w:left w:val="single" w:sz="24" w:space="10" w:color="' + C_RED + '"/></w:pBdr><w:spacing w:before="120" w:after="200"/><w:ind w:left="284" w:right="567"/>', '<w:i/><w:color w:val="' + C_NAVY + '"/>') +
+      ps('ListBullet', 'List Bullet', '<w:numPr><w:numId w:val="1"/></w:numPr><w:spacing w:after="80"/><w:ind w:left="397" w:hanging="284"/><w:contextualSpacing/>') +
+      ps('ListNumber', 'List Number', '<w:numPr><w:numId w:val="2"/></w:numPr><w:spacing w:after="80"/><w:ind w:left="397" w:hanging="340"/><w:contextualSpacing/>') +
+      ps('Caption', 'caption', '<w:spacing w:before="80" w:after="240"/>', rpr(16, C_GREY) + '<w:i/>') +
+      ps('Subject', 'Letter Subject', '<w:spacing w:after="240"/>', '<w:b/><w:caps/><w:color w:val="' + C_NAVY + '"/>') +
+      ps('TableText', 'Table Text', '<w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/>', '<w:sz w:val="20"/><w:szCs w:val="20"/>') +
+      ps('Header', 'header', tight) + ps('Footer', 'footer', tight) +
+      '<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>' +
+      '<w:style w:type="table" w:styleId="GBMSFTable"><w:name w:val="GBMSF Table"/><w:basedOn w:val="TableNormal"/><w:qFormat/><w:pPr><w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>' +
+      '<w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblBorders><w:bottom w:val="single" w:sz="8" w:space="0" w:color="' + C_NAVY + '"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="D5D7E3"/></w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="113" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="113" w:type="dxa"/></w:tblCellMar></w:tblPr>' +
+      '<w:tblStylePr w:type="firstRow"><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="' + C_NAVY + '"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="band2Horz"><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F3F4F9"/></w:tcPr></w:tblStylePr></w:style></w:styles>';
+  }
+  function numberingXml() {
+    return XMLH + '<w:numbering ' + NS + '>' +
+      '<w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="■"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="397" w:hanging="284"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:color w:val="' + C_RED + '"/><w:sz w:val="14"/></w:rPr></w:lvl>' +
+      '<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="–"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="794" w:hanging="284"/></w:pPr><w:rPr><w:color w:val="' + C_NAVY + '"/></w:rPr></w:lvl></w:abstractNum>' +
+      '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="397" w:hanging="340"/></w:pPr><w:rPr><w:b/><w:color w:val="' + C_NAVY + '"/></w:rPr></w:lvl>' +
+      '<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%2)"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="794" w:hanging="340"/></w:pPr></w:lvl></w:abstractNum>' +
+      '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>';
+  }
+  /* Paragraph helpers for styled content */
+  function sp(style, text, rp) { return '<w:p><w:pPr><w:pStyle w:val="' + style + '"/></w:pPr><w:r>' + (rp ? '<w:rPr>' + rp + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + xe(text) + '</w:t></w:r></w:p>'; }
+  function table(rows, widths) {
+    var tw = function (mm) { return Math.round(mm * TW); };
+    return '<w:tbl><w:tblPr><w:tblStyle w:val="GBMSFTable"/><w:tblW w:w="' + tw(widths.reduce(function (a, b) { return a + b; }, 0)) + '" w:type="dxa"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>' +
+      widths.map(function (w) { return '<w:gridCol w:w="' + tw(w) + '"/>'; }).join('') + '</w:tblGrid>' +
+      rows.map(function (r, i) {
+        return '<w:tr><w:trPr>' + (i ? '' : '<w:tblHeader/>') + '<w:cantSplit/></w:trPr>' + r.map(function (c, k) { return '<w:tc><w:tcPr><w:tcW w:w="' + tw(widths[k]) + '" w:type="dxa"/></w:tcPr>' + sp('TableText', c) + '</w:tc>'; }).join('') + '</w:tr>';
+      }).join('') + '</w:tbl>';
+  }
+  /* Filled sample: an attachment after the letter shows the styles and the page 2+ header */
+  function sampleAttachment(u, textW) {
+    var nat = u.key === 'national';
+    return [
+      '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
+      sp('Title', nat ? 'Convention programme' : 'Programme outline'),
+      sp('Subtitle', u.short + '  ·  Attachment'),
+      sp('Heading1', '1. Purpose'),
+      para(nat ? 'This outline gives chapters the plan for the convention weekend, so delegates can prepare and travel on time.' : 'This outline gives the plan for the programme, so the venue can be prepared and the time kept.'),
+      sp('Heading1', '2. Order of programme'),
+      table([['Time', 'Item', 'Led by'], ['4:00 pm', 'Arrival and praise', 'Music unit'], ['4:30 pm', 'Opening prayer', 'Prayer unit'], ['4:45 pm', 'Word', 'Guest minister'], ['6:15 pm', 'Thanksgiving and offering', 'Ushering unit'], ['6:45 pm', 'Closing prayer and grace', 'President']], [30, textW - 30 - 55, 55]),
+      sp('Caption', 'Table 1. Order of programme (sample).'),
+      sp('Heading1', '3. What we need'),
+      sp('Heading2', '3.1 Venue'),
+      sp('ListBullet', 'Seats for about 120 people.'), sp('ListBullet', 'Power for the sound system.'), sp('ListBullet', 'Access from 3:00 pm for set-up.'),
+      sp('Heading2', '3.2 Team'),
+      sp('Heading3', 'Before the day'),
+      sp('ListNumber', 'Confirm the venue in writing.'), sp('ListNumber', 'Brief the units on their duties.'), sp('ListNumber', 'Share the flyer on all our pages.'),
+      sp('Quote', '“For it became him, for whom are all things, and by whom are all things, in bringing many sons unto glory, to make the captain of their salvation perfect through sufferings.” Hebrews 2:10')
+    ].join('');
+  }
+  /* Header and footer for pages 2 onwards (1.49.0): mark on the left, the brand rule starting right after it,
+     the name and "Page X of Y" sitting on the rule; thin footer with the web address and motto */
+  function field(instr, rp) {
+    var r = function (x) { return '<w:r><w:rPr>' + rp + '</w:rPr>' + x + '</w:r>'; };
+    return r('<w:fldChar w:fldCharType="begin"/>') + r('<w:instrText xml:space="preserve"> ' + instr + ' </w:instrText>') + r('<w:fldChar w:fldCharType="separate"/>') + r('<w:t>1</w:t>') + r('<w:fldChar w:fldCharType="end"/>');
+  }
+  function run(t, rp) { return '<w:r>' + (rp ? '<w:rPr>' + rp + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + xe(t) + '</w:t></w:r>'; }
+  function contHeader(u, art, textW) {
+    var mh = CONT.markH, mw = art.markW, indent = Math.round((mw + CONT.gap) * TW), tiny = '<w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr>';
+    var g = rpr(16, C_GREY), pageInfo = run('Page ', g) + field('PAGE', rpr(16, C_GREY, true)) + run(' of ', g) + field('NUMPAGES', g);
+    var mark = '<w:r>' + tiny + '<w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="4096" behindDoc="0" locked="1" layoutInCell="1" allowOverlap="1">' +
+      '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="margin"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>' + Math.round(-(mh - 0.5) * EMU) + '</wp:posOffset></wp:positionV>' +
+      '<wp:extent cx="' + Math.round(mw * EMU) + '" cy="' + Math.round(mh * EMU) + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="5" name="Mark"/><wp:cNvGraphicFramePr/>' +
+      '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="5" name="Mark.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
+      '<pic:blipFill><a:blip r:embed="rIdMk"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + Math.round(mw * EMU) + '" cy="' + Math.round(mh * EMU) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+    var rule = inlinePic('rIdRl', 'Rule', art.ruleW, 0.5).replace('<w:r><w:drawing>', '<w:r>' + tiny + '<w:drawing>').replace(/id="9"/g, 'id="6"');
+    return '<w:p><w:pPr><w:pStyle w:val="Header"/><w:spacing w:after="0" w:line="' + Math.round(2.5 * TW) + '" w:lineRule="exact"/></w:pPr></w:p>' +
+      '<w:p><w:pPr><w:pStyle w:val="Header"/><w:tabs><w:tab w:val="right" w:pos="' + Math.round(textW * TW) + '"/></w:tabs><w:spacing w:after="40"/><w:ind w:left="' + indent + '"/></w:pPr>' + run(u.short, rpr(17, C_NAVY, true)) + '<w:r><w:tab/></w:r>' + pageInfo + '</w:p>' +
+      '<w:p><w:pPr><w:pStyle w:val="Header"/><w:ind w:left="' + indent + '"/>' + tiny + '</w:pPr>' + mark + rule + '</w:p>';
+  }
+  function contFooter(u, textW) {
+    return '<w:p><w:pPr><w:pStyle w:val="Footer"/><w:tabs><w:tab w:val="right" w:pos="' + Math.round(textW * TW) + '"/></w:tabs><w:pBdr><w:top w:val="single" w:sz="4" w:space="6" w:color="D5D7E3"/></w:pBdr></w:pPr>' +
+      run(u.host, rpr(15, C_NAVY, true)) + '<w:r><w:tab/></w:r>' + run(u.footLeft, rpr(15, C_SOFT)) + '</w:p>';
+  }
   function docx(u, art, opts) {
     opts = opts || {};
     var topMm = art.headerH + 8, botMm = art.footerH + 9, textW = PAGE_W - 2 * SIDE;
-    var body = opts.sample ? sampleBody(u, textW) : [
+    var body = opts.sample ? sampleBody(u, textW) + sampleAttachment(u, textW) : [
       para('Our ref: ' + u.ref + '______\tDate: ____________', { tab: Math.round(textW * TW), after: 240 }),
       para('[Recipient’s title]', { after: 0 }), para('[Office / Organisation]', { after: 0 }), para('[Address]', { after: 240 }),
       para('Dear Sir/Ma,', { after: 240 }),
       para('[SUBJECT OF THE LETTER]', { b: true, u: true, after: 240 }),
-      para('[Type your letter here. The letterhead, watermark and footer repeat on every page.]'),
+      para('[Type your letter here. Page 1 carries the full letterhead; later pages get a slim header with the page number. For a report or attachment, use the styles Title, Heading 1, 2 and 3, List Bullet, List Number and Quote.]'),
       para(''),
       para('Yours in His service,', { after: 720 }),
       para('[Full name]', { b: true, after: 0 }), para(u.signer)
     ].join('');
-    var sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH"/><w:footerReference w:type="default" r:id="rIdF"/>' +
-      '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="' + Math.round(topMm * TW) + '" w:right="' + Math.round(SIDE * TW) + '" w:bottom="' + Math.round(botMm * TW) + '" w:left="' + Math.round(SIDE * TW) + '" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>';
+    /* One section, different first page: page 1 = full letterhead (its header holds a spacer as tall as the artwork,
+       so the text starts below it); pages 2+ = slim header, smaller top margin */
+    var sect = '<w:sectPr><w:headerReference w:type="default" r:id="rIdH2"/><w:footerReference w:type="default" r:id="rIdF2"/><w:headerReference w:type="first" r:id="rIdH"/><w:footerReference w:type="first" r:id="rIdF"/>' +
+      '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="' + Math.round(CONT.top * TW) + '" w:right="' + Math.round(SIDE * TW) + '" w:bottom="' + Math.round(botMm * TW) + '" w:left="' + Math.round(SIDE * TW) + '" w:header="' + Math.round(CONT.head * TW) + '" w:footer="' + Math.round(CONT.foot * TW) + '" w:gutter="0"/><w:titlePg/></w:sectPr>';
+    var REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
+    var rels = function (list) { return XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + list.map(function (x) { return '<Relationship Id="' + x[0] + '" Type="' + REL + x[1] + '" Target="' + x[2] + '"/>'; }).join('') + '</Relationships>'; };
+    var CT = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
     var files = {};
     files['[Content_Types].xml'] = XMLH + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>' +
-      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>' +
-      '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
+      '<Override PartName="/word/document.xml" ContentType="' + CT + 'document.main+xml"/><Override PartName="/word/styles.xml" ContentType="' + CT + 'styles+xml"/><Override PartName="/word/numbering.xml" ContentType="' + CT + 'numbering+xml"/><Override PartName="/word/settings.xml" ContentType="' + CT + 'settings+xml"/>' +
+      ['header1', 'header2'].map(function (n) { return '<Override PartName="/word/' + n + '.xml" ContentType="' + CT + 'header+xml"/>'; }).join('') +
+      ['footer1', 'footer2'].map(function (n) { return '<Override PartName="/word/' + n + '.xml" ContentType="' + CT + 'footer+xml"/>'; }).join('') +
+      '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>';
     files['_rels/.rels'] = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
     files['docProps/core.xml'] = XMLH + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + xe('GBMSF letterhead: ' + u.title) + '</dc:title><dc:creator>GBMSF Console</dc:creator></cp:coreProperties>';
-    files['word/_rels/document.xml.rels'] = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdT" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/><Relationship Id="rIdH" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>' + (opts.sample ? '<Relationship Id="rIdSig" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/signature.png"/>' : '') + '</Relationships>';
-    files['word/styles.xml'] = XMLH + '<w:styles ' + NS + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="222222"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-GB"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>' +
-      '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="paragraph" w:styleId="Header"><w:name w:val="header"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr></w:style></w:styles>';
+    files['word/_rels/document.xml.rels'] = rels([['rIdS', 'styles', 'styles.xml'], ['rIdN', 'numbering', 'numbering.xml'], ['rIdT', 'settings', 'settings.xml'], ['rIdH', 'header', 'header1.xml'], ['rIdF', 'footer', 'footer1.xml'], ['rIdH2', 'header', 'header2.xml'], ['rIdF2', 'footer', 'footer2.xml']].concat(opts.sample ? [['rIdSig', 'image', 'media/signature.png']] : []));
+    files['word/styles.xml'] = stylesXml();
+    files['word/numbering.xml'] = numberingXml();
     files['word/settings.xml'] = XMLH + '<w:settings ' + NS + '><w:defaultTabStop w:val="720"/><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>';
     files['word/document.xml'] = XMLH + '<w:document ' + NS + '><w:body>' + body + sect + '</w:body></w:document>';
-    files['word/header1.xml'] = XMLH + '<w:hdr ' + NS + '><w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr>' +
+    files['word/header1.xml'] = XMLH + '<w:hdr ' + NS + '><w:p><w:pPr><w:pStyle w:val="Header"/><w:spacing w:after="0" w:line="' + Math.round((topMm - CONT.head) * TW) + '" w:lineRule="exact"/></w:pPr>' +
       anchor(1, 'rIdWm', 'Watermark', (PAGE_W - art.wmW) / 2, PAGE_H * 0.52 - art.wmH / 2, art.wmW, art.wmH) +
       anchor(2, 'rIdHd', 'Letterhead', 0, 0, PAGE_W, art.headerH) + '</w:p></w:hdr>';
-    files['word/_rels/header1.xml.rels'] = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdHd" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/header.png"/><Relationship Id="rIdWm" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/watermark.png"/></Relationships>';
-    files['word/footer1.xml'] = XMLH + '<w:ftr ' + NS + '><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>' + anchor(3, 'rIdFt', 'Footer', 0, PAGE_H - art.footerH, PAGE_W, art.footerH) + '</w:p></w:ftr>';
-    files['word/_rels/footer1.xml.rels'] = XMLH + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdFt" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/footer.png"/></Relationships>';
+    files['word/_rels/header1.xml.rels'] = rels([['rIdHd', 'image', 'media/header.png'], ['rIdWm', 'image', 'media/watermark.png']]);
+    files['word/footer1.xml'] = XMLH + '<w:ftr ' + NS + '><w:p><w:pPr><w:pStyle w:val="Footer"/><w:spacing w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>' + anchor(3, 'rIdFt', 'Footer', 0, PAGE_H - art.footerH, PAGE_W, art.footerH) + '</w:p></w:ftr>';
+    files['word/_rels/footer1.xml.rels'] = rels([['rIdFt', 'image', 'media/footer.png']]);
+    files['word/header2.xml'] = XMLH + '<w:hdr ' + NS + '>' + contHeader(u, art, textW) + '</w:hdr>';
+    files['word/_rels/header2.xml.rels'] = rels([['rIdMk', 'image', 'media/mark.png'], ['rIdRl', 'image', 'media/rule.png']]);
+    files['word/footer2.xml'] = XMLH + '<w:ftr ' + NS + '>' + contFooter(u, textW) + '</w:ftr>';
     files['word/media/header.png'] = pngBytes(art.header);
     files['word/media/footer.png'] = pngBytes(art.footer);
     files['word/media/watermark.png'] = pngBytes(art.wm);
+    files['word/media/mark.png'] = pngBytes(art.mark);
+    files['word/media/rule.png'] = pngBytes(art.rule);
     if (opts.sample) files['word/media/signature.png'] = pngBytes(demoSignature());
     return new Blob([zip(files)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   }
@@ -299,9 +411,14 @@
   /* Printable blank letterhead (Save as PDF from the print dialog) */
   function printBlank(u, art) {
     var w = window.open('', '_blank'); if (!w) return false;
-    w.document.write('<!doctype html><title>GBMSF letterhead: ' + xe(u.title) + '</title><style>@page{size:A4;margin:0}html,body{margin:0}.p{position:relative;width:210mm;height:297mm;overflow:hidden}.p img{position:absolute;left:0}</style>' +
+    w.document.write('<!doctype html><title>GBMSF letterhead: ' + xe(u.title) + '</title><style>@page{size:A4;margin:0}html,body{margin:0}.p{position:relative;width:210mm;height:297mm;overflow:hidden;page-break-after:always}.p:last-of-type{page-break-after:auto}.p img{position:absolute;left:0}</style>' +
       '<div class="p"><img src="' + art.wm.toDataURL() + '" style="left:' + ((PAGE_W - art.wmW) / 2) + 'mm;top:' + (PAGE_H * 0.52 - art.wmH / 2) + 'mm;width:' + art.wmW + 'mm">' +
       '<img src="' + art.header.toDataURL() + '" style="top:0;width:210mm"><img src="' + art.footer.toDataURL() + '" style="bottom:0;width:210mm"></div>' +
+      /* page 2: blank continuation sheet (1.49.0) */
+      '<div class="p" style="font-family:Arial,sans-serif"><img src="' + art.mark.toDataURL() + '" style="left:' + SIDE + 'mm;top:' + (CONT.head + 7.7 - CONT.markH) + 'mm;height:' + CONT.markH + 'mm">' +
+      '<img src="' + art.rule.toDataURL() + '" style="left:' + (SIDE + art.markW + CONT.gap) + 'mm;top:' + (CONT.head + 7.2) + 'mm;width:' + art.ruleW + 'mm;height:0.5mm">' +
+      '<div style="position:absolute;left:' + (SIDE + art.markW + CONT.gap) + 'mm;bottom:' + (PAGE_H - CONT.head - 6.4) + 'mm;font:bold 8.5pt Arial,sans-serif;color:' + NAVY + '">' + xe(u.short) + '</div>' +
+      '<div style="position:absolute;left:' + SIDE + 'mm;right:' + SIDE + 'mm;bottom:' + CONT.foot + 'mm;border-top:0.5pt solid #D5D7E3;padding-top:2mm;font:7.5pt Arial,sans-serif;display:flex;justify-content:space-between"><b style="color:' + NAVY + '">' + xe(u.host) + '</b><span style="color:#8A8FA3">' + xe(u.footLeft) + '</span></div></div>' +
       '<script>window.onload=function(){setTimeout(function(){print()},300)}<\/script>');
     w.document.close(); return true;
   }
