@@ -1,5 +1,5 @@
 {
-  "version": "1.49.0",
+  "version": "1.49.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -564,6 +564,12 @@
       "title": "Letterheads: continuation pages and Word styles",
       "installedAt": "2026-12-14T10:41:11.423Z",
       "files": 3
+    },
+    {
+      "version": "1.49.1",
+      "title": "Letterheads: three-page filled sample",
+      "installedAt": "2026-12-14T10:55:53.415Z",
+      "files": 1
     }
   ]
 }

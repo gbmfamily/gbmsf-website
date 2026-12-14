@@ -262,7 +262,7 @@
       ps('Quote', 'Quote', '<w:pBdr><w:left w:val="single" w:sz="24" w:space="10" w:color="' + C_RED + '"/></w:pBdr><w:spacing w:before="120" w:after="200"/><w:ind w:left="284" w:right="567"/>', '<w:i/><w:color w:val="' + C_NAVY + '"/>') +
       ps('ListBullet', 'List Bullet', '<w:numPr><w:numId w:val="1"/></w:numPr><w:spacing w:after="80"/><w:ind w:left="397" w:hanging="284"/><w:contextualSpacing/>') +
       ps('ListNumber', 'List Number', '<w:numPr><w:numId w:val="2"/></w:numPr><w:spacing w:after="80"/><w:ind w:left="397" w:hanging="340"/><w:contextualSpacing/>') +
-      ps('Caption', 'caption', '<w:spacing w:before="80" w:after="240"/>', rpr(16, C_GREY) + '<w:i/>') +
+      ps('Caption', 'caption', '<w:keepNext/><w:spacing w:before="200" w:after="80"/>', rpr(16, C_GREY) + '<w:i/>') +
       ps('Subject', 'Letter Subject', '<w:spacing w:after="240"/>', '<w:b/><w:caps/><w:color w:val="' + C_NAVY + '"/>') +
       ps('TableText', 'Table Text', '<w:spacing w:before="40" w:after="40" w:line="240" w:lineRule="auto"/>', '<w:sz w:val="20"/><w:szCs w:val="20"/>') +
       ps('Header', 'header', tight) + ps('Footer', 'footer', tight) +
@@ -277,7 +277,8 @@
       '<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="–"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="794" w:hanging="284"/></w:pPr><w:rPr><w:color w:val="' + C_NAVY + '"/></w:rPr></w:lvl></w:abstractNum>' +
       '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="397" w:hanging="340"/></w:pPr><w:rPr><w:b/><w:color w:val="' + C_NAVY + '"/></w:rPr></w:lvl>' +
       '<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%2)"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="794" w:hanging="340"/></w:pPr></w:lvl></w:abstractNum>' +
-      '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>';
+      '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>' +
+      '<w:num w:numId="3"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num></w:numbering>';
   }
   /* Paragraph helpers for styled content */
   function sp(style, text, rp) { return '<w:p><w:pPr><w:pStyle w:val="' + style + '"/></w:pPr><w:r>' + (rp ? '<w:rPr>' + rp + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + xe(text) + '</w:t></w:r></w:p>'; }
@@ -299,14 +300,28 @@
       sp('Heading1', '1. Purpose'),
       para(nat ? 'This outline gives chapters the plan for the convention weekend, so delegates can prepare and travel on time.' : 'This outline gives the plan for the programme, so the venue can be prepared and the time kept.'),
       sp('Heading1', '2. Order of programme'),
-      table([['Time', 'Item', 'Led by'], ['4:00 pm', 'Arrival and praise', 'Music unit'], ['4:30 pm', 'Opening prayer', 'Prayer unit'], ['4:45 pm', 'Word', 'Guest minister'], ['6:15 pm', 'Thanksgiving and offering', 'Ushering unit'], ['6:45 pm', 'Closing prayer and grace', 'President']], [30, textW - 30 - 55, 55]),
       sp('Caption', 'Table 1. Order of programme (sample).'),
+      table([['Time', 'Item', 'Led by'], ['4:00 pm', 'Arrival and praise', 'Music unit'], ['4:30 pm', 'Opening prayer', 'Prayer unit'], ['4:45 pm', 'Word', 'Guest minister'], ['6:15 pm', 'Thanksgiving and offering', 'Ushering unit'], ['6:45 pm', 'Closing prayer and grace', 'President']], [30, textW - 30 - 55, 55]),
       sp('Heading1', '3. What we need'),
       sp('Heading2', '3.1 Venue'),
       sp('ListBullet', 'Seats for about 120 people.'), sp('ListBullet', 'Power for the sound system.'), sp('ListBullet', 'Access from 3:00 pm for set-up.'),
       sp('Heading2', '3.2 Team'),
       sp('Heading3', 'Before the day'),
       sp('ListNumber', 'Confirm the venue in writing.'), sp('ListNumber', 'Brief the units on their duties.'), sp('ListNumber', 'Share the flyer on all our pages.'),
+      sp('Heading1', '4. Duties on the day'),
+      para(nat ? 'Each chapter sends its President and one other executive to the planning meeting. The duties below apply to every chapter team.' : 'Every unit has one clear job. Unit heads brief their members on the Sunday before the programme.'),
+      sp('Caption', 'Table 2. Units and duties (sample).'),
+      table([['Unit', 'Duty', 'Time'], ['Ushering', 'Welcome guests, seat them and keep the aisles clear', '3:30 pm'], ['Music', 'Sound check, praise and worship', '3:00 pm'], ['Prayer', 'Prayer before and during the programme', '3:15 pm'], ['Follow-up', 'Collect first-timers\u2019 details and send a welcome message', 'All through'], ['Media', 'Photos, short videos and posts on our pages', 'All through'], ['Welfare', 'Water and light refreshment for ministers', '6:30 pm']], [32, textW - 32 - 35, 35]),
+      sp('Heading1', '5. After the programme'),
+      sp('Heading2', '5.1 Follow-up'),
+      para('Every first-timer gets a call or message within two days. Those who want to grow are invited to the next Foundational Believers\u2019 Class.'),
+      sp('ListBullet', 'Send a thank-you message to the guest minister.'), sp('ListBullet', 'Share photos and a short report on our pages.'), sp('ListBullet', 'Return borrowed items and leave the venue clean.'),
+      sp('Heading2', '5.2 Report'),
+      para('The Secretary writes a one-page report within a week, covering attendance, decisions made, testimonies and lessons for next time.'),
+      sp('Heading3', 'What the report covers'),
+      ['Attendance, first-timers and decisions for Christ.', 'What went well.', 'What to do better next time.'].map(function (t) { return '<w:p><w:pPr><w:pStyle w:val="ListNumber"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr></w:pPr>' + run(t) + '</w:p>'; }).join(''),
+      sp('Heading1', '6. Contacts'),
+      para('For any question about this programme, contact the Secretary on the details printed on page 1 of this letter.'),
       sp('Quote', '“For it became him, for whom are all things, and by whom are all things, in bringing many sons unto glory, to make the captain of their salvation perfect through sufferings.” Hebrews 2:10')
     ].join('');
   }
