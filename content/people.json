@@ -62,7 +62,7 @@
       "photo": "media/2026/enoch-agboola-9xzm0.jpg",
       "university": "FUHSI",
       "formerNames": [],
-      "course": "Environmental Health Science"
+      "course": "Environmental health science"
     },
     {
       "id": "oyindamola-omotosho",
@@ -102,9 +102,9 @@
       "name": "Amos Oyeyemi",
       "chapter": "lautech",
       "formerNames": [],
-      "photo": "media/2026/amos-oyeyemi-2932m.jpg",
+      "course": "Pure and applied sciences",
       "university": "LAUTECH",
-      "course": "Pure and Applied Sciences"
+      "photo": "media/2026/amos-oyeyemi-5wp8c.jpg"
     },
     {
       "id": "samuel-adunni",
@@ -206,7 +206,8 @@
     {
       "id": "ebunoluwa-oyebade",
       "name": "Ebunoluwa Oyebade",
-      "formerNames": []
+      "formerNames": [],
+      "photo": ""
     },
     {
       "id": "oluwakemi-olanrewaju",
