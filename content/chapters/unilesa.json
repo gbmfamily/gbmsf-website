@@ -95,18 +95,16 @@
           "office": "Assistant General Secretary",
           "name": "Precious Ajetomobi",
           "photo": "",
-          "person": "precious-ajetomobi",
-          "level": "400L"
+          "person": "precious-ajetomobi"
         },
         {
           "office": "Financial Secretary",
           "name": "Opeyemi Adediwura",
           "photo": "",
-          "person": "opeyemi-adediwura",
-          "level": "300L"
+          "person": "opeyemi-adediwura"
         },
         {
-          "office": "Welfare Secretary/ Sister's Coordinator ",
+          "office": "Welfare Secretary",
           "name": "Faith Ayeni",
           "photo": "",
           "person": "faith-ayeni",
@@ -115,7 +113,7 @@
         {
           "office": "Bible Study Secretary / Brother's Coordinator",
           "name": "Samuel Owoyale",
-          "photo": "media/2026/samuel-owoyale-5wdhs.jpg",
+          "photo": "",
           "person": "samuel-owoyale",
           "level": "200L"
         },
@@ -123,8 +121,7 @@
           "office": "Evamgelism Secretary",
           "name": "Ibrahim Olayinka",
           "photo": "",
-          "person": "ibrahim-olayinka",
-          "level": "200L"
+          "person": "ibrahim-olayinka"
         },
         {
           "office": "Prayer Secretary",
@@ -137,8 +134,7 @@
           "office": "Organizing Secretary",
           "name": "Precious Jonathan",
           "photo": "",
-          "person": "precious-jonathan",
-          "level": "300L"
+          "person": "precious-jonathan"
         },
         {
           "office": "Publicity Secretary",
@@ -185,6 +181,12 @@
           "name": "Ibrahim Olayinka",
           "photo": "",
           "level": "200L"
+        },
+        {
+          "office": "Sister's Coordinator",
+          "person": "faith-ayeni",
+          "name": "Faith Ayeni",
+          "photo": ""
         }
       ]
     }
