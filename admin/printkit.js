@@ -1,4 +1,4 @@
-/* Print kit (1.42.0, programme flyers 1.43.0): the Print studio items approved from the UNIOSUN Osogbo samples (Dec 2026).
+/* Print kit (1.42.0, programme flyers 1.43.0, evangelism placards 1.50.0): the Print studio items approved from the UNIOSUN Osogbo samples (Dec 2026).
    Programme poster + WhatsApp pictures, direction signs, first-timer cards, semester programme card,
    badges for ID card holders (two sizes), certificates (national or chapter) and the roll-up banner.
    Each item is a list of pages laid out in millimetres. Pages are drawn with the wall banner engine
@@ -330,6 +330,80 @@
     h += '</div>';
     return { W: W, H: H, dpi: 100, name: 'signpost-' + S.key, html: h + '</div>' };
   }
+  /* ---------- Evangelism placards (1.50.0): hand-held boards for outreach. Big Christ-centred words, the chapter logo, a Bible reference ---------- */
+  var PLACARD_MESSAGES = [
+    ['Jesus is / the way, / the truth / and the life.', 'John 14:6'],
+    ['Come to / Jesus / today.', 'Matthew 11:28'],
+    ['Jesus / saves!', 'Acts 4:12'],
+    ['God / loves / you.', 'John 3:16'],
+    ['Jesus / died / for you.', 'Romans 5:8'],
+    ['Ye must be / born again.', 'John 3:7'],
+    ['Now is the day / of salvation.', '2 Corinthians 6:2'],
+    ['Repent / and believe / the gospel.', 'Mark 1:15'],
+    ['Jesus is / coming soon. / Are you ready?', 'Revelation 22:12'],
+    ['Jesus / is Lord!', 'Philippians 2:11'],
+    ['In Christ, / you are / a new creature.', '2 Corinthians 5:17'],
+    ['Come as / you are. / Jesus loves you.', 'John 6:37']];
+  var PLACARD_THEMES = [
+    { key: 'navy', label: 'Navy' }, { key: 'red', label: 'Red' }, { key: 'white', label: 'White' }, { key: 'yellow', label: 'Yellow' }, { key: 'mix', label: 'Mix (a different colour each)' }];
+  var PLACARD_SIZES = [
+    { key: 'a3', label: 'A3', size: '297 × 420 mm', W: 297, H: 420, dpi: 200, note: 'One per page. The usual hand-held board.' },
+    { key: 'a4', label: 'A4', size: '210 × 297 mm', W: 210, H: 297, dpi: 250, note: 'One per page. Prints on any printer.' },
+    { key: 'a2', label: 'A2', size: '420 × 594 mm', W: 420, H: 594, dpi: 150, note: 'One per page, at a print shop. Biggest words.' },
+    { key: 'a3l', label: 'A3 wide', size: '420 × 297 mm', W: 420, H: 297, dpi: 200, note: 'Landscape. For two people to carry, or a table front.' },
+    { key: 'a5x2', label: 'A5, 2 per A4', size: '148 × 210 mm', W: 148.5, H: 210, sheet: { W: 297, H: 210 }, dpi: 250, note: 'Small hand cards. Print on A4, cut in half.' }];
+  var PT = {
+    navy: { bg: NAVY, fg: '#fff', acc: YEL, lab: RED, labFg: '#fff', fl: RED, fl2: YEL, logo: 'dark', line: 'rgba(255,255,255,.3)' },
+    red: { bg: RED, fg: '#fff', acc: YEL, lab: NAVY, labFg: '#fff', fl: YEL, fl2: '#FF8A3D', logo: 'card', line: 'rgba(255,255,255,.35)' },
+    white: { bg: '#fff', fg: NAVY, acc: RED, lab: NAVY, labFg: '#fff', fl: RED, fl2: YEL, logo: 'color', line: 'rgba(27,20,100,.22)' },
+    yellow: { bg: YEL, fg: NAVY, acc: RED, lab: NAVY, labFg: '#fff', fl: RED, fl2: ORA, logo: 'navy', line: 'rgba(27,20,100,.25)' } };
+  var MIX = ['navy', 'red', 'white', 'yellow'];
+  /* "Jesus is / the way | John 14:6" → { lines, ref }. No " / ": split into balanced lines of about 11 letters (16 when wide). */
+  function placardLines(text, wide) {
+    var parts = String(text || '').split(/\s+\/\s+|\s*\n\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length > 1 && !(wide && parts.length > 2)) return parts.slice(0, 6);
+    var t = parts.join(' '), w = t.split(/\s+/).filter(Boolean); if (w.length < 2) return [t];
+    var k = Math.max(1, Math.min(5, w.length, wide ? Math.ceil(t.length / 18) : Math.round(t.length / 11))), tgt = t.length / k, out = [], cur = '';
+    w.forEach(function (x) { if (cur && (cur + ' ' + x).length > tgt * 1.2 && out.length < k - 1) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; });
+    out.push(cur); return out;
+  }
+  function placardFace(o, p, key, W, H, f) {
+    var T = PT[key] || PT.navy, u = Math.min(W, H) / 297, m = function (v) { return (v * u).toFixed(2) + 'mm'; }, wide = W > H * 1.15;
+    var lg = T.logo === 'dark' ? logoOnDark(o) : T.logo === 'navy' ? logo(o, 'navy') : logo(o);
+    var lw = Math.min(W * (o.national ? 0.62 : 0.5), (o.national ? 190 : 150) * u * (wide ? 0.72 : 1)), lh = lw / (o.national ? 2.41 : 2.217) + (T.logo === 'card' ? 9 * u : 0);
+    var lines = placardLines(p.text, wide), n = lines.length, qrOn = f.qr !== 'hide';
+    var pad = 22 * u, footH = qrOn ? 40 * u : (o.national ? 0 : 14 * u), refH = p.ref ? 26 * u : 0;
+    var avail = H - pad * 2 - lh - 16 * u - footH - refH - 10 * u, cap = Math.min(avail / (n * 0.94), (wide ? 120 : 95) * u);
+    var h = '<div style="position:absolute;inset:0;overflow:hidden;background:' + T.bg + ';color:' + T.fg + '">';
+    h += '<div style="position:absolute;inset:' + m(8) + ';border:' + m(2) + ' solid ' + T.acc + ';border-radius:' + m(6) + '"></div>';
+    h += '<div style="position:absolute;inset:0;padding:' + pad + 'mm;display:flex;flex-direction:column;align-items:center;text-align:center">';
+    h += '<div style="flex:none;width:' + lw + 'mm;' + (T.logo === 'card' ? 'background:#fff;border-radius:' + m(3) + ';padding:' + m(3) + ' ' + m(5) + ';box-sizing:content-box;' : '') + '">' + lg.replace('<svg', '<svg width="100%"') + '</div>';
+    h += '<div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%">';
+    h += '<div class="o" style="white-space:nowrap;line-height:.94;letter-spacing:-.035em;max-width:100%"><span style="display:inline-block"' + fit((W - pad * 2 - 4 * u).toFixed(1), cap.toFixed(1)) + '>' +
+      lines.map(function (l, i) { return '<div style="color:' + (i === n - 1 && n > 1 ? T.acc : T.fg) + '">' + xe(l) + '</div>'; }).join('') + '</span></div>';
+    if (p.ref) h += '<div style="margin-top:' + m(12) + '"><span class="o tilt" style="background:' + T.lab + ';color:' + T.labFg + ';font-size:' + m(13) + ';letter-spacing:.08em;padding:' + m(2) + ' ' + m(6) + ' ' + m(3) + ';border-radius:' + m(2.5) + ';transform:rotate(-2deg);white-space:nowrap"><span style="display:inline-block" data-max="' + (W - pad * 2 - 20 * u).toFixed(1) + '">' + xe(String(p.ref).toUpperCase()) + '</span></span></div>';
+    h += '</div>';
+    if (qrOn) h += '<div style="flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:' + m(5) + ';border-top:' + m(.6) + ' solid ' + T.line + ';padding-top:' + m(5) + '">' +
+      '<div style="width:' + m(26) + ';height:' + m(26) + ';flex:none;background:#fff;padding:' + m(1.6) + ';border-radius:' + m(2) + '">' + qr(o, NAVY) + '</div>' +
+      '<div style="min-width:0;text-align:left">' + line1(o.host + o.path, W - pad * 2 - 40 * u, 'font-family:Outfit;font-weight:900;font-size:' + m(9) + ';letter-spacing:-.01em') +
+      (o.national ? line1('Scan to find a fellowship near you', W - pad * 2 - 40 * u, 'font-weight:700;font-size:' + m(4.2) + ';margin-top:' + m(1)) : fullLine((W - pad * 2 - 40 * u).toFixed(1), m(3.6), T.fg, 'margin-top:' + m(1.4))) + '</div></div>';
+    else if (!o.national) h += '<div style="flex:none;width:100%;border-top:' + m(.6) + ' solid ' + T.line + ';padding-top:' + m(4) + '">' + fullLine((W - pad * 2).toFixed(1), m(4.2), T.fg) + '</div>';
+    return h + '</div></div>';
+  }
+  /* list = [{ text, ref }]; theme = a colour or 'mix'; one page each (A5: two per A4, with a cut line) */
+  function placardPages(o, list, f) {
+    var S = PLACARD_SIZES.filter(function (x) { return x.key === f.size; })[0] || PLACARD_SIZES[0];
+    var items = (list.length ? list : [{ text: PLACARD_MESSAGES[0][0], ref: PLACARD_MESSAGES[0][1] }]).map(function (p, i) { return { p: p, t: f.theme === 'mix' || !PT[f.theme] ? MIX[i % 4] : f.theme }; });
+    var face = function (x) { return '<div style="position:relative;width:' + S.W + 'mm;height:' + S.H + 'mm;overflow:hidden">' + placardFace(o, x.p, x.t, S.W, S.H, f) + '</div>'; };
+    if (!S.sheet) return items.map(function (x, i) { return { W: S.W, H: S.H, dpi: S.dpi, name: 'placard-' + (i + 1), html: '<div class="pg" style="width:' + S.W + 'mm;height:' + S.H + 'mm">' + face(x) + '</div>' }; });
+    var pages = [];
+    for (var i = 0; i < items.length; i += 2) {
+      var two = items.slice(i, i + 2);
+      pages.push({ W: S.sheet.W, H: S.sheet.H, dpi: S.dpi, name: 'placards-' + (pages.length + 1), html: '<div class="pg" style="width:' + S.sheet.W + 'mm;height:' + S.sheet.H + 'mm;background:#fff;display:flex">' + two.map(face).join('') +
+        (two.length > 1 ? '<div style="position:absolute;left:' + (S.W - .15) + 'mm;top:0;bottom:0;border-left:.3mm dashed #8A88A8"></div><div style="position:absolute;left:' + (S.W - 2.2) + 'mm;top:96mm;width:4.4mm;height:4.4mm;background:#fff;border-radius:50%;padding:.4mm;transform:rotate(90deg)">' + SC + '</div>' : '') + '</div>' });
+    }
+    return pages;
+  }
   function art(page, o) {
     var key = page.html.length + ':' + page.W + 'x' + page.H + ':' + hash(page.html);
     if (cache[key]) return cache[key];
@@ -410,6 +484,7 @@
     base: base, ARROWS: ARROWS, BADGES: BADGES, CERT_TYPES: CERT_TYPES, progLine: progLine,
     signs: signPages, cards: cardPages, semester: semesterPages,
     badges: badgePages, certs: certPages, rollup: rollupPages, PROG_TEMPLATES: PROG_TEMPLATES, PROG_SIZES: PROG_SIZES, progFlyer: progFlyer, qrInfo: qrInfo, SOCIAL_PROFILES: SOCIAL_PROFILES, socialProfile: socialProfile, SIGNPOSTS: SIGNPOSTS, signpost: signpost,
+    PLACARD_MESSAGES: PLACARD_MESSAGES, PLACARD_THEMES: PLACARD_THEMES, PLACARD_SIZES: PLACARD_SIZES, placardLines: placardLines, placards: placardPages,
     art: art, canvasOf: canvasOf, png: pngOf, pdf: pdf, zip: zip, toData: toData
   };
 })();

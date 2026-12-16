@@ -1772,6 +1772,7 @@
     signs: { name: 'Direction signs', ic: 'directions', size: 'A4 landscape', note: 'Black and white arrows to the venue. Right, left, straight on.' },
     rollup: { name: 'Roll-up banner', ic: 'banner', size: '85 × 200 cm', note: 'Stands at the gate or entrance. Weekly programmes, QR code.' },
     signpost: { name: 'Campus signposts', ic: 'directions', size: '4 × 4, 4 × 5 or 5 × 5 ft', note: 'Banners for points around campus: the venue, weekly programmes, QR code and an arrow.' },
+    placards: { name: 'Evangelism placards', ic: 'placard', size: 'A3, A4, A2 or A5 · 5 colours', note: 'Boards to carry on outreach. Pick messages or type your own.', national: true },
     semester: { name: 'Semester programme', ic: 'calendar', size: 'A4', note: 'Every special date this semester on one page, from the Calendar.' },
     badges: { name: 'Name badges', ic: 'users', size: 'ID card holder · 2 sizes', note: 'Portrait cards for the team, with photo and office.', national: true },
     profile: { name: 'Profile pictures', ic: 'instagram', size: '1080 × 1080 · 3 colours', note: 'For WhatsApp, Instagram, Facebook, X, TikTok and YouTube. Fits the round crop.', national: true },
@@ -1780,7 +1781,8 @@
   var PRINT_ITEMS = [
     { group: 'Hand out', items: [
       { view: 'flyers', name: 'Venue flyers', ic: 'flyer', size: 'A4 · 4 or 6 per page', note: 'Black and white. Venue, weekly programmes, QR code.', chapter: true },
-      PI('progs'), PI('cards'),
+      PI('progs'), PI('cards')] },
+    { group: 'Outreach', items: [PI('placards'),
       { view: 'scan', sub: 'posters', name: 'Scan & Discover posters', ic: 'qr', size: 'A4 / A3 posters', note: 'Gospel and riddle posters with a QR code.' }] },
     { group: 'Put up', items: [
       { view: 'banners', name: 'Wall banner', ic: 'banner', size: '5 × 7 ft', note: 'Welcome banner for the venue wall.', chapter: true },
@@ -3227,6 +3229,7 @@
       var sc = state.data.chapters[who], sb = sc && window.GBMSF_BANNER ? window.GBMSF_BANNER.dataFor(state.data, who, {}) : {};
       var srel = f.crest !== 'show' || !sc || sc.crest === 'none' ? '' : sb.crest || ({ UNIOSUN: 'media/crests/uniosun.png' })[String(sc.shortName || '').toUpperCase()] || '';
       return (srel ? Ps.toData(mediaUrl(srel)).catch(function () { return ''; }) : Promise.resolve('')).then(function (d) { os.crestData = d || ''; return { o: os, pages: [Ps.signpost(os, f, f.size)] }; }); }
+    if (key === 'placards') { var Pl = window.GBMSF_PRINT, opl = Pl.base(state.data, who); plDefaults(who, f); return Promise.resolve({ o: opl, count: plList(f).length, pages: Pl.placards(opl, plList(f), f) }); }
     if (key === 'profile') { var Pp = window.GBMSF_PRINT, op = Pp.base(state.data, who); return Promise.resolve({ o: op, pages: Pp.SOCIAL_PROFILES.map(function (x) { return Pp.socialProfile(op, x.key); }) }); }
     if (key === 'progs') { mkDefaults(key, who, f, window.GBMSF_PRINT.base(state.data, who)); return progPages(who, f); }
     var P = window.GBMSF_PRINT, o = P.base(state.data, who);
@@ -3254,6 +3257,16 @@
     }
     return Promise.reject(new Error('Unknown item'));
   }
+  /* ---------- Evangelism placards (1.50.0): the wording is kept with the chapter (or National) so each fellowship has its own ---------- */
+  function plHome(who) { return who === 'national' ? state.data.settings : state.data.chapters[who]; }
+  function plDefaults(who, f) {
+    if (f.text != null) return;
+    var P = window.GBMSF_PRINT, home = plHome(who) || {};
+    f.text = home.placards != null ? String(home.placards) : P.PLACARD_MESSAGES.slice(0, 4).map(function (x) { return x[0] + ' | ' + x[1]; }).join('\n');
+    f.size = f.size || 'a3'; f.theme = f.theme || 'mix'; f.qr = f.qr || 'show';
+  }
+  function plList(f) { return mkLines(f.text).slice(0, 40).map(function (p) { return { text: p[0], ref: p[1] || '' }; }); }
+  function plSave(who, f) { var home = plHome(who); if (!home) return; if (String(home.placards == null ? '' : home.placards) === f.text) return; home.placards = f.text; markDirty(); }
   /* ---------- Programme flyers (1.43.0) ---------- */
   function mkTitleless(n) { return String(n || '').replace(/^((pastor|pst|rev|reverend|dr|prof|mr|mrs|miss|ms|engr|elder|deacon|deaconess|bro|sis|barr)\.?\s+)+/i, '').trim().toLowerCase(); }
   function mkPhotoFor(name) {
@@ -3314,8 +3327,8 @@
     var made = mkPages(key, who, f), busy = false;
     var stamp = state.mkStamp = (state.mkStamp || 0) + 1;
     made.then(function (r) {
-      info.textContent = r.pages.length + (key === 'profile' ? ' pictures (shown as the round crop)' : r.pages.length === 1 ? ' page' : ' pages') + (key === 'badges' ? (r.count ? ' · ' + r.count + ' badges' : ' · sample only: tick or type names') : key === 'certs' ? ' · ' + (r.count || 'no') + ' names' : '');
-      var show = r.pages.slice(0, key === 'progs' || key === 'profile' ? 3 : 2);
+      info.textContent = r.pages.length + (key === 'profile' ? ' pictures (shown as the round crop)' : r.pages.length === 1 ? ' page' : ' pages') + (key === 'badges' ? (r.count ? ' · ' + r.count + ' badges' : ' · sample only: tick or type names') : key === 'certs' ? ' · ' + (r.count || 'no') + ' names' : key === 'placards' ? ' · ' + r.count + ' placard' + (r.count === 1 ? '' : 's') + (r.pages.length > 4 ? ' · first 4 shown' : '') : '');
+      var show = r.pages.slice(0, key === 'progs' || key === 'profile' ? 3 : key === 'placards' ? 4 : 2);
       return show.reduce(function (p, pg, i) { return p.then(function (arr) { return P.canvasOf(pg, pg.W > pg.H ? 900 : 640).then(function (cv) { arr.push(cv); return arr; }); }); }, Promise.resolve([])).then(function (cvs) {
         if (stamp !== state.mkStamp) return;
         pics.innerHTML = ''; cvs.forEach(function (cv, i) { cv.className = 'mk-img' + (key === 'profile' ? ' mk-round' : ''); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', M.name + ', page ' + (i + 1)); pics.appendChild(cv); });
@@ -3369,6 +3382,29 @@
       opts.push(h('p', { class: 'muted small' }, 'Logo and name come from the chapter. Upload the one you like as the profile picture of every account, so people recognise the fellowship anywhere.'));
       P.SOCIAL_PROFILES.forEach(function (x, i) { dl.push(pngBtn(x.label, 'profile-' + x.key, i)); });
       dl.push(h('button', { class: 'btn-p', onclick: function () { run('Making the pictures', function (r) { return Promise.all(r.pages.map(function (pg) { return P.png(pg); })).then(function (bl) { return P.zip(bl.map(function (x, i) { return { name: file('profile-' + P.SOCIAL_PROFILES[i].key + '.png'), blob: x }; })); }); }, file('profile-pictures') + '.zip'); } }, 'All three (zip)'));
+    }
+    if (key === 'placards') {
+      var PS = P.PLACARD_SIZES, cur = PS.filter(function (x) { return x.key === f.size; })[0] || PS[0];
+      var lines = String(f.text || '').split('\n'), has = function (m) { return lines.some(function (l) { return l.split('|')[0].trim() === m[0]; }); };
+      var plSet = function (t) { f.text = t; plSave(who, f); render(); };
+      opts.push(h('span', { class: 'field__label' }, 'Size'), pick(PS.map(function (x) { return [x.key, x.label]; }), 'size'),
+        h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, cur.size + '. ' + cur.note),
+        h('span', { class: 'field__label' }, 'Colour'), pick(P.PLACARD_THEMES.map(function (x) { return [x.key, x.label]; }), 'theme'),
+        h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Web address and QR code at the bottom'), pick([['show', 'Show'], ['hide', 'Hide']], 'qr'),
+        h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Messages: tap to add or remove'),
+        h('div', { class: 'mk-chips', style: { marginTop: '.2rem' } }, P.PLACARD_MESSAGES.map(function (m) {
+          var on = has(m);
+          return h('button', { type: 'button', class: 'btn-s' + (on ? '' : ' btn-s--ghost'), 'aria-pressed': String(on), onclick: function () {
+            var keep = lines.filter(function (l) { return l.trim() && l.split('|')[0].trim() !== m[0]; });
+            plSet((on ? keep : keep.concat([m[0] + ' | ' + m[1]])).join('\n'));
+          } }, m[0].replace(/ \/ /g, ' '));
+        })),
+        h('label', { class: 'field' }, h('span', { class: 'field__label' }, 'Placards (one per line)'),
+          h('textarea', { rows: 8, placeholder: 'Jesus is / the way | John 14:6', onchange: function (e) { plSet(e.target.value); } }, f.text || ''),
+          h('span', { class: 'field__help' }, 'Change any words. Message | Bible reference. Put " / " where a new line should start. Kept with ' + mkWhoName(who) + ': Publish to save it.')),
+        h('button', { type: 'button', class: 'btn-s btn-s--ghost', style: { marginBottom: '.6rem' }, onclick: function () { plSet(P.PLACARD_MESSAGES.slice(0, 4).map(function (x) { return x[0] + ' | ' + x[1]; }).join('\n')); } }, 'Back to the first four'));
+      dl.push(pdfBtn('Print PDF (' + cur.label + ')', 'placards-' + cur.key),
+        h('button', { class: 'btn-g', onclick: function () { run('Making the pictures', function (r) { return r.pages.reduce(function (p, pg, i) { return p.then(function (a) { return P.png(pg, 1600).then(function (bl) { a.push({ name: file('placard-' + (i + 1) + '.png'), blob: bl }); return a; }); }); }, Promise.resolve([])).then(function (a) { return P.zip(a); }); }, file('placards') + '.zip'); } }, 'Pictures to share (zip)'));
     }
     if (key === 'signpost') {
       opts.push(h('span', { class: 'field__label' }, 'Size'), pick(P.SIGNPOSTS.map(function (x) { return [x.key, x.label]; }), 'size'),
