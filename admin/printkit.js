@@ -116,12 +116,13 @@
 
   /* ---------- 5. Badges for ID card holders ---------- */
   var BADGES = [
-    { key: 'id', label: 'ID card size', size: '54 × 86 mm', note: 'Fits a normal ID card holder. 9 per A4.', W: 54, H: 86, cols: 3, rows: 3, t: { top: 4, lw: 36, nlw: 40, gap: 3, ph: 28, nm: 7.4, nmt: 2.6 } },
-    { key: 'large', label: 'Large', size: '76 × 102 mm', note: 'Fits a large (3 × 4 in) badge holder. 4 per A4.', W: 76, H: 102, cols: 2, rows: 2, t: { top: 3, lw: 28, nlw: 31, gap: 2, ph: 20.5, nm: 6.6, nmt: 2 } }];
+    { key: 'id', label: 'ID card size', size: '54 × 86 mm', note: 'Fits a normal ID card holder. 9 per A4.', W: 54, H: 86, cols: 3, rows: 3, t: { top: 3.6, lw: 36, nlw: 40, gap: 1.4, ph: 28, nm: 7.4, nmt: 2.6 } },
+    { key: 'large', label: 'Large', size: '76 × 102 mm', note: 'Fits a large (3 × 4 in) badge holder. 4 per A4.', W: 76, H: 102, cols: 2, rows: 2, t: { top: 2.8, lw: 28, nlw: 31, gap: 1, ph: 20.5, nm: 6.6, nmt: 2 } }];
+  /* 1.50.2: the photo is the same size on every badge; a second office tightens the name lines instead */
   var RING = [RED, BLUE, YEL, RED];
   function badgeCard(o, p, i, S) {
     var W = S.W, H = S.H, t = S.t, k = W / 54, m = function (n) { return (n * k).toFixed(2) + 'mm'; };
-    var P = p.also ? t.ph - 9 : t.ph, lw = o.national ? t.nlw : t.lw, lg = o.national ? 2.42 : 2.217, band = t.top + lw / lg + t.gap + P / 2;
+    var A = !!p.also, P = t.ph, lw = o.national ? t.nlw : t.lw, lg = o.national ? 2.42 : 2.217, band = t.top + lw / lg + t.gap + P / 2;
     var TT = /^((pastor|pst|rev|reverend|dr|prof|mr|mrs|miss|ms|engr|elder|deacon|deaconess|bro|sis|barr)\.?\s+)+/i, raw = String(p.name || '').trim(), tt = (raw.match(TT) || [''])[0].trim();
     var nm = raw.replace(TT, '').split(/\s+/), first = nm.shift() || '', last = (tt ? tt + ' ' : '') + nm.join(' ');
     var ini = (first.charAt(0) + (last ? last.split(' ').pop().charAt(0) : '')).toUpperCase();
@@ -131,10 +132,10 @@
       (p.photoData ? '<div style="width:100%;height:100%;border-radius:50%;border:' + m(.9) + ' solid #fff;background:url(' + p.photoData + ') center 30%/cover"></div>'
         : '<div class="o" style="width:100%;height:100%;border-radius:50%;border:' + m(.9) + ' solid #fff;background:#EEEDF8;color:' + NAVY + ';display:flex;align-items:center;justify-content:center;font-size:' + m(P * 0.33) + '">' + xe(ini) + '</div>') + '</div>' +
       '<div style="flex:none;text-align:center;padding:0 ' + m(3) + ';white-space:nowrap">' +
-      '<div class="o" style="line-height:1;letter-spacing:-.02em;margin-top:' + m(t.nmt) + '"><span style="display:inline-block"' + fit((W - 6 * k).toFixed(1), (t.nm * k).toFixed(2)) + '>' + xe(first) + '</span></div>' +
-      (last ? '<div style="font-weight:700;font-size:' + m(3.6) + ';margin-top:' + m(.8) + '"><span style="display:inline-block" data-max="' + (W - 6 * k).toFixed(1) + '">' + xe(last) + '</span></div>' : '') +
-      (p.office ? '<div class="o" style="display:inline-block;background:' + RED + ';color:#fff;font-size:' + m(2.9) + ';padding:' + m(.7) + ' ' + m(2.6) + ' ' + m(1) + ';margin-top:' + m(2.2) + ';transform:rotate(-2deg)"><span style="display:inline-block" data-max="' + (W - 12 * k).toFixed(1) + '">' + xe(p.office) + '</span></div>' : '') +
-      (p.also ? '<div style="margin-top:' + m(1.3) + '"><span class="o" style="display:inline-block;border:' + m(.45) + ' solid ' + NAVY + ';font-size:' + m(2.5) + ';padding:' + m(.5) + ' ' + m(2.2) + ' ' + m(.7) + ';transform:rotate(1.5deg)"><span style="display:inline-block" data-max="' + (W - 14 * k).toFixed(1) + '">+ ' + xe(p.also) + '</span></span></div>' : '') + '</div>' +
+      '<div class="o" style="line-height:1;letter-spacing:-.02em;margin-top:' + m(A ? t.nmt * .45 : t.nmt) + '"><span style="display:inline-block"' + fit((W - 6 * k).toFixed(1), (t.nm * (A ? .86 : 1) * k).toFixed(2)) + '>' + xe(first) + '</span></div>' +
+      (last ? '<div style="font-weight:700;' + (A ? 'line-height:1.15;' : '') + 'font-size:' + m(A ? 3.2 : 3.6) + ';margin-top:' + m(A ? .4 : .8) + '"><span style="display:inline-block" data-max="' + (W - 6 * k).toFixed(1) + '">' + xe(last) + '</span></div>' : '') +
+      (p.office ? '<div class="o" style="display:inline-block;background:' + RED + ';color:#fff;font-size:' + m(2.9) + ';padding:' + m(.7) + ' ' + m(2.6) + ' ' + m(1) + ';margin-top:' + m(A ? 1.3 : 2.2) + ';transform:rotate(-2deg)"><span style="display:inline-block" data-max="' + (W - 12 * k).toFixed(1) + '">' + xe(p.office) + '</span></div>' : '') +
+      (p.also ? '<div style="margin-top:' + m(1) + '"><span class="o" style="display:inline-block;border:' + m(.45) + ' solid ' + NAVY + ';font-size:' + m(2.5) + ';padding:' + m(.5) + ' ' + m(2.2) + ' ' + m(.7) + ';transform:rotate(1.5deg)"><span style="display:inline-block" data-max="' + (W - 14 * k).toFixed(1) + '">+ ' + xe(p.also) + '</span></span></div>' : '') + '</div>' +
       '<div style="margin-top:auto;flex:none">' + flameRow(W, 4.2 * k, RED) + '<div style="background:' + NAVY + ';color:#fff;display:flex;justify-content:space-between;align-items:center;padding:' + m(1.6) + ' ' + m(3) + ';font-size:' + m(2.2) + ';font-weight:700;white-space:nowrap"><span>' + xe(p.foot || '') + '</span><span class="o" style="color:' + YEL + '">JESUS ARMY</span></div></div></div>';
   }
   function badgePages(o, people, sizeKey) {
