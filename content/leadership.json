@@ -51,14 +51,14 @@
           "office": "Vice President, Spiritual Growth & Missions",
           "name": "Samuel Owoyale",
           "photo": "media/2026/samuel-owoyale-5wdhs.jpg",
-          "level": "",
+          "level": "200L",
           "person": "samuel-owoyale"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Welfare & Community",
           "name": "Precious Adegoke",
-          "photo": "",
+          "photo": "media/2026/precious-adegoke-7nh3g.jpg",
           "level": "",
           "person": "precious-adegoke"
         },
@@ -91,7 +91,7 @@
           "office": "Organizing Secretary",
           "name": "Femi Ademola",
           "photo": "",
-          "level": "",
+          "level": "400L",
           "person": "femi-ademola"
         },
         {
@@ -139,7 +139,7 @@
           "group": "Welfare & Community",
           "office": "Sisters' Coordinator",
           "name": "Precious Adegoke",
-          "photo": "",
+          "photo": "media/2026/precious-adegoke-7nh3g.jpg",
           "level": "",
           "person": "precious-adegoke"
         },
@@ -147,8 +147,8 @@
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Ifeoluwa Omisakin",
-          "photo": "",
-          "level": "",
+          "photo": "media/2026/ifeoluwa-omisakin-ialf7.jpg",
+          "level": "300L",
           "person": "ifeoluwa-omisakin"
         },
         {
@@ -181,7 +181,8 @@
           "office": "Departmental Secretary, CHG",
           "person": "valentina-oyebode",
           "name": "Valentina Oyebode",
-          "photo": ""
+          "photo": "",
+          "level": "400L"
         }
       ]
     },
@@ -302,8 +303,9 @@
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Precious Adegoke",
-          "photo": "",
-          "person": "precious-adegoke"
+          "photo": "media/2026/precious-adegoke-7nh3g.jpg",
+          "person": "precious-adegoke",
+          "level": "400L"
         },
         {
           "group": "Welfare & Community",

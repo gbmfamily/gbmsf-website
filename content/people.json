@@ -48,7 +48,9 @@
     {
       "id": "femi-ademola",
       "name": "Femi Ademola",
-      "university": "FUOYE"
+      "university": "FUOYE",
+      "formerNames": [],
+      "course": "Criminology "
     },
     {
       "id": "toluwanimi-ojo",
@@ -93,7 +95,10 @@
     },
     {
       "id": "ifeoluwa-omisakin",
-      "name": "Ifeoluwa Omisakin"
+      "name": "Ifeoluwa Omisakin",
+      "formerNames": [],
+      "photo": "media/2026/ifeoluwa-omisakin-ialf7.jpg",
+      "course": "Public Health "
     },
     {
       "id": "amos-oyeyemi",
@@ -123,7 +128,10 @@
       "id": "precious-adegoke",
       "name": "Precious Adegoke",
       "chapter": "oau",
-      "university": "OAU"
+      "university": "OAU",
+      "formerNames": [],
+      "photo": "media/2026/precious-adegoke-7nh3g.jpg",
+      "course": "Education"
     },
     {
       "id": "rejoice-akinloye",
