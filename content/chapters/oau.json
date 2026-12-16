@@ -17,7 +17,7 @@
   "heroPhoto": "media/2026/obafemi-awolowo-university-vt7zs.jpg",
   "founded": "",
   "venue": {
-    "name": "Venue to be confirmed",
+    "name": "Sport Complex/Main Bowl",
     "address": "Obafemi Awolowo University, Ile-Ife, Osun State",
     "lat": 7.5194,
     "lng": 4.5222,
@@ -53,9 +53,9 @@
       "members": [
         {
           "office": "Cell Leader",
-          "name": "",
+          "name": "Mary Olokede",
           "photo": "",
-          "course": ""
+          "person": "mary-olokede"
         },
         {
           "office": "Secretary",
