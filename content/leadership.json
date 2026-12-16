@@ -51,14 +51,14 @@
           "office": "Vice President, Spiritual Growth & Missions",
           "name": "Samuel Owoyale",
           "photo": "media/2026/samuel-owoyale-5wdhs.jpg",
-          "level": "200L",
+          "level": "",
           "person": "samuel-owoyale"
         },
         {
           "group": "Cabinet",
           "office": "Vice President, Welfare & Community",
           "name": "Precious Adegoke",
-          "photo": "media/2026/precious-adegoke-7nh3g.jpg",
+          "photo": "",
           "level": "",
           "person": "precious-adegoke"
         },
@@ -91,7 +91,7 @@
           "office": "Organizing Secretary",
           "name": "Femi Ademola",
           "photo": "",
-          "level": "400L",
+          "level": "",
           "person": "femi-ademola"
         },
         {
@@ -107,7 +107,7 @@
           "group": "Spiritual Growth & Missions",
           "office": "Bible Study Secretary",
           "name": "Enoch Agboola",
-          "photo": "media/2026/enoch-agboola-74czr.jpg",
+          "photo": "media/2026/enoch-agboola-9xzm0.jpg",
           "level": "",
           "person": "enoch-agboola"
         },
@@ -139,7 +139,7 @@
           "group": "Welfare & Community",
           "office": "Sisters' Coordinator",
           "name": "Precious Adegoke",
-          "photo": "media/2026/precious-adegoke-7nh3g.jpg",
+          "photo": "",
           "level": "",
           "person": "precious-adegoke"
         },
@@ -147,8 +147,8 @@
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Ifeoluwa Omisakin",
-          "photo": "media/2026/ifeoluwa-omisakin-ialf7.jpg",
-          "level": "300L",
+          "photo": "",
+          "level": "",
           "person": "ifeoluwa-omisakin"
         },
         {
@@ -181,8 +181,7 @@
           "office": "Departmental Secretary, CHG",
           "person": "valentina-oyebode",
           "name": "Valentina Oyebode",
-          "photo": "",
-          "level": "400L"
+          "photo": ""
         }
       ]
     },
@@ -266,8 +265,9 @@
           "group": "Spiritual Growth & Missions",
           "office": "Bible Study Secretary",
           "name": "Enoch Agboola",
-          "photo": "media/2026/enoch-agboola-74czr.jpg",
-          "person": "enoch-agboola"
+          "photo": "media/2026/enoch-agboola-9xzm0.jpg",
+          "person": "enoch-agboola",
+          "level": "400L"
         },
         {
           "group": "Spiritual Growth & Missions",
@@ -303,9 +303,8 @@
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Precious Adegoke",
-          "photo": "media/2026/precious-adegoke-7nh3g.jpg",
-          "person": "precious-adegoke",
-          "level": "400L"
+          "photo": "",
+          "person": "precious-adegoke"
         },
         {
           "group": "Welfare & Community",

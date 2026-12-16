@@ -48,9 +48,7 @@
     {
       "id": "femi-ademola",
       "name": "Femi Ademola",
-      "university": "FUOYE",
-      "formerNames": [],
-      "course": "Criminology "
+      "university": "FUOYE"
     },
     {
       "id": "toluwanimi-ojo",
@@ -61,8 +59,10 @@
     {
       "id": "enoch-agboola",
       "name": "Enoch Agboola",
-      "photo": "media/2026/enoch-agboola-74czr.jpg",
-      "university": "FUHSI"
+      "photo": "media/2026/enoch-agboola-9xzm0.jpg",
+      "university": "FUHSI",
+      "formerNames": [],
+      "course": "Environmental health science"
     },
     {
       "id": "oyindamola-omotosho",
@@ -95,10 +95,7 @@
     },
     {
       "id": "ifeoluwa-omisakin",
-      "name": "Ifeoluwa Omisakin",
-      "formerNames": [],
-      "photo": "media/2026/ifeoluwa-omisakin-ialf7.jpg",
-      "course": "Public Health "
+      "name": "Ifeoluwa Omisakin"
     },
     {
       "id": "amos-oyeyemi",
@@ -128,10 +125,7 @@
       "id": "precious-adegoke",
       "name": "Precious Adegoke",
       "chapter": "oau",
-      "university": "OAU",
-      "formerNames": [],
-      "photo": "media/2026/precious-adegoke-7nh3g.jpg",
-      "course": "Education"
+      "university": "OAU"
     },
     {
       "id": "rejoice-akinloye",
