@@ -367,28 +367,53 @@
     w.forEach(function (x) { if (cur && (cur + ' ' + x).length > tgt * 1.2 && out.length < k - 1) { out.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x; });
     out.push(cur); return out;
   }
+  /* 1.50.1 looks: 'bold' (centred, flame rising behind a solid footer band), 'note' (left-aligned on the brand pattern, footer card), 'board' (thick frame, logo band on top) */
+  var PLACARD_STYLES = [{ key: 'bold', label: 'Bold' }, { key: 'note', label: 'Highlight' }, { key: 'board', label: 'Board' }];
   function placardFace(o, p, key, W, H, f) {
-    var T = PT[key] || PT.navy, u = Math.min(W, H) / 297, m = function (v) { return (v * u).toFixed(2) + 'mm'; }, wide = W > H * 1.15;
-    var lg = T.logo === 'dark' ? logoOnDark(o) : T.logo === 'navy' ? logo(o, 'navy') : logo(o);
-    var lw = Math.min(W * (o.national ? 0.62 : 0.5), (o.national ? 190 : 150) * u * (wide ? 0.72 : 1)), lh = lw / (o.national ? 2.41 : 2.217) + (T.logo === 'card' ? 9 * u : 0);
-    var lines = placardLines(p.text, wide), n = lines.length, qrOn = f.qr !== 'hide';
-    var pad = 22 * u, footH = qrOn ? 40 * u : (o.national ? 0 : 14 * u), refH = p.ref ? 26 * u : 0;
-    var avail = H - pad * 2 - lh - 16 * u - footH - refH - 10 * u, cap = Math.min(avail / (n * 0.94), (wide ? 120 : 95) * u);
-    var h = '<div style="position:absolute;inset:0;overflow:hidden;background:' + T.bg + ';color:' + T.fg + '">';
-    h += '<div style="position:absolute;inset:' + m(8) + ';border:' + m(2) + ' solid ' + T.acc + ';border-radius:' + m(6) + '"></div>';
-    h += '<div style="position:absolute;inset:0;padding:' + pad + 'mm;display:flex;flex-direction:column;align-items:center;text-align:center">';
-    h += '<div style="flex:none;width:' + lw + 'mm;' + (T.logo === 'card' ? 'background:#fff;border-radius:' + m(3) + ';padding:' + m(3) + ' ' + m(5) + ';box-sizing:content-box;' : '') + '">' + lg.replace('<svg', '<svg width="100%"') + '</div>';
-    h += '<div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%">';
-    h += '<div class="o" style="white-space:nowrap;line-height:.94;letter-spacing:-.035em;max-width:100%"><span style="display:inline-block"' + fit((W - pad * 2 - 4 * u).toFixed(1), cap.toFixed(1)) + '>' +
-      lines.map(function (l, i) { return '<div style="color:' + (i === n - 1 && n > 1 ? T.acc : T.fg) + '">' + xe(l) + '</div>'; }).join('') + '</span></div>';
-    if (p.ref) h += '<div style="margin-top:' + m(12) + '"><span class="o tilt" style="background:' + T.lab + ';color:' + T.labFg + ';font-size:' + m(13) + ';letter-spacing:.08em;padding:' + m(2) + ' ' + m(6) + ' ' + m(3) + ';border-radius:' + m(2.5) + ';transform:rotate(-2deg);white-space:nowrap"><span style="display:inline-block" data-max="' + (W - pad * 2 - 20 * u).toFixed(1) + '">' + xe(String(p.ref).toUpperCase()) + '</span></span></div>';
-    h += '</div>';
-    if (qrOn) h += '<div style="flex:none;width:100%;display:flex;align-items:center;justify-content:center;gap:' + m(5) + ';border-top:' + m(.6) + ' solid ' + T.line + ';padding-top:' + m(5) + '">' +
-      '<div style="width:' + m(26) + ';height:' + m(26) + ';flex:none;background:#fff;padding:' + m(1.6) + ';border-radius:' + m(2) + '">' + qr(o, NAVY) + '</div>' +
-      '<div style="min-width:0;text-align:left">' + line1(o.host + o.path, W - pad * 2 - 40 * u, 'font-family:Outfit;font-weight:900;font-size:' + m(9) + ';letter-spacing:-.01em') +
-      (o.national ? line1('Scan to find a fellowship near you', W - pad * 2 - 40 * u, 'font-weight:700;font-size:' + m(4.2) + ';margin-top:' + m(1)) : fullLine((W - pad * 2 - 40 * u).toFixed(1), m(3.6), T.fg, 'margin-top:' + m(1.4))) + '</div></div>';
-    else if (!o.national) h += '<div style="flex:none;width:100%;border-top:' + m(.6) + ' solid ' + T.line + ';padding-top:' + m(4) + '">' + fullLine((W - pad * 2).toFixed(1), m(4.2), T.fg) + '</div>';
-    return h + '</div></div>';
+    var T = PT[key] || PT.navy, u = Math.min(W, H) / 297, m = function (v) { return (v * u).toFixed(2) + 'mm'; }, wide = W > H * 1.15, st = f.style || 'bold';
+    var dark = T.fg === '#fff', boxBg = T.acc, boxFg = T.acc === YEL ? NAVY : '#fff';
+    var lines = placardLines(p.text, wide), n = lines.length, qrOn = f.qr !== 'hide', left = st === 'note';
+    var pad = (st === 'board' ? 30 : 24) * u;
+    /* footer / header */
+    var bandH = (wide ? 50 : 58) * u, headH = st === 'board' ? (wide ? 62 : 74) * u : 0, refH = p.ref ? 24 * u : 0;
+    var topSpace = st === 'board' ? headH + 24 * u : pad, botSpace = st === 'board' ? pad + (qrOn ? 26 * u : 10 * u) : bandH + (st === 'note' ? 14 : 8) * u + 14 * u;
+    var avail = H - topSpace - botSpace - refH - 8 * u, cap = Math.min(avail / ((n - 1) * 0.98 + (n > 1 ? 1.26 : 1.02)), (wide ? 125 : 100) * u);
+    var tw = W - pad * 2 - (left ? 6 * u : 0) - (st === 'note' ? 0 : 0);
+    var h = '<div style="position:absolute;inset:0;overflow:hidden;background:' + T.bg + ';color:' + T.fg + ';' + (st === 'note' ? patBg(dark ? 'rgba(255,255,255,.07)' : 'rgba(27,20,100,.06)', dark ? 'rgba(255,255,255,.05)' : 'rgba(246,7,0,.06)', m(54)) : '') + '">';
+    /* flame */
+    if (st === 'bold') h += '<div style="position:absolute;left:' + m(-22) + ';bottom:' + (bandH - 16 * u).toFixed(1) + 'mm;width:' + m(62) + ';height:' + m(86) + ';transform:rotate(-14deg)">' + flame(T.fl) + '</div>' +
+      '<div style="position:absolute;right:' + m(-20) + ';bottom:' + (bandH - 14 * u).toFixed(1) + 'mm;width:' + m(56) + ';height:' + m(78) + ';transform:rotate(14deg)">' + flame(T.fl2) + '</div>';
+    if (st === 'note') h += '<div style="position:absolute;right:' + m(-26) + ';bottom:' + (bandH + 8 * u).toFixed(1) + 'mm;width:' + m(64) + ';height:' + m(88) + ';transform:rotate(14deg)">' + flame(T.fl) + '</div>' +
+      '<div style="position:absolute;right:' + m(26) + ';bottom:' + (bandH + 12 * u).toFixed(1) + 'mm;width:' + m(26) + ';height:' + m(36) + ';transform:rotate(-10deg)">' + flame(T.fl2) + '</div>';
+    if (st === 'board') h += '<div style="position:absolute;inset:' + m(9) + ';border:' + m(7) + ' solid ' + (dark ? '#fff' : NAVY) + ';border-radius:' + m(10) + '"></div>';
+    /* words */
+    var words = '<div class="o" style="white-space:nowrap;line-height:.98;letter-spacing:-.035em;max-width:100%"><span style="display:inline-block"' + fit(tw.toFixed(1), cap.toFixed(1)) + '>' +
+      lines.map(function (l, i) {
+        var last = i === n - 1 && n > 1;
+        return last ? '<div style="margin-top:.08em"><span class="tilt" style="background:' + boxBg + ';color:' + boxFg + ';padding:0 .16em .08em;border-radius:.06em;transform:rotate(-2deg)">' + xe(l) + '</span></div>' : '<div>' + xe(l) + '</div>';
+      }).join('') + '</span></div>';
+    var ref = p.ref ? '<div style="margin-top:' + m(14) + ';font-family:Outfit;font-weight:900;font-size:' + m(13) + ';letter-spacing:.1em;white-space:nowrap;color:' + (dark ? '#fff' : NAVY) + ';opacity:.9"><span style="display:inline-block" data-max="' + tw.toFixed(1) + '">' + (left ? '— ' : '') + xe(String(p.ref).toUpperCase()) + '</span></div>' : '';
+    h += '<div style="position:absolute;left:' + pad + 'mm;right:' + pad + 'mm;top:' + topSpace + 'mm;bottom:' + botSpace + 'mm;display:flex;flex-direction:column;justify-content:center;align-items:' + (left ? 'flex-start' : 'center') + ';text-align:' + (left ? 'left' : 'center') + '">' + words + ref + '</div>';
+    /* logo + web address */
+    var qrB = function (sz) { return '<div style="width:' + m(sz) + ';height:' + m(sz) + ';flex:none;background:#fff;padding:' + m(1.6) + ';border-radius:' + m(2) + '">' + qr(o, NAVY) + '</div>'; };
+    var addr = function (col, w) { return '<div style="min-width:0;text-align:right">' + line1(o.host + o.path, w, 'font-family:Outfit;font-weight:900;font-size:' + m(8.5) + ';color:' + col) + '</div>'; };
+    if (st === 'board') {
+      var lwB = Math.min(W - 80 * u, (o.national ? 170 : 140) * u * (wide ? 0.8 : 1));
+      h += '<div style="position:absolute;left:0;right:0;top:' + m(26) + ';display:flex;justify-content:center"><div style="width:' + lwB + 'mm">' + (dark ? logoOnDark(o) : T.logo === 'navy' ? logo(o, 'navy') : logo(o)).replace('<svg', '<svg width="100%"') + '</div></div>';
+      h += '<div style="position:absolute;left:' + pad + 'mm;right:' + pad + 'mm;bottom:' + m(26) + ';display:flex;justify-content:center;align-items:center;gap:' + m(5) + '">' +
+        (qrOn ? qrB(22) + '<div style="text-align:left">' + line1(o.host + o.path, W - pad * 2 - 40 * u, 'font-family:Outfit;font-weight:900;font-size:' + m(8)) + (o.national ? '' : fullLine((W - pad * 2 - 40 * u).toFixed(1), m(3.2), T.fg, 'margin-top:' + m(1))) + '</div>'
+          : (o.national ? '' : fullLine((W - pad * 2).toFixed(1), m(4), T.fg))) + '</div>';
+    } else {
+      var card = st === 'note', bbg = card ? NAVY : dark ? '#fff' : NAVY, onDark = bbg === NAVY;
+      var lw = Math.min((W - 60 * u) * (qrOn ? 0.4 : 0.8), (o.national ? 150 : 118) * u);
+      var inner = '<div style="width:' + lw + 'mm;flex:none">' + (onDark ? logoOnDark(o) : logo(o)).replace('<svg', '<svg width="100%"') + '</div>' +
+        (qrOn ? '<div style="display:flex;align-items:center;gap:' + m(4) + ';min-width:0">' + addr(onDark ? '#fff' : NAVY, W - lw - 90 * u) + qrB(30) + '</div>' : '');
+      h += card ? '<div style="position:absolute;left:' + m(14) + ';right:' + m(14) + ';bottom:' + m(14) + ';height:' + bandH + 'mm;background:' + bbg + ';border-radius:' + m(8) + ';display:flex;align-items:center;justify-content:' + (qrOn ? 'space-between' : 'center') + ';padding:0 ' + m(12) + '">' + inner + '</div>'
+        : '<div style="position:absolute;left:0;right:0;bottom:0;height:' + bandH + 'mm;background:' + bbg + ';display:flex;align-items:center;justify-content:' + (qrOn ? 'space-between' : 'center') + ';padding:0 ' + m(20) + '">' + inner + '</div>';
+      if (!o.national && card) { /* full name sits under the card on note style */ }
+      if (!o.national) h += '<div style="position:absolute;left:0;right:0;' + (card ? 'bottom:' + m(5) : 'bottom:' + (bandH + 5 * u).toFixed(1) + 'mm') + ';display:flex;justify-content:center">' + fullLine((W - 60 * u).toFixed(1), m(3.4), card ? T.fg : T.fg, 'opacity:.85') + '</div>';
+    }
+    return h + '</div>';
   }
   /* list = [{ text, ref }]; theme = a colour or 'mix'; one page each (A5: two per A4, with a cut line) */
   function placardPages(o, list, f) {
@@ -484,7 +509,7 @@
     base: base, ARROWS: ARROWS, BADGES: BADGES, CERT_TYPES: CERT_TYPES, progLine: progLine,
     signs: signPages, cards: cardPages, semester: semesterPages,
     badges: badgePages, certs: certPages, rollup: rollupPages, PROG_TEMPLATES: PROG_TEMPLATES, PROG_SIZES: PROG_SIZES, progFlyer: progFlyer, qrInfo: qrInfo, SOCIAL_PROFILES: SOCIAL_PROFILES, socialProfile: socialProfile, SIGNPOSTS: SIGNPOSTS, signpost: signpost,
-    PLACARD_MESSAGES: PLACARD_MESSAGES, PLACARD_THEMES: PLACARD_THEMES, PLACARD_SIZES: PLACARD_SIZES, placardLines: placardLines, placards: placardPages,
+    PLACARD_MESSAGES: PLACARD_MESSAGES, PLACARD_THEMES: PLACARD_THEMES, PLACARD_STYLES: PLACARD_STYLES, PLACARD_SIZES: PLACARD_SIZES, placardLines: placardLines, placards: placardPages,
     art: art, canvasOf: canvasOf, png: pngOf, pdf: pdf, zip: zip, toData: toData
   };
 })();

@@ -3263,7 +3263,7 @@
     if (f.text != null) return;
     var P = window.GBMSF_PRINT, home = plHome(who) || {};
     f.text = home.placards != null ? String(home.placards) : P.PLACARD_MESSAGES.slice(0, 4).map(function (x) { return x[0] + ' | ' + x[1]; }).join('\n');
-    f.size = f.size || 'a3'; f.theme = f.theme || 'mix'; f.qr = f.qr || 'show';
+    f.size = f.size || 'a3'; f.style = f.style || 'bold'; f.theme = f.theme || 'mix'; f.qr = f.qr || 'show';
   }
   function plList(f) { return mkLines(f.text).slice(0, 40).map(function (p) { return { text: p[0], ref: p[1] || '' }; }); }
   function plSave(who, f) { var home = plHome(who); if (!home) return; if (String(home.placards == null ? '' : home.placards) === f.text) return; home.placards = f.text; markDirty(); }
@@ -3389,7 +3389,8 @@
       var plSet = function (t) { f.text = t; plSave(who, f); render(); };
       opts.push(h('span', { class: 'field__label' }, 'Size'), pick(PS.map(function (x) { return [x.key, x.label]; }), 'size'),
         h('p', { class: 'muted small', style: { margin: '.3rem 0 .9rem' } }, cur.size + '. ' + cur.note),
-        h('span', { class: 'field__label' }, 'Colour'), pick(P.PLACARD_THEMES.map(function (x) { return [x.key, x.label]; }), 'theme'),
+        h('span', { class: 'field__label' }, 'Look'), pick(P.PLACARD_STYLES.map(function (x) { return [x.key, x.label]; }), 'style'),
+        h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Colour'), pick(P.PLACARD_THEMES.map(function (x) { return [x.key, x.label]; }), 'theme'),
         h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Web address and QR code at the bottom'), pick([['show', 'Show'], ['hide', 'Hide']], 'qr'),
         h('span', { class: 'field__label', style: { display: 'block', marginTop: '.8rem' } }, 'Messages: tap to add or remove'),
         h('div', { class: 'mk-chips', style: { marginTop: '.2rem' } }, P.PLACARD_MESSAGES.map(function (m) {
