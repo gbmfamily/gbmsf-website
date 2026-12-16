@@ -3,7 +3,11 @@
     {
       "id": "samuel-owoyale",
       "name": "Samuel Owoyale",
-      "chapter": "unilesa"
+      "chapter": "",
+      "formerNames": [],
+      "photo": "media/2026/samuel-owoyale-5wdhs.jpg",
+      "course": "Computer science ",
+      "university": "UNILESA"
     },
     {
       "id": "israel-oladejo",
@@ -169,7 +173,8 @@
     {
       "id": "opeyemi-adediwura",
       "name": "Opeyemi Adediwura",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Nursing Science "
     },
     {
       "id": "faith-ayeni",
@@ -184,7 +189,8 @@
     {
       "id": "happiness-oyebade",
       "name": "Happiness Oyebade",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Public Health "
     },
     {
       "id": "precious-jonathan",
@@ -204,7 +210,8 @@
     {
       "id": "racheal-olowookere",
       "name": "Racheal Olowookere",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Nursing Science "
     },
     {
       "id": "joanna-adegboye",
