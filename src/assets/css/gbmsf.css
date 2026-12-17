@@ -827,3 +827,25 @@ html:has(.subnav) { scroll-padding-top: calc(var(--header-h) + 72px); }
 .kit-sw i { width: 34px; height: 34px; border-radius: 10px; display: block; }
 .kit-sw b { font-size: .9rem; color: var(--gb-navy); }
 .kit-sw code { font-size: .82rem; color: var(--gb-ink-3); }
+
+/* 1.53.0 centring pass (desktop and tablet).
+   - A section heading with nothing beside it (no "All ..." link) sits in the middle, like the cards under it.
+     Headings with a link keep the title left and the link right.
+   - Card rows: a short last row (e.g. 5 chapters = 3 + 2) sits in the middle instead of hanging left.
+   - Four pillars: 4 across on wide screens, 2 x 2 on tablets (never 3 + 1).
+   Text next to a photo or a list (split layouts), articles and long lists stay left-aligned for easy reading. */
+.section-head > :only-child { margin-inline: auto; text-align: center; }
+.section-head > :only-child .eyebrow { justify-content: center; }
+.section-head > :only-child .lead { margin-inline: auto; }
+h2[data-group], h2[data-group] + .lead { text-align: center; margin-inline: auto; }
+.res-group > h2, .res-group > .res-blurb { text-align: center; margin-inline: auto; }
+.section--mist .container--narrow[style*="padding:0"] { margin-inline: auto !important; }
+@media (min-width: 721px) {
+  .grid-3 { display: flex; flex-wrap: wrap; justify-content: center; }
+  .grid-3 > * { flex: 0 1 calc((100% - var(--sp-5)) / 2); min-width: 0; }
+}
+@media (min-width: 900px) {
+  .grid-3 > * { flex-basis: calc((100% - 2 * var(--sp-5)) / 3); }
+}
+@media (min-width: 561px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1000px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
