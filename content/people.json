@@ -129,7 +129,10 @@
       "id": "precious-adegoke",
       "name": "Precious Adegoke",
       "chapter": "oau",
-      "university": "OAU"
+      "university": "OAU",
+      "formerNames": [],
+      "photo": "media/2026/precious-adegoke-hzmmh.jpg",
+      "course": "Education "
     },
     {
       "id": "rejoice-akinloye",
@@ -169,7 +172,10 @@
     {
       "id": "omolola-oyebode",
       "name": "Omolola Oyebode",
-      "formerNames": []
+      "formerNames": [],
+      "course": "English Language",
+      "university": "UNILESA",
+      "chapter": "unilesa"
     },
     {
       "id": "precious-ajetomobi",

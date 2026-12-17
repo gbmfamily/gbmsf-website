@@ -58,8 +58,8 @@
           "group": "Cabinet",
           "office": "Vice President, Welfare & Community",
           "name": "Precious Adegoke",
-          "photo": "",
-          "level": "",
+          "photo": "media/2026/precious-adegoke-hzmmh.jpg",
+          "level": "400L",
           "person": "precious-adegoke"
         },
         {
@@ -139,7 +139,7 @@
           "group": "Welfare & Community",
           "office": "Sisters' Coordinator",
           "name": "Precious Adegoke",
-          "photo": "",
+          "photo": "media/2026/precious-adegoke-hzmmh.jpg",
           "level": "",
           "person": "precious-adegoke"
         },
@@ -303,8 +303,9 @@
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Precious Adegoke",
-          "photo": "",
-          "person": "precious-adegoke"
+          "photo": "media/2026/precious-adegoke-hzmmh.jpg",
+          "person": "precious-adegoke",
+          "level": "400L"
         },
         {
           "group": "Welfare & Community",
