@@ -14,7 +14,7 @@
   "tagline": "A GBMSF family at OAU, Ile-Ife.",
   "intro": "GBMSF OAU is the OAU cell fellowship of Grace Bible Mission Students' Fellowship. We meet regularly at Obafemi Awolowo University in Ile-Ife for the Word, prayer and real friendship. Members also belong to a local church or campus fellowship, and we would love to help you find one.",
   "about": "",
-  "heroPhoto": "media/2026/obafemi-awolowo-university-vt7zs.jpg",
+  "heroPhoto": "media/2026/obafemi-awolowo-university-wriwl.jpg",
   "founded": "",
   "venue": {
     "name": "Sport Complex/Main Bowl",
@@ -24,7 +24,7 @@
     "mapLink": "",
     "directions": "",
     "approximate": true,
-    "photo": "media/2026/venue-to-be-confirmed-5avk7.jpg"
+    "photo": "media/2026/sport-complex-main-bowl-yk90y.jpg"
   },
   "meetings": [
     {
@@ -75,5 +75,6 @@
   "faqs": [],
   "dates": [],
   "semesters": [],
-  "breaks": []
+  "breaks": [],
+  "wayVideos": []
 }
