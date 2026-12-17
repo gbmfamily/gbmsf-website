@@ -48,7 +48,9 @@
     {
       "id": "femi-ademola",
       "name": "Femi Ademola",
-      "university": "FUOYE"
+      "university": "FUOYE",
+      "formerNames": [],
+      "course": "Criminology and Security Studies "
     },
     {
       "id": "toluwanimi-ojo",
@@ -72,7 +74,9 @@
     {
       "id": "emmanuel-oduniyi",
       "name": "Emmanuel Oduniyi",
-      "university": "UNIOSUN"
+      "university": "UNIOSUN",
+      "formerNames": [],
+      "course": "Estate Management"
     },
     {
       "id": "mololuwa-ogunkola",
@@ -83,11 +87,16 @@
     {
       "id": "eunice-fatima-ganiyu",
       "name": "Fatima Ganiyu",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Science Laboratory Technology",
+      "university": "LAUTECH",
+      "chapter": "lautech"
     },
     {
       "id": "adeola-okunade",
-      "name": "Adeola Okunade"
+      "name": "Adeola Okunade",
+      "formerNames": [],
+      "course": "Pure and Applied Physics"
     },
     {
       "id": "ololade-adegbite",
@@ -102,7 +111,7 @@
       "name": "Amos Oyeyemi",
       "chapter": "lautech",
       "formerNames": [],
-      "course": "Pure and applied sciences",
+      "course": "Pure and Applied Sciences",
       "university": "LAUTECH",
       "photo": "media/2026/amos-oyeyemi-5wp8c.jpg"
     },
@@ -110,7 +119,9 @@
       "id": "samuel-adunni",
       "name": "Samuel Adunni",
       "chapter": "uniosun",
-      "university": "UNIOSUN"
+      "university": "UNIOSUN",
+      "formerNames": [],
+      "course": "Radiography and Radiation Science"
     },
     {
       "id": "oreoluwa-otitoola",
@@ -137,12 +148,18 @@
     {
       "id": "rejoice-akinloye",
       "name": "Rejoice Akinloye",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Marketing",
+      "university": "LAUTECH",
+      "chapter": "lautech"
     },
     {
       "id": "kehinde-adebayo",
       "name": "Kehinde Adebayo",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Anatomy ",
+      "university": "LAUTECH",
+      "chapter": "lautech"
     },
     {
       "id": "daniel-egbeleke",
@@ -229,7 +246,8 @@
     {
       "id": "joanna-adegboye",
       "name": "Joanna Adegboye",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Industrial Design"
     },
     {
       "id": "testimony-opeyemi",
@@ -239,7 +257,10 @@
     {
       "id": "valentina-oyebode",
       "name": "Valentina Oyebode",
-      "formerNames": []
+      "formerNames": [],
+      "course": "English ",
+      "university": "UNILESA",
+      "chapter": "unilesa"
     },
     {
       "id": "mary-olokede",

@@ -80,13 +80,15 @@
           "office": "Vice-President",
           "name": "Fatima Ganiyu",
           "photo": "",
-          "person": "eunice-fatima-ganiyu"
+          "person": "eunice-fatima-ganiyu",
+          "level": "500L"
         },
         {
           "office": "General Secretary",
           "name": "Adeola Okunade",
           "photo": "",
-          "person": "adeola-okunade"
+          "person": "adeola-okunade",
+          "level": "400L"
         },
         {
           "office": "Assistant General Secretary",
@@ -98,7 +100,8 @@
           "office": "Financial Secretary",
           "name": "Rejoice Akinloye",
           "photo": "",
-          "person": "rejoice-akinloye"
+          "person": "rejoice-akinloye",
+          "level": "300L"
         },
         {
           "office": "Welfare Secretary",
@@ -116,7 +119,8 @@
           "office": "Evangelism Secretary",
           "name": "Kehinde Adebayo",
           "photo": "",
-          "person": "kehinde-adebayo"
+          "person": "kehinde-adebayo",
+          "level": "300L"
         },
         {
           "office": "Prayer Secretary",

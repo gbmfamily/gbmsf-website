@@ -91,7 +91,7 @@
           "office": "Organizing Secretary",
           "name": "Femi Ademola",
           "photo": "",
-          "level": "",
+          "level": "400L",
           "person": "femi-ademola"
         },
         {
@@ -116,7 +116,7 @@
           "office": "Prayer, Evangelism & Outreach Secretary",
           "name": "Joanna Adegboye",
           "photo": "",
-          "level": "",
+          "level": "400L",
           "person": "joanna-adegboye"
         },
         {
@@ -124,7 +124,7 @@
           "office": "Music Secretary",
           "name": "Emmanuel Oduniyi",
           "photo": "",
-          "level": "",
+          "level": "400L",
           "person": "emmanuel-oduniyi"
         },
         {
@@ -181,7 +181,8 @@
           "office": "Departmental Secretary, CHG",
           "person": "valentina-oyebode",
           "name": "Valentina Oyebode",
-          "photo": ""
+          "photo": "",
+          "level": "400L"
         }
       ]
     },
@@ -281,14 +282,16 @@
           "office": "Music Secretary",
           "name": "Emmanuel Oduniyi",
           "photo": "",
-          "person": "emmanuel-oduniyi"
+          "person": "emmanuel-oduniyi",
+          "level": "400L"
         },
         {
           "group": "Welfare & Community",
           "office": "Brothers' Coordinator",
           "name": "Samuel Adunni",
           "photo": "",
-          "person": "samuel-adunni"
+          "person": "samuel-adunni",
+          "level": "400L"
         },
         {
           "group": "Welfare & Community",
