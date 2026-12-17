@@ -1,5 +1,5 @@
 {
-  "version": "1.51.0",
+  "version": "1.52.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -594,6 +594,12 @@
       "title": "How to get here videos",
       "installedAt": "2026-12-17T10:02:18.877Z",
       "files": 9
+    },
+    {
+      "version": "1.52.0",
+      "title": "Coming up first on the home page",
+      "installedAt": "2026-12-17T10:04:16.297Z",
+      "files": 2
     }
   ]
 }

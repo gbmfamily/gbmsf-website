@@ -133,13 +133,14 @@
       '<div class="hero__flames" style="background-image:var(--flames-white)"></div></section>' +
       '<div class="marquee" aria-label="Our chapters"><div class="marquee__track">' + (m.chapters.length >= 8 ? marquee + marquee : marquee + marquee + marquee + marquee) + '</div></div>' +
 
+      /* 1.52.0: the next programmes come straight after the hero (was below Chapters) */
+      (m.upcomingEvents.length ? '<section class="section section--tight section--mist home-next" data-home-next><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Coming up</div><h2>Don\'t miss it</h2></div><a class="link-arrow" href="' + ctx.url('/events/') + '">All events</a></div><div class="grid grid-3 snap-m" data-events>' + m.upcomingEvents.slice(0, 4).map((e, i) => i < 3 ? X.eventCard(ctx, e) : X.eventCard(ctx, e).replace('<a class="card', '<a data-spare hidden class="card')).join('') + '</div></div></section>' : '') +
+
       '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Our mission</div><h2>Four pillars.<br>One army.</h2><p class="lead">' + esc(a.intro || 'We make disciples of Jesus Christ on campus through four pillars.') + '</p></div></div>' +
       '<div class="grid grid-4 snap-m">' + (a.pillars || []).map((p, i) => '<article class="pillar reveal"><span class="pillar__num">0' + (i + 1) + '</span><h3>' + esc(p.title) + '</h3><p>' + esc(p.text) + '</p></article>').join('') + '</div></div></section>' +
 
       '<section class="section section--mist"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Chapters</div><h2>Find GBMSF on your campus</h2><p class="lead">Campus fellowships are a full church home on campus. Cell fellowships are smaller families that meet in the week.</p></div><a class="link-arrow" href="' + ctx.url('/chapters/') + '">All chapters</a></div>' +
       homeChapters(ctx, m) + '</div></section>' +
-
-      (m.upcomingEvents.length ? '<section class="section"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Coming up</div><h2>Don\'t miss it</h2></div><a class="link-arrow" href="' + ctx.url('/events/') + '">All events</a></div><div class="grid grid-3 snap-m">' + m.upcomingEvents.slice(0, 3).map((e) => X.eventCard(ctx, e)).join('') + '</div></div></section>' : '') +
 
       hotdSection(ctx) +
 

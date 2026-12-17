@@ -167,6 +167,12 @@
 
   /* Events: hide ones that have ended */
   d.querySelectorAll('[data-events] [data-end]').forEach(function (c) { var end = c.getAttribute('data-end'); if (end && end < today) c.hidden = true; });
+  /* 1.52.0 home "Coming up": a spare card fills in when one has ended since the last build; no cards left = no section */
+  d.querySelectorAll('[data-home-next]').forEach(function (sec) {
+    var spare = sec.querySelector('[data-spare]'), shown = sec.querySelectorAll('[data-events] > .card:not([hidden]):not([data-spare])').length;
+    if (spare && shown < 3 && !(spare.getAttribute('data-end') && spare.getAttribute('data-end') < today)) spare.hidden = false;
+    if (!sec.querySelector('[data-events] > .card:not([hidden])')) sec.hidden = true;
+  });
   d.querySelectorAll('[data-reg][data-deadline]').forEach(function (a) { var dl = a.getAttribute('data-deadline'); if (dl && dl < today) { a.textContent = 'Registration closed'; a.removeAttribute('href'); a.classList.add('btn--ghost'); } });
 
   /* Blog filter */
