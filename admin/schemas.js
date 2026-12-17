@@ -34,7 +34,7 @@
     chapter: [
       ['Basics', ['shortName', 'name', 'university', 'campus', 'type', 'label', 'city', 'state', 'alsoKnownAs', 'featured']],
       ['Page text & photo', ['tagline', 'intro', 'about', 'heroPhoto']],
-      ['Venue & map', ['venue']],
+      ['Venue & map', ['venue', 'wayVideos']],
       ['Contact', ['contact']],
       ['Patrons & advisers', ['advisers']],
       ['Questions', ['faqs']]
@@ -121,6 +121,9 @@
         { k: 'approximate', t: 'bool', l: 'Pin is only approximate (shows a note to visitors)' },
         { k: 'directions', t: 'textarea', l: 'Directions for first-timers (optional)' },
         { k: 'photo', t: 'image', l: 'Photo of the venue entrance', shot: 'chapter-venue', ratio: 1.33 }] },
+      { k: 'wayVideos', t: 'list', l: 'Videos: how to get here', add: '+ Add a video', item: 'from', h: 'Instagram reel link (or YouTube, TikTok, Facebook). Plays on the chapter page. Up to 3.', fields: [
+        { k: 'from', t: 'text', l: 'Starts from', ph: 'e.g. the main gate', half: true },
+        { k: 'url', t: 'url', l: 'Video link', ph: 'https://www.instagram.com/reel/…', half: true }] },
       { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'evangelism', t: 'text', l: 'Evangelism WhatsApp (Scan & Discover)', half: true, h: 'Students who scan a poster here message this number. Empty = the WhatsApp number above.' }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }, { k: 'youtube', t: 'text', l: 'YouTube', half: true, h: 'Social accounts: paste the link or the @name. They show on the chapter page and the letterhead.' }] },
       { k: 'advisers', t: 'list', l: 'Patrons & staff advisers', add: '+ Add a patron or staff adviser', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session: update them only when they change.', fields: [
         { k: 'name', t: 'text', l: 'Name with title', ph: 'e.g. Dr. Funmi Adeyemi or Pastor John Ojo', half: true },

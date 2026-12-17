@@ -28,6 +28,7 @@
     menu: s('<path d="M4 7h16M4 12h16M4 17h10"/>'),
     close: s('<path d="M6 6l12 12M18 6 6 18"/>'),
     camera: s('<path d="M4 8a2 2 0 0 1 2-2h2l2-2h4l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>'),
+    play: s('<circle cx="12" cy="12" r="10"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/>'),
     directions: s('<path d="M12 2 22 12 12 22 2 12z"/><path d="M9 13v-2h5l-2-2M14 11l-2 2"/>'),
     placard: s('<rect x="3.5" y="3" width="17" height="11" rx="1.5"/><path d="M12 14v7.5M8 7.2h8M9.5 10h5"/>'),
     ticket: s('<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v12" stroke-dasharray="2 2"/>'),

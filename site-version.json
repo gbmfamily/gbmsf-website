@@ -1,5 +1,5 @@
 {
-  "version": "1.50.2",
+  "version": "1.51.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -588,6 +588,12 @@
       "title": "Name badges: same photo size for everyone",
       "installedAt": "2026-12-16T15:54:45.994Z",
       "files": 2
+    },
+    {
+      "version": "1.51.0",
+      "title": "How to get here videos",
+      "installedAt": "2026-12-17T10:02:18.877Z",
+      "files": 9
     }
   ]
 }

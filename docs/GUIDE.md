@@ -100,6 +100,7 @@ Every chapter has a logo page at **gbmsf.org/brand/&lt;chapter&gt;/** (e.g. gbms
 | Show the National Grand Patron | **Leaders & executives** → **Grand Patron & Coordinators** → *National Grand Patron*: title, name and photo. It appears at the top of the Leadership page and of the structure chart on the About page. Leave the name empty to hide it. |
 | Write the national team's word on the Leadership page | **Leaders & executives** → **National executives** → open the session → *A word from the team*: two or three sentences, e.g. your commitment to serve. It shows at the top of the Leadership page beside the National President's photo, signed by that year's National Executive Council. |
 | Fix the map pin | **Chapters** → chapter → *Google Maps link*: drop a pin in Google Maps, tap Share, paste the link. |
+| Add a "how to get here" video | Post it as an Instagram reel (or on YouTube, TikTok or Facebook). **Chapters** → chapter → *Venue & map* → *Videos: how to get here* → *+ Add a video*: where it starts (e.g. the main gate) and the link. It plays under *Where to find us*. Nothing shows until one is added. Tips: film upright, start at a spot everyone knows, say each turn, under 2 minutes. |
 
 Then press **Preview website** to check (computer and phone views), and **Publish changes**. The live site updates about 2 minutes later.
 

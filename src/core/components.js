@@ -186,6 +186,22 @@
     const osm = 'https://www.openstreetmap.org/export/embed.html?bbox=' + (v.lng - d) + '%2C' + (v.lat - d * .75) + '%2C' + (+v.lng + d) + '%2C' + (+v.lat + d * .75) + '&layer=mapnik&marker=' + v.lat + '%2C' + v.lng;
     return '<div class="map"><button type="button" class="map__load" data-map-src="' + esc(osm) + '"><span>' + I.pin.replace('<svg', '<svg width="40" height="40" style="margin:auto;color:#FFD35D"') + '<b>Show map</b><br><small>' + esc(v.name || c.name) + '</small></span></button><noscript><iframe src="' + esc(osm) + '" title="Map"></iframe></noscript></div>';
   }
+  /* 1.51.0 "Watch the way here": short videos from a known spot (e.g. the main gate) to the venue. Nothing shows until a chapter adds one.
+     Each plays in place on tap (nothing loads from YouTube/Instagram before that). */
+  function wayVideos(ctx, c) {
+    const vids = (c.wayVideos || []).map((w) => ({ w, i: U.videoInfo(w && w.url) })).filter((x) => x.i).slice(0, 3);
+    if (!vids.length) return '';
+    const cap = (w) => { const f = String(w.from || '').trim().replace(/^from\s+/i, ''); return f ? 'From ' + f : 'How to find us'; };
+    const card = ({ w, i }) => {
+      const label = cap(w), play = '<span class="wayvid__play">' + I.play + '</span>';
+      const face = i.embed
+        ? '<button type="button" class="wayvid__load" data-video-src="' + esc(i.embed) + '" data-video-title="' + esc(label) + '" aria-label="Play: ' + esc(label) + '">' + (i.poster ? '<img src="' + esc(i.poster) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + play + '<small>Tap to play</small></button>'
+        : '<a class="wayvid__load" href="' + esc(i.url) + '" target="_blank" rel="noopener" aria-label="Watch: ' + esc(label) + '">' + play + '<small>Watch on ' + esc(i.site) + '</small></a>';
+      return '<figure class="wayvid' + (i.tall ? ' wayvid--tall' : '') + ' wayvid--' + i.kind + '"><div class="wayvid__frame">' + face + '</div>' +
+        '<figcaption><b>' + esc(label) + '</b><a href="' + esc(i.url) + '" target="_blank" rel="noopener">' + (I[i.kind] || I.external) + esc(i.site) + '</a></figcaption></figure>';
+    };
+    return '<div class="way"><h3 class="way__title">' + I.play + 'Watch the way here</h3><div class="way__row' + (vids.length > 1 ? ' way__row--many' : '') + '">' + vids.map(card).join('') + '</div></div>';
+  }
   const gmaps = (v, name) => v.mapLink || ('https://www.google.com/maps/search/?api=1&query=' + (v.lat && v.lng ? v.lat + ',' + v.lng : encodeURIComponent(name)));
   const gdirs = (v, name) => 'https://www.google.com/maps/dir/?api=1&destination=' + (v.lat && v.lng ? v.lat + ',' + v.lng : encodeURIComponent(name));
   function contactList(ctx, c, title) {
@@ -334,5 +350,5 @@
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 
-  G.ui = { gcCode, subnav, nextRow, hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, semesterLine, noDatesText, eventCard, postCard, chapterCard, mapEmbed, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
+  G.ui = { gcCode, subnav, nextRow, hymnChips, breakItem, advisers, grandPatron, homeLeaders, roleCard, makeCtx, ph, img, badge, crumbs, pageHero, person, peopleGrouped, serviceItem, nextServiceCard, breakBanner, semesterLine, noDatesText, eventCard, postCard, chapterCard, mapEmbed, wayVideos, gmaps, gdirs, contactList, socialUrl, socialName, head, header, footer, layout };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

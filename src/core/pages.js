@@ -46,7 +46,7 @@
     const meet = (c.meetings || []).filter((x) => x.title).map((x) => x.title + (x.day ? ' on ' + x.day + 's' : '') + (x.time ? ' at ' + U.fmtTimes(x.time, x.endTime) : '')).join('; ');
     const list = [
       { q: 'Is there a Grace Bible Mission fellowship at ' + c.shortName + '?', a: 'Yes. ' + c.title + ' is the ' + c.typeLabel.toLowerCase() + ' of Grace Bible Mission Students\' Fellowship (GBMSF) at ' + c.name + ', ' + c.city + ', ' + c.state + '.' },
-      { q: 'Where does GBMSF meet at ' + c.shortName + '?', a: 'We meet at ' + where + '. Open the map on this page for directions' + (c.contact.whatsapp || c.contact.phone ? ', or message us and someone will meet you.' : '.') },
+      { q: 'Where does GBMSF meet at ' + c.shortName + '?', a: 'We meet at ' + where + '. ' + ((c.wayVideos || []).some((w) => U.videoInfo(w && w.url)) ? 'Watch the video on this page to see the way, or open the map' : 'Open the map on this page for directions') + (c.contact.whatsapp || c.contact.phone ? ', or message us and someone will meet you.' : '.') },
       meet ? { q: 'When does GBMSF ' + c.shortName + ' meet?', a: meet + '.' } : null,
       c.type === 'campus'
         ? { q: 'Is GBMSF ' + c.shortName + ' a church?', a: 'Yes. As a campus fellowship, GBMSF ' + c.shortName + ' is a full church home for students: Sunday worship, mid-week services, Bible study, prayer and discipleship.' }
@@ -230,7 +230,7 @@
       (meetings.length ? '<h3 style="margin-top:2rem">Weekly meetings</h3><div class="weekly">' + meetings.map((x) => weeklyRow(ctx, c, x)).join('') + '</div>' : '') + (chapterCal(ctx, c) ? calLink(ctx, c.path + 'calendar.ics', 'feed', '', 'Follow ' + esc(c.shortName) + ' on your calendar') : '') + '</div>' +
       '<div><div class="eyebrow">' + B.flame() + 'What\'s next</div>' + scheduleBlock + '</div></div></div></section>' +
 
-      '<section class="section section--mist" id="visit"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Plan your visit</div><h2>Where to find us</h2></div></div><div class="split" style="align-items:start"><div>' + X.mapEmbed(ctx, c) +
+      '<section class="section section--mist" id="visit"><div class="container"><div class="section-head"><div><div class="eyebrow">' + B.flame() + 'Plan your visit</div><h2>Where to find us</h2></div></div>' + X.wayVideos(ctx, c) + '<div class="split" style="align-items:start"><div>' + X.mapEmbed(ctx, c) +
       '<div class="btn-row" style="margin-top:1rem"><a class="btn btn--blue btn--sm" href="' + esc(X.gdirs(v, c.name)) + '" target="_blank" rel="noopener">' + I.directions + 'Get directions</a><a class="btn btn--ghost btn--sm" href="' + esc(X.gmaps(v, c.name)) + '" target="_blank" rel="noopener">Open in Google Maps</a></div></div>' +
       '<div class="stack"><dl class="kv"><dt>Venue</dt><dd>' + esc(v.name || 'To be confirmed') + '</dd><dt>Address</dt><dd>' + esc(v.address || c.name + ', ' + c.city) + '</dd>' + (v.directions ? '<dt>Directions</dt><dd>' + esc(v.directions) + '</dd>' : '') + '</dl>' +
       (v.approximate ? '<p class="notice" style="font-size:.9rem">The pin shows the campus. Message us and we will guide you to the exact venue.</p>' : '') +

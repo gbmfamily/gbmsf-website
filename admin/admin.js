@@ -803,14 +803,15 @@
       box.innerHTML = '';
       list.forEach(function (item, i) {
         var title = item[f.item] || '(untitled)';
-        var sub = f.k === 'members' ? (item.name || 'Vacant: hidden on the site') : '';
+        var wayNote = function (it) { if (!it.url) return 'No link yet'; var vi = U.videoInfo(it.url); return !vi ? 'Not a web link' : vi.embed ? 'Plays on the page · ' + vi.site : 'Opens on ' + vi.site; };
+        var sub = f.k === 'members' ? (item.name || 'Vacant: hidden on the site') : f.k === 'wayVideos' ? wayNote(item) : '';
         var det = h('details', { class: 'list__item', open: open[i] || null, ontoggle: function () { open[i] = det.open; } },
           h('summary', null, h('span', { class: 'list__title' }, title), sub ? h('span', { class: 'list__sub' + (item.name ? '' : ' is-empty') }, sub) : null,
             h('span', { class: 'list__tools' },
               h('button', { type: 'button', class: 'icon-btn', title: 'Move up', onclick: function (e) { e.preventDefault(); if (i > 0) { list.splice(i - 1, 0, list.splice(i, 1)[0]); markDirty(); draw(); } } }, '↑'),
               h('button', { type: 'button', class: 'icon-btn', title: 'Move down', onclick: function (e) { e.preventDefault(); if (i < list.length - 1) { list.splice(i + 1, 0, list.splice(i, 1)[0]); markDirty(); draw(); } } }, '↓'),
               h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Remove', onclick: function (e) { e.preventDefault(); if (confirm('Remove "' + title + '"?')) { list.splice(i, 1); markDirty(); draw(); } } }, '✕'))),
-          form(f.fields, item, { onChange: function () { var s = det.querySelector('.list__title'); if (s) s.textContent = item[f.item] || '(untitled)'; var sb = det.querySelector('.list__sub'); if (sb && f.k === 'members') { sb.textContent = item.name || 'Vacant: hidden on the site'; sb.classList.toggle('is-empty', !item.name); } } }));
+          form(f.fields, item, { onChange: function () { var s = det.querySelector('.list__title'); if (s) s.textContent = item[f.item] || '(untitled)'; var sb = det.querySelector('.list__sub'); if (sb && f.k === 'members') { sb.textContent = item.name || 'Vacant: hidden on the site'; sb.classList.toggle('is-empty', !item.name); } if (sb && f.k === 'wayVideos') sb.textContent = wayNote(item); } }));
         box.appendChild(det);
       });
       box.appendChild(h('button', { type: 'button', class: 'btn-s', onclick: function () { list.push({}); open[list.length - 1] = true; markDirty(); draw(); } }, (f.add || '+ Add ' + f.l.replace(/s$/, '').toLowerCase())));

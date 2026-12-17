@@ -104,6 +104,23 @@
     const m = String(url).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
     return m ? m[1] : null;
   }
+  /* 1.51.0: any video link a chapter pastes (YouTube, Instagram, TikTok, Facebook) -> what the page needs to play it in place */
+  function videoInfo(url) {
+    const u = String(url || '').trim();
+    if (!/^https?:\/\//i.test(u)) return null;
+    let m;
+    const yt = youtubeId(u);
+    if (yt) {
+      const t = (m = u.match(/[?&#](?:t|start)=(?:(\d+)h)?(?:(\d+)m)?(\d+)?s?(?:&|$)/)) ? (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0)) : 0;
+      return { kind: 'youtube', site: 'YouTube', url: u, tall: /\/shorts\//.test(u), poster: 'https://i.ytimg.com/vi/' + yt + '/hqdefault.jpg',
+        embed: 'https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1&rel=0&playsinline=1' + (t ? '&start=' + t : '') };
+    }
+    if ((m = u.match(/instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(reels?|p|tv)\/([A-Za-z0-9_-]+)/i))) return { kind: 'instagram', site: 'Instagram', url: u, tall: true, embed: 'https://www.instagram.com/' + (m[1].toLowerCase() === 'p' ? 'p' : 'reel') + '/' + m[2] + '/embed/' };
+    if ((m = u.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i))) return { kind: 'tiktok', site: 'TikTok', url: u, tall: true, embed: 'https://www.tiktok.com/embed/v2/' + m[1] };
+    if (/(facebook\.com|fb\.watch)\//i.test(u)) return { kind: 'facebook', site: 'Facebook', url: u, tall: /\/reel\//i.test(u), embed: 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(u) + '&show_text=false&autoplay=true' };
+    const host = u.replace(/^https?:\/\/(www\.|m\.)?/i, '').split(/[/?#]/)[0].toLowerCase();
+    return { kind: 'link', site: /instagram/.test(host) ? 'Instagram' : /tiktok/.test(host) ? 'TikTok' : /youtu/.test(host) ? 'YouTube' : host, url: u, tall: /instagram|tiktok/.test(host) };
+  }
   function markdown(src, ctx) {
     const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
     const out = []; let i = 0;
@@ -158,5 +175,5 @@
     return out;
   }
 
-  G.util = { hymnNums, esc, slugify, stripHtml, truncate, lagosToday, parseDate, fmtDate, fmtTime, fmtTimes, addDays, weekday, dateParts, isoLagos, sessionSlug, sessionKey, parseFrontMatter, stringifyFrontMatter, markdown, inline, youtubeId, uniqueBy, initials, telHref, waHref, coordsFromMapLink, MONTHS, DAYS };
+  G.util = { hymnNums, esc, slugify, stripHtml, truncate, lagosToday, parseDate, fmtDate, fmtTime, fmtTimes, addDays, weekday, dateParts, isoLagos, sessionSlug, sessionKey, parseFrontMatter, stringifyFrontMatter, markdown, inline, youtubeId, videoInfo, uniqueBy, initials, telHref, waHref, coordsFromMapLink, MONTHS, DAYS };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

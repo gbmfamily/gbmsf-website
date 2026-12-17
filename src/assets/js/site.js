@@ -108,6 +108,16 @@
     });
   });
 
+  /* 1.51.0 directions videos play in place on tap */
+  d.querySelectorAll('[data-video-src]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = d.createElement('iframe');
+      f.src = b.getAttribute('data-video-src'); f.title = b.getAttribute('data-video-title') || 'Video';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+      b.parentNode.classList.add('is-playing'); b.parentNode.replaceChild(f, b);
+    });
+  });
+
   /* Calendar: the break notice that covers today, drop past dates, promote the next one */
   d.querySelectorAll('[data-break]').forEach(function (bn) {
     var f = bn.getAttribute('data-from'), t = bn.getAttribute('data-to');
