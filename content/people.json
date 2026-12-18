@@ -43,7 +43,9 @@
       "id": "deborah-fatoke",
       "name": "Deborah Fatoke",
       "university": "FUTA",
-      "chapter": "futa"
+      "chapter": "futa",
+      "formerNames": [],
+      "course": "Biotechnology"
     },
     {
       "id": "femi-ademola",
@@ -56,7 +58,9 @@
       "id": "toluwanimi-ojo",
       "name": "Toluwanimi Ojo",
       "university": "UNILESA",
-      "chapter": "unilesa"
+      "chapter": "unilesa",
+      "formerNames": [],
+      "course": "Cyber Security "
     },
     {
       "id": "enoch-agboola",

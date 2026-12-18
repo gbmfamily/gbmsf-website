@@ -13,7 +13,7 @@
   "tagline": "Your church home at LAUTECH, Ogbomoso.",
   "intro": "GBMSF LAUTECH is the LAUTECH campus fellowship of Grace Bible Mission Students' Fellowship. We are a full church home for students at Ladoke Akintola University of Technology in Ogbomoso: Sunday worship, mid-week Bible study, prayer, discipleship and a family that walks with you from your first year to graduation.",
   "about": "",
-  "heroPhoto": "",
+  "heroPhoto": "media/2026/ladoke-akintola-university-of-technology-9seiv.jpg",
   "founded": "",
   "venue": {
     "name": "300 Level Statistics Lecture Hall, behind the Lab Complex Building",
@@ -239,5 +239,12 @@
   ],
   "advisers": [],
   "crest": "media/crests/lautech-uswth.png",
-  "placards": "Jesus is / the way, / the truth / and the life. | John 14:6\nCome to / Jesus / today. | Matthew 11:28\nJesus / saves! | Acts 4:12\nJesus / loves / you. | John 3:16\nCome as / you are. / Jesus loves you. | John 6:37"
+  "placards": "Jesus is / the way, / the truth / and the life. | John 14:6\nCome to / Jesus / today. | Matthew 11:28\nJesus / saves! | Acts 4:12\nJesus / loves / you. | John 3:16\nCome as / you are. / Jesus loves you. | John 6:37",
+  "wayVideos": [
+    {
+      "url": "https://vt.tiktok.com/ZSGXGLUrT/",
+      "from": "Senate building "
+    },
+    {}
+  ]
 }
