@@ -109,7 +109,11 @@
     },
     {
       "id": "ifeoluwa-omisakin",
-      "name": "Ifeoluwa Omisakin"
+      "name": "Ifeoluwa Omisakin",
+      "formerNames": [],
+      "course": "Public Health",
+      "university": "UNIOSUN",
+      "photo": "media/2026/ifeoluwa-omisakin-izzjq.jpg"
     },
     {
       "id": "amos-oyeyemi",
@@ -139,7 +143,9 @@
     {
       "id": "alice-fasoro",
       "name": "Alice Fasoro",
-      "university": "UNIOSUN"
+      "university": "UNIOSUN",
+      "formerNames": [],
+      "course": "History and International Studies"
     },
     {
       "id": "precious-adegoke",
@@ -265,7 +271,7 @@
       "id": "valentina-oyebode",
       "name": "Valentina Oyebode",
       "formerNames": [],
-      "course": "English ",
+      "course": "English Language ",
       "university": "UNILESA",
       "chapter": "unilesa"
     },

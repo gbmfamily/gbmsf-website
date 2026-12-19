@@ -75,7 +75,7 @@
           "office": "Assistant General Secretary",
           "name": "Alice Fasoro",
           "photo": "",
-          "level": "",
+          "level": "200L",
           "person": "alice-fasoro"
         },
         {
@@ -147,8 +147,8 @@
           "group": "Welfare & Community",
           "office": "Welfare Secretary",
           "name": "Ifeoluwa Omisakin",
-          "photo": "",
-          "level": "",
+          "photo": "media/2026/ifeoluwa-omisakin-izzjq.jpg",
+          "level": "300L",
           "person": "ifeoluwa-omisakin"
         },
         {
@@ -206,7 +206,7 @@
           "office": "Vice President, Administration & Records (General Secretary)",
           "name": "Samuel Adunni",
           "photo": "",
-          "level": "",
+          "level": "400L",
           "person": "samuel-adunni"
         },
         {
@@ -316,7 +316,8 @@
           "office": "Students/Teens Ex-Officio I",
           "name": "Alice Fasoro",
           "photo": "",
-          "person": "alice-fasoro"
+          "person": "alice-fasoro",
+          "level": "200L"
         },
         {
           "group": "Welfare & Community",
