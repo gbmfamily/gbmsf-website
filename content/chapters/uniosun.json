@@ -14,16 +14,17 @@
   "tagline": "Your church home at UNIOSUN, Osogbo.",
   "intro": "GBMSF UNIOSUN Osogbo is the UNIOSUN campus fellowship of Grace Bible Mission Students' Fellowship. We are a full church home for students at Osun State University, Osogbo Campus in Osogbo: Sunday worship, mid-week Bible study, prayer, discipleship and a family that walks with you from your first year to graduation.",
   "about": "",
-  "heroPhoto": "media/2026/osun-state-university-osogbo-campus-m75kd.jpg",
+  "heroPhoto": "",
   "founded": "",
   "venue": {
     "name": "GBMSF Uniosun, Opposite Pick and Pay Junction, Cele Area",
     "address": "Osun State University, Osogbo Campus, Osogbo, Osun State",
-    "lat": 7.76,
-    "lng": 4.556,
-    "mapLink": "",
+    "lat": 7.7708826,
+    "lng": 4.5948103,
+    "mapLink": "https://www.google.com/maps/place/QHCV%2B8W9+Grace+Bible+Mission+Students'+Fellowship+(GBMSF)+Uniosun,+Osogbo+230284,+Osun/@7.7708826,4.5948103,15z/data=!4m6!3m5!1s0x103789003e54ee85:0x687bcec0c994ca80!8m2!3d7.7708826!4d4.5948103!16s%2Fg%2F11_17l5x39?utm_campaign=ml-ardl&g_ep=Eg1tbF8yMDI2MTIxNV8wIJvbDyoASAJQAQ%3D%3D",
     "directions": "",
-    "approximate": true
+    "approximate": false,
+    "photo": ""
   },
   "meetings": [
     {
@@ -99,7 +100,7 @@
         {
           "office": "Financial & Welfare Secretary",
           "name": "Ifeoluwa Omisakin",
-          "photo": "media/2026/ifeoluwa-omisakin-izzjq.jpg",
+          "photo": "",
           "person": "ifeoluwa-omisakin"
         },
         {
@@ -176,5 +177,6 @@
   "semesters": [],
   "breaks": [],
   "campus": "Osogbo",
-  "placards": "Jesus is / the way, / the truth / and the life. | John 14:6\nCome to / Jesus / today. | Matthew 11:28\nJesus / saves! | Acts 4:12\nGod / loves / you. | John 3:16\nYou / must be / born again. | John 3:7\nJesus / died / for you. | Romans 5:8\nCome as / you are. / Jesus / loves / you. | John 6:37\nIn Christ, / you are / a new / creature. | 2 Corinthians 5:17\nJesus is / coming soon. / Are you / ready? | Revelation 22:12\nJesus / is Lord! | Philippians 2:11\nRepent / and believe / the gospel. | Mark 1:15\nNow is the day / of salvation. | 2 Corinthians 6:2\nYe must be / born again. | John 3:7\nCome as / you are. / Jesus loves / you. | John 6:37"
+  "placards": "Jesus is / the way, / the truth / and the life. | John 14:6\nCome to / Jesus / today. | Matthew 11:28\nJesus / saves! | Acts 4:12\nGod / loves / you. | John 3:16\nYou / must be / born again. | John 3:7\nJesus / died / for you. | Romans 5:8\nCome as / you are. / Jesus / loves / you. | John 6:37\nIn Christ, / you are / a new / creature. | 2 Corinthians 5:17\nJesus is / coming soon. / Are you / ready? | Revelation 22:12\nJesus / is Lord! | Philippians 2:11\nRepent / and believe / the gospel. | Mark 1:15\nNow is the day / of salvation. | 2 Corinthians 6:2\nYe must be / born again. | John 3:7\nCome as / you are. / Jesus loves / you. | John 6:37",
+  "wayVideos": []
 }
