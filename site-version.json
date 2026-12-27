@@ -1,5 +1,5 @@
 {
-  "version": "1.53.0",
+  "version": "1.54.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -606,6 +606,12 @@
       "title": "Centring pass",
       "installedAt": "2026-12-17T10:15:28.539Z",
       "files": 1
+    },
+    {
+      "version": "1.54.0",
+      "title": "Executive Mentors",
+      "installedAt": "2026-12-27T11:13:55.953Z",
+      "files": 4
     }
   ]
 }

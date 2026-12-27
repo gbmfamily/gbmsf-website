@@ -36,7 +36,7 @@
       ['Page text & photo', ['tagline', 'intro', 'about', 'heroPhoto']],
       ['Venue & map', ['venue', 'wayVideos']],
       ['Contact', ['contact']],
-      ['Patrons & advisers', ['advisers']],
+      ['Patrons, advisers & mentors', ['advisers']],
       ['Questions', ['faqs']]
     ],
     settings: [
@@ -125,9 +125,9 @@
         { k: 'from', t: 'text', l: 'Starts from', ph: 'e.g. the main gate', half: true },
         { k: 'url', t: 'url', l: 'Video link', ph: 'https://www.instagram.com/reel/…', half: true }] },
       { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'evangelism', t: 'text', l: 'Evangelism WhatsApp (Scan & Discover)', half: true, h: 'Students who scan a poster here message this number. Empty = the WhatsApp number above.' }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }, { k: 'youtube', t: 'text', l: 'YouTube', half: true, h: 'Social accounts: paste the link or the @name. They show on the chapter page and the letterhead.' }] },
-      { k: 'advisers', t: 'list', l: 'Patrons & staff advisers', add: '+ Add a patron or staff adviser', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session: update them only when they change.', fields: [
+      { k: 'advisers', t: 'list', l: 'Patrons, advisers & mentors', add: '+ Add a patron, adviser or mentor', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session: update them only when they change.', fields: [
         { k: 'name', t: 'text', l: 'Name with title', ph: 'e.g. Dr. Funmi Adeyemi or Pastor John Ojo', half: true },
-        { k: 'role', t: 'select', l: 'Role', half: true, options: [['patron', 'Patron'], ['grand', 'Grand Patron (GBM pastor in the town)'], ['staff', 'Staff Adviser']] },
+        { k: 'role', t: 'select', l: 'Role', half: true, options: [['patron', 'Patron'], ['grand', 'Grand Patron (GBM pastor in the town)'], ['staff', 'Staff Adviser'], ['mentor', 'Executive Mentor']] },
         { k: 'detail', t: 'text', l: 'Where they serve (optional)', ph: 'e.g. Department of Nursing Science, or Pastor, GBM Osogbo' },
         { k: 'photo', t: 'image', l: 'Photo (optional)', shot: 'executive', ratio: 0.8 }] },
       { k: 'faqs', t: 'list', l: 'Extra questions & answers (optional)', item: 'q', fields: [{ k: 'q', t: 'text', l: 'Question' }, { k: 'a', t: 'textarea', l: 'Answer' }] }

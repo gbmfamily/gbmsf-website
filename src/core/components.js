@@ -76,16 +76,19 @@
     return (line1 ? '<p class="person__extra">' + line1 + '</p>' : '') +
       (where ? '<p class="person__extra person__uni">' + esc(where) + '</p>' : '');
   }
-  /* Chapter patrons and staff advisers: they serve across sessions, so they sit beside the team, not in it. */
-  const ADV = { grand: 'Grand Patron', patron: 'Patron', staff: 'Staff Adviser' };
+  /* Chapter patrons, staff advisers and executive mentors: they serve across sessions, so they sit beside the team, not in it. */
+  const ADV = { grand: 'Grand Patron', patron: 'Patron', staff: 'Staff Adviser', mentor: 'Executive Mentor' };
   function advisers(ctx, c) {
     const list = (c.advisers || []).filter((a) => a && a.name);
     if (!list.length) return '';
-    const order = { grand: 0, patron: 1, staff: 2 };
+    const order = { grand: 0, patron: 1, staff: 2, mentor: 3 };
+    const mentors = list.filter((a) => a.role === 'mentor').length;
+    const heading = !mentors ? 'Patrons &amp; staff advisers' : mentors < list.length ? 'Patrons, advisers &amp; mentors' : mentors > 1 ? 'Executive Mentors' : 'Executive Mentor';
+    const intro = mentors ? 'They pray for us, counsel us and stand with the fellowship.' : 'Fathers and mothers in the faith who pray for us, counsel us and stand with the fellowship, on campus and beyond.';
     const card = (a) => '<article class="person person--adviser"><div class="person__photo">' + (a.photo ? img(ctx, a.photo, a.name, 'executive') : ph(ctx, 'executive', { initials: U.initials(a.name.replace(/^(dr|prof|pastor|mr|mrs|miss|engr|rev|deacon|deaconess)\.?\s+/i, '')) || '★', compact: true, variant: 'yellow', alt: a.name })) + '</div>' +
       '<h3 class="person__name">' + esc(a.name) + '</h3><p class="person__role">' + esc(ADV[a.role] || 'Patron') + '</p>' + (a.detail ? '<p class="person__extra">' + esc(a.detail) + '</p>' : '') + '</article>';
-    return '<div class="advisers"><div class="eyebrow">' + G.brand.flame() + 'Patrons &amp; staff advisers</div><h3>Standing with us</h3>' +
-      '<p class="muted" style="max-width:68ch">Fathers and mothers in the faith who pray for us, counsel us and stand with the fellowship, on campus and beyond.</p>' +
+    return '<div class="advisers"><div class="eyebrow">' + G.brand.flame() + heading + '</div><h3>Standing with us</h3>' +
+      '<p class="muted" style="max-width:68ch">' + intro + '</p>' +
       '<div class="people people--advisers">' + list.slice().sort((x, y) => (order[x.role] ?? 1) - (order[y.role] ?? 1)).map(card).join('') + '</div></div>';
   }
   function peopleGrouped(ctx, session, o) {

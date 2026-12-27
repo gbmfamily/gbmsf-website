@@ -1807,7 +1807,7 @@
       add(nm + ' calendar', 'Semester, breaks, services, programmes', function () { go('calendar', slug); }, 'calendar');
       add(nm + ' executives', 'Teams by academic session', function () { go('people', slug); }, 'users');
       (sectionsOf('chapter')).forEach(function (sec) { add(nm + ': ' + sec[0], 'Chapter details', function () { openSection('chapter', sec[0]); go('chapters', slug); }, 'pin'); });
-      (c.advisers || []).forEach(function (a) { add(a.name, ({ grand: 'Grand Patron', staff: 'Staff Adviser' }[a.role] || 'Patron') + ' · ' + nm, function () { openSection('chapter', 'Patrons & advisers'); go('chapters', slug); }, 'user'); });
+      (c.advisers || []).forEach(function (a) { add(a.name, ({ grand: 'Grand Patron', staff: 'Staff Adviser', mentor: 'Executive Mentor' }[a.role] || 'Patron') + ' · ' + nm, function () { openSection('chapter', 'Patrons, advisers & mentors'); go('chapters', slug); }, 'user'); });
       (c.executives || []).forEach(function (se) { (se.members || se.people || []).forEach(function (p, i) { if (p.name) add(p.name, (p.office || 'Executive') + ' · ' + nm + ' ' + (se.session || ''), function () { state.focusPerson = { owner: slug, session: se.session, i: i }; go('people', slug); }, 'user'); }); });
     });
     var L = d.leadership || {};
