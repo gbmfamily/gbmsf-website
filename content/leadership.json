@@ -2,24 +2,26 @@
   "coordinatorIntro": "The National Coordinator is an ordained pastor of Grace Bible Mission who oversees GBMSF at the national and chapter levels.",
   "coordinators": [
     {
-      "name": "Dr. Kehinde Oketola",
-      "title": "Pastor",
+      "name": "Kehinde Oketola",
+      "title": "Pastor Dr.",
       "photo": "media/2026/dr-kehinde-oketola-17jrq.jpg",
       "from": "2017",
       "to": "",
-      "bio": "",
       "message": "",
-      "current": true
+      "current": true,
+      "slug": "dr-kehinde-oketola",
+      "person": "kehinde-oketola"
     },
     {
-      "name": "Dr. Olufemi Olunlade",
-      "title": "Pastor",
+      "name": "Olufemi Olunlade",
+      "title": "Pastor Dr.",
       "photo": "media/2026/dr-olufemi-olunlade-e99p6.jpg",
       "from": "2004",
       "to": "2017",
-      "bio": "",
       "message": "",
-      "current": false
+      "current": false,
+      "slug": "dr-olufemi-olunlade",
+      "person": "olufemi-olunlade"
     }
   ],
   "national": [
@@ -332,6 +334,7 @@
   "grandPatron": {
     "title": "Pastor",
     "name": "Kayode Ajayi",
-    "photo": "media/2026/kayode-ajayi-89x9j.jpg"
+    "photo": "media/2026/kayode-ajayi-89x9j.jpg",
+    "person": "kayode-ajayi"
   }
 }

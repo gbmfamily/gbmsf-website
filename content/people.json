@@ -281,6 +281,24 @@
       "formerNames": [],
       "university": "OAU",
       "chapter": "oau"
+    },
+    {
+      "id": "kayode-ajayi",
+      "name": "Kayode Ajayi",
+      "photo": "media/2026/kayode-ajayi-89x9j.jpg",
+      "title": "Pastor"
+    },
+    {
+      "id": "kehinde-oketola",
+      "name": "Kehinde Oketola",
+      "photo": "media/2026/dr-kehinde-oketola-17jrq.jpg",
+      "title": "Pastor Dr."
+    },
+    {
+      "id": "olufemi-olunlade",
+      "name": "Olufemi Olunlade",
+      "photo": "media/2026/dr-olufemi-olunlade-e99p6.jpg",
+      "title": "Pastor Dr."
     }
   ],
   "notSame": []
