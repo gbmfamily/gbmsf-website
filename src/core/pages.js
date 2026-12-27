@@ -336,28 +336,32 @@
      and a profile page for each. Short words only: no explanations of how the role is given. */
   /* ---------- One page per person (1.35.0): photo, main role, and every role they have served in ---------- */
   const linkName = (u) => { const h = String(u || '').replace(/^https?:\/\/(www\.)?/i, '').split('/')[0].toLowerCase(); return ({ 'instagram.com': 'Instagram', 'linkedin.com': 'LinkedIn', 'x.com': 'X', 'twitter.com': 'X', 'facebook.com': 'Facebook', 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube' })[h] || 'Website'; };
+  /* "Served as": every role on record, newest first. Used on people pages and National Coordinator pages. */
+  function servedList(ctx, roles) {
+    const where = (r) => (r.where ? r.where.title : 'National' + (r.group && r.group !== 'Cabinet' ? ' · ' + r.group : r.group === 'Cabinet' ? ' Cabinet' : '')) + (r.standing && r.detail ? ' · ' + r.detail : '');
+    const bySess = []; roles.forEach((r) => { const k = r.session || (r.now ? 'Serving now' : 'Earlier'); let g = bySess.find((x) => x.session === k); if (!g) bySess.push(g = { session: k, roles: [] }); g.roles.push(r); });
+    return '<h2 class="served-title">Served as</h2><ol class="served">' + bySess.map((g) => '<li class="served__sess"><span class="served__year">' + esc(g.session) + '</span><ul>' +
+      g.roles.map((r) => '<li><a href="' + ctx.url(r.teamPath) + '"><b>' + esc(r.office || 'Executive') + '</b><small>' + esc(where(r)) + '</small></a></li>').join('') + '</ul></li>').join('') + '</ol>';
+  }
+  const personLink = (p) => p.link ? '<p style="margin-top:1rem"><a class="btn btn--ghost btn--sm" href="' + esc(p.link) + '" rel="noopener me">' + esc(linkName(p.link)) + '</a></p>' : '';
   function peoplePages(ctx) {
     const m = ctx.m;
-    return (m.people || []).map((p) => {
-      const main = p.main;
-      const where = (r) => r.where ? r.where.title : 'National' + (r.group && r.group !== 'Cabinet' ? ' · ' + r.group : r.group === 'Cabinet' ? ' Cabinet' : '');
+    return (m.people || []).filter((p) => !p.ownPage).map((p) => {
+      const main = p.main, full = G.people.fullName(p);
       const u = p.university && G.model.findUni(m.unis, p.university);
       const ch = p.chapter && m.chapterBySlug[p.chapter];
       const crumbs = [{ name: 'Leadership', path: '/leadership/' }, { name: p.name, path: p.path }];
       const photo = '<div class="hero__visual leader-visual"><div class="shield-frame">' + (p.photo ? X.img(ctx, p.photo, p.name, 'executive', { eager: true }) : X.ph(ctx, 'executive', { variant: 'navy', initials: U.initials(p.name) })) + '</div></div>';
       const facts = [[p.level, p.course].filter(Boolean).join(' · '), u ? (u.name || u.short) : p.university].filter(Boolean);
       const meta = (facts.length || ch ? '<div class="hero-meta">' + facts.map((f) => '<span>' + esc(f) + '</span>').join('') + (ch ? '<span><a href="' + ctx.url(ch.path) + '" style="color:inherit">' + esc(ch.title) + '</a></span>' : '') + '</div>' : '') +
-        (p.link ? '<p style="margin-top:1rem"><a class="btn btn--ghost btn--sm" href="' + esc(p.link) + '" rel="noopener me">' + esc(linkName(p.link)) + '</a></p>' : '');
-      const bySess = []; p.roles.forEach((r) => { let g = bySess.find((x) => x.session === r.session); if (!g) bySess.push(g = { session: r.session, roles: [] }); g.roles.push(r); });
-      const served = '<ol class="served">' + bySess.map((g) => '<li class="served__sess"><span class="served__year">' + esc(g.session) + '</span><ul>' +
-        g.roles.map((r) => '<li><a href="' + ctx.url(r.teamPath) + '"><b>' + esc(r.office || 'Executive') + '</b><small>' + esc(where(r)) + '</small></a></li>').join('') + '</ul></li>').join('') + '</ol>';
-      const hero = X.pageHero(ctx, { cls: 'hero--split', crumbs, eyebrow: (main.office || 'Executive') + ' · ' + main.session, title: esc(p.name), actions: meta, aside: photo });
-      const body = hero + '<section class="section"><div class="container container--narrow">' + (p.bio ? '<p class="lead person-bio">' + esc(p.bio) + '</p>' : '') +
-        '<h2 class="served-title">Served as</h2>' + served + '<p class="coord-back"><a class="link-arrow" href="' + ctx.url('/leadership/') + '">All leadership</a></p></div></section>';
+        personLink(p);
+      const hero = X.pageHero(ctx, { cls: 'hero--split', crumbs, eyebrow: (main.office || 'Executive') + (main.session ? ' · ' + main.session : ''), title: esc(full), actions: meta, aside: photo });
+      const body = hero + '<section class="section"><div class="container container--narrow">' + (p.bio ? '<div class="lead person-bio">' + ctx.md(p.bio) + '</div>' : '') +
+        servedList(ctx, p.roles) + '<p class="coord-back"><a class="link-arrow" href="' + ctx.url('/leadership/') + '">All leadership</a></p></div></section>';
       const roleText = (r) => r.office + (r.where ? ', ' + r.where.title : ', GBMSF National');
-      return { path: p.path, image: p.photo || '', title: p.name + ', ' + roleText(main), description: p.name + ' serves GBMSF as ' + roleText(main) + ' (' + main.session + ')' + (p.roles.length > 1 ? ', and has ' + (p.roles.length - 1) + ' other role' + (p.roles.length > 2 ? 's' : '') + ' on record' : '') + '.', body, nav: 'leadership', crumbs,
-        jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: p.name, url: ctx.abs(p.path), image: p.photo ? (/^https?:/.test(p.photo) ? p.photo : ctx.abs('/' + String(p.photo).replace(/^\/+/, ''))) : undefined, jobTitle: main.office,
-          memberOf: p.roles.map((r) => ({ '@type': 'OrganizationRole', roleName: r.office, startDate: String(U.sessionKey(r.session) || '') || undefined, memberOf: r.where ? { '@id': ctx.abs(r.where.path) + '#chapter' } : { '@id': ORG_ID(ctx) } })) }] };
+      return { path: p.path, image: p.photo || '', title: full + ', ' + roleText(main), description: full + ' serves GBMSF as ' + roleText(main) + (main.session ? ' (' + main.session + ')' : '') + (p.roles.length > 1 ? ', and has ' + (p.roles.length - 1) + ' other role' + (p.roles.length > 2 ? 's' : '') + ' on record' : '') + '.', body, nav: 'leadership', crumbs,
+        jsonld: [{ '@context': 'https://schema.org', '@type': 'Person', name: p.name, honorificPrefix: p.title || undefined, url: ctx.abs(p.path), image: p.photo ? (/^https?:/.test(p.photo) ? p.photo : ctx.abs('/' + String(p.photo).replace(/^\/+/, ''))) : undefined, jobTitle: main.office,
+          memberOf: p.roles.map((r) => ({ '@type': 'OrganizationRole', roleName: r.office, startDate: String(U.sessionKey(r.standing ? r.from : r.session) || '') || undefined, endDate: (r.standing && !r.now && String(U.sessionKey(r.to) || '')) || undefined, memberOf: r.where ? { '@id': ctx.abs(r.where.path) + '#chapter' } : { '@id': ORG_ID(ctx) } })) }] };
     });
   }
   function coordinatorsPages(ctx) {
@@ -386,13 +390,14 @@
     /* ---- Profile pages ---- */
     m.coordinators.forEach((p) => {
       const c2 = crumbs.concat([{ name: p.name || 'National Coordinator', path: p.path }]);
-      const meta = '<div class="hero-meta"><span>' + I.calendar + esc(p.years) + '</span></div>';
+      const meta = '<div class="hero-meta"><span>' + I.calendar + esc(p.years) + '</span></div>' + personLink(p);
+      const prof = p.personId && (m.people || []).find((x) => x.id === p.personId), more = prof && prof.roles.some((r) => r.office !== p.office) ? servedList(ctx, prof.roles) : '';
       const hero = X.pageHero(ctx, { cls: 'hero--split', crumbs: c2, eyebrow: p.current ? 'National Coordinator' : 'Former National Coordinator', title: esc(full(p)), actions: meta, aside: visual(p, false) });
       const said = p.message ? '<div class="coord-word"><p class="quote">' + esc(p.message) + '</p></div>' : '';
       const story = p.bio ? '<div class="prose coord-bio">' + ctx.md(p.bio) + '</div>' : (said ? '' : '<p class="lead coord-plain">' + esc((p.current ? 'Serving' : 'Served') + ' as National Coordinator of Grace Bible Mission Students\' Fellowship' + (p.from ? (p.current ? ' since ' + p.from : ' from ' + p.from + (p.to ? ' to ' + p.to : '')) : '') + '.') + '</p>');
       const others = m.coordinators.length > 1;
       const body = hero +
-        '<section class="section"><div class="container container--narrow coord-profile">' + said + story + '</div></section>' +
+        '<section class="section"><div class="container container--narrow coord-profile">' + said + story + '</div>' + (more ? '<div class="container container--narrow coord-served">' + more + '</div>' : '') + '</section>' +
         '<section class="section section--mist"><div class="container"><div class="section-head section-head--center"><div><div class="eyebrow">' + B.flame() + 'Through the years</div><h2>' + (others ? 'Every National Coordinator' : 'National Coordinators') + '</h2></div></div>' + line(p) +
         (others ? '' : '<div class="empty coord-empty">Earlier National Coordinators will be added here.</div>') +
         '<p class="coord-back"><a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">All National Coordinators</a></p></div></section>';
@@ -696,6 +701,8 @@
      Every page and file under "to" also answers at the same place under "from". */
   function settingsRedirects(ctx, pages, files) {
     const out = {};
+    /* A National Coordinator's one page is under /leadership/coordinators/: their /people/ address leads there */
+    (ctx.m.people || []).filter((p) => p.ownPage).forEach((p) => { out['people/' + p.id + '/index.html'] = redirectHtml(ctx, p.path); });
     const norm = (x) => '/' + String(x || '').trim().replace(/^\/+|\/+$/g, '') + '/';
     (Array.isArray(ctx.m.settings.redirects) ? ctx.m.settings.redirects : []).forEach((r) => {
       if (!r || !r.from || !r.to) return;

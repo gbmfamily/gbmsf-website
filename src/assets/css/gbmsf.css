@@ -849,3 +849,9 @@ h2[data-group], h2[data-group] + .lead { text-align: center; margin-inline: auto
 }
 @media (min-width: 561px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1000px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+/* National Coordinators who also served in other roles (1.55.0) */
+.person-bio p { margin: 0 0 1rem; }
+.coord-served { margin-top: 3rem; }
+.coord-served .served { text-align: left; }
+.role__link { color: inherit; text-decoration: none; }
+.role__link:hover, .role__link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }

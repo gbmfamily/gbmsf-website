@@ -76,8 +76,12 @@
     return (line1 ? '<p class="person__extra">' + line1 + '</p>' : '') +
       (where ? '<p class="person__extra person__uni">' + esc(where) + '</p>' : '');
   }
+  /* Name with title, linked to the person's page when they have one */
+  function linkedName(ctx, p, cls) {
+    const n = esc(G.people.fullName(p));
+    return p.path ? '<a class="' + (cls || 'person__link') + '" href="' + ctx.url(p.path) + '">' + n + '</a>' : n;
+  }
   /* Chapter patrons, staff advisers and executive mentors: they serve across sessions, so they sit beside the team, not in it. */
-  const ADV = { grand: 'Grand Patron', patron: 'Patron', staff: 'Staff Adviser', mentor: 'Executive Mentor' };
   function advisers(ctx, c) {
     const list = (c.advisers || []).filter((a) => a && a.name);
     if (!list.length) return '';
@@ -85,8 +89,8 @@
     const mentors = list.filter((a) => a.role === 'mentor').length;
     const heading = !mentors ? 'Patrons &amp; staff advisers' : mentors < list.length ? 'Patrons, advisers &amp; mentors' : mentors > 1 ? 'Executive Mentors' : 'Executive Mentor';
     const intro = mentors ? 'They pray for us, counsel us and stand with the fellowship.' : 'Fathers and mothers in the faith who pray for us, counsel us and stand with the fellowship, on campus and beyond.';
-    const card = (a) => '<article class="person person--adviser"><div class="person__photo">' + (a.photo ? img(ctx, a.photo, a.name, 'executive') : ph(ctx, 'executive', { initials: U.initials(a.name.replace(/^(dr|prof|pastor|mr|mrs|miss|engr|rev|deacon|deaconess)\.?\s+/i, '')) || '★', compact: true, variant: 'yellow', alt: a.name })) + '</div>' +
-      '<h3 class="person__name">' + esc(a.name) + '</h3><p class="person__role">' + esc(ADV[a.role] || 'Patron') + '</p>' + (a.detail ? '<p class="person__extra">' + esc(a.detail) + '</p>' : '') + '</article>';
+    const card = (a) => '<article class="person person--adviser' + (a.path ? ' person--link' : '') + '"><div class="person__photo">' + (a.photo ? img(ctx, a.photo, G.people.fullName(a), 'executive') : ph(ctx, 'executive', { initials: U.initials(G.people.splitTitle(a.name).name) || '★', compact: true, variant: 'yellow', alt: a.name })) + '</div>' +
+      '<h3 class="person__name">' + linkedName(ctx, a) + '</h3><p class="person__role">' + esc(a.office || G.people.adviserRole(a)) + '</p>' + personAlso(a) + (a.detail ? '<p class="person__extra">' + esc(a.detail) + '</p>' : '') + '</article>';
     return '<div class="advisers"><div class="eyebrow">' + G.brand.flame() + heading + '</div><h3>Standing with us</h3>' +
       '<p class="muted" style="max-width:68ch">' + intro + '</p>' +
       '<div class="people people--advisers">' + list.slice().sort((x, y) => (order[x.role] ?? 1) - (order[y.role] ?? 1)).map(card).join('') + '</div></div>';
@@ -336,20 +340,19 @@
      National Coordinator and National President, centred above them. Shown only once a name is entered. */
   function grandPatron(ctx, g) {
     if (!g || !g.name) return '';
-    const name = (g.title ? g.title + ' ' : '') + g.name;
     return '<article class="role role--patron"><div class="person__photo">' + leaderPhoto(ctx, g, 'patron', 'yellow') + '</div><div class="role__body">' +
       '<span class="role__tag">' + G.brand.flame() + 'National Grand Patron</span><p class="role__office">General Overseer, Grace Bible Mission</p>' +
-      '<h2 class="role__name">' + esc(name) + '</h2><p>The father of the whole Grace Bible Mission family, whose prayers, counsel and covering stand over GBMSF in every chapter.</p></div></article>';
+      '<h2 class="role__name">' + linkedName(ctx, g, 'role__link') + '</h2><p>The father of the whole Grace Bible Mission family, whose prayers, counsel and covering stand over GBMSF in every chapter.</p></div></article>';
   }
   function roleCard(ctx, o) {
     const p = o.p, isC = o.kind === 'coordinator', F = G.brand.flame();
     const name = isC ? (p && p.name ? coordName(p) : 'Name coming soon') : (p && p.name ? p.name : 'Name coming soon');
-    const text = isC ? ((p && p.bio) || o.m.coordinatorIntro || 'A pastor of Grace Bible Mission who provides spiritual oversight for GBMSF.') :
+    const text = isC ? ((p && p.bio && U.truncate(U.stripHtml(ctx.md(p.bio)), 320)) || o.m.coordinatorIntro || 'A pastor of Grace Bible Mission who provides spiritual oversight for GBMSF.') :
       'A student serving the Lord and the fellowship for the ' + esc((p && p.session) || 'current') + ' academic session. The National President leads the National Executive Council and the day-to-day running of GBMSF across every chapter.';
     return '<article class="role role--' + o.kind + '"><div class="person__photo">' + leaderPhoto(ctx, p, isC ? 'coordinator' : 'president', isC ? 'navy' : 'fire') + '</div><div class="role__body">' +
       '<span class="role__tag">' + F + (isC ? 'Spiritual oversight' : 'Day-to-day leadership') + '</span>' +
       '<p class="role__office">' + (isC ? 'National Coordinator' + (p && p.from ? ' · since ' + esc(p.from) : '') : 'National President' + (p && p.session ? ' · ' + esc(p.session) : '')) + '</p>' +
-      '<h2 class="role__name">' + esc(name) + '</h2><p>' + esc(text) + '</p>' + (p && p.message && isC ? '<p class="quote" style="font-size:1.15rem">"' + esc(p.message) + '"</p>' : '') +
+      '<h2 class="role__name">' + (p && p.name && p.path ? '<a class="role__link" href="' + ctx.url(p.path) + '">' + esc(name) + '</a>' : esc(name)) + '</h2><p>' + esc(text) + '</p>' + (p && p.message && isC ? '<p class="quote" style="font-size:1.15rem">"' + esc(p.message) + '"</p>' : '') +
       (isC ? '<a class="link-arrow" href="' + ctx.url('/leadership/coordinators/') + '">Past National Coordinators</a>' : '<a class="link-arrow" href="#executives">Meet the National Cabinet</a>') + '</div></article>';
   }
 

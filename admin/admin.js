@@ -346,7 +346,8 @@
     var add = function (p, where) { if (p && p.photo && p.name) out.push({ name: p.name, photo: p.photo, where: where }); };
     ((d.leadership || {}).national || []).forEach(function (s) { (s.members || []).forEach(function (m) { add(m, (m.office || '') + ', National · ' + (s.session || '')); }); });
     ((d.leadership || {}).coordinators || []).forEach(function (c) { add(c, 'National Coordinator'); });
-    Object.keys(d.chapters || {}).forEach(function (k) { var c = d.chapters[k]; (c.executives || []).forEach(function (s) { (s.members || []).forEach(function (m) { add(m, (m.office || '') + ', ' + (c.shortName || k) + ' · ' + (s.session || '')); }); }); });
+    add((d.leadership || {}).grandPatron, 'National Grand Patron');
+    Object.keys(d.chapters || {}).forEach(function (k) { var c = d.chapters[k]; (c.executives || []).forEach(function (s) { (s.members || []).forEach(function (m) { add(m, (m.office || '') + ', ' + (c.shortName || k) + ' · ' + (s.session || '')); }); }); (c.advisers || []).forEach(function (a) { add(a, PP.adviserRole(a) + ', ' + (c.shortName || k)); }); });
     return out;
   }
   function choosePeoplePhoto(name) {
@@ -802,16 +803,17 @@
     function draw() {
       box.innerHTML = '';
       list.forEach(function (item, i) {
-        var title = item[f.item] || '(untitled)';
+        var isAdv = f.k === 'advisers', titleOf = function () { return (isAdv ? PP.fullName(item) : item[f.item]) || (isAdv ? '(no one chosen yet)' : '(untitled)'); }, title = titleOf();
+        var advNote = function (it) { return [PP.adviserRole(it), PP.ended(it) ? 'finished ' + it.to : ''].filter(Boolean).join(' · '); };
         var wayNote = function (it) { if (!it.url) return 'No link yet'; var vi = U.videoInfo(it.url); return !vi ? 'Not a web link' : vi.embed ? 'Plays on the page · ' + vi.site : 'Opens on ' + vi.site; };
-        var sub = f.k === 'members' ? (item.name || 'Vacant: hidden on the site') : f.k === 'wayVideos' ? wayNote(item) : '';
+        var sub = f.k === 'members' ? (item.name || 'Vacant: hidden on the site') : f.k === 'wayVideos' ? wayNote(item) : isAdv ? advNote(item) : '';
         var det = h('details', { class: 'list__item', open: open[i] || null, ontoggle: function () { open[i] = det.open; } },
           h('summary', null, h('span', { class: 'list__title' }, title), sub ? h('span', { class: 'list__sub' + (item.name ? '' : ' is-empty') }, sub) : null,
             h('span', { class: 'list__tools' },
               h('button', { type: 'button', class: 'icon-btn', title: 'Move up', onclick: function (e) { e.preventDefault(); if (i > 0) { list.splice(i - 1, 0, list.splice(i, 1)[0]); markDirty(); draw(); } } }, '↑'),
               h('button', { type: 'button', class: 'icon-btn', title: 'Move down', onclick: function (e) { e.preventDefault(); if (i < list.length - 1) { list.splice(i + 1, 0, list.splice(i, 1)[0]); markDirty(); draw(); } } }, '↓'),
               h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Remove', onclick: function (e) { e.preventDefault(); if (confirm('Remove "' + title + '"?')) { list.splice(i, 1); markDirty(); draw(); } } }, '✕'))),
-          form(f.fields, item, { onChange: function () { var s = det.querySelector('.list__title'); if (s) s.textContent = item[f.item] || '(untitled)'; var sb = det.querySelector('.list__sub'); if (sb && f.k === 'members') { sb.textContent = item.name || 'Vacant: hidden on the site'; sb.classList.toggle('is-empty', !item.name); } if (sb && f.k === 'wayVideos') sb.textContent = wayNote(item); } }));
+          form(f.fields, item, { onChange: function () { var s = det.querySelector('.list__title'); if (s) s.textContent = titleOf(); var sb = det.querySelector('.list__sub'); if (sb && f.k === 'members') { sb.textContent = item.name || 'Vacant: hidden on the site'; sb.classList.toggle('is-empty', !item.name); } if (sb && f.k === 'wayVideos') sb.textContent = wayNote(item); if (sb && isAdv) { sb.textContent = advNote(item); sb.classList.toggle('is-empty', !item.name); } } }));
         box.appendChild(det);
       });
       box.appendChild(h('button', { type: 'button', class: 'btn-s', onclick: function () { list.push({}); open[list.length - 1] = true; markDirty(); draw(); } }, (f.add || '+ Add ' + f.l.replace(/s$/, '').toLowerCase())));
@@ -1077,7 +1079,8 @@
   var PP = G.people;
   function peopleData(d) { d = d || state.data; d.people = d.people || {}; d.people.people = d.people.people || []; d.people.notSame = d.people.notSame || []; return d.people; }
   function personById(id, d) { return id ? peopleData(d).people.filter(function (p) { return p.id === id; })[0] || null : null; }
-  /* Every office row in every team: { m, i, s, sessions, owner, where, when } */
+  /* Every role: office rows in every team, then standing roles (1.55.0: patrons, advisers, mentors, coordinators).
+     { m, i, s, sessions, owner, where, when }; standing ones also have kind, office, and s.session = their years. */
   function allRows(d) {
     d = d || state.data;
     var out = [], t = today(), L = d.leadership || {};
@@ -1090,10 +1093,30 @@
     };
     addTeam('national', L.national, { slug: 'national', label: 'National', uni: '' });
     Object.keys(d.chapters || {}).forEach(function (k) { var c = d.chapters[k]; addTeam(k, c.executives, { slug: k, label: c.shortName + (c.campus ? ' ' + c.campus : ''), uni: c.shortName }); });
+    var addStanding = function (kind, m, i, owner, where, office, now) {
+      if (!m || !(m.person || String(m.name || '').trim())) return;
+      out.push({ kind: kind, m: m, i: 1000 + i, s: { session: PP.years(m.from, m.to, now) }, sessions: [], when: now ? 'current' : 'past', where: where, owner: owner, office: office });
+    };
+    var nat = { slug: 'national', label: 'National', uni: '' };
+    addStanding('grandPatron', L.grandPatron, 0, 'national', nat, 'National Grand Patron', true);
+    (L.coordinators || []).forEach(function (m, i) { addStanding('coordinator', m, i + 1, 'national', nat, 'National Coordinator', !!m && (typeof m.current === 'boolean' ? m.current : !PP.ended(m))); });
+    Object.keys(d.chapters || {}).forEach(function (k) {
+      var c = d.chapters[k], w = { slug: k, label: c.shortName + (c.campus ? ' ' + c.campus : ''), uni: c.shortName };
+      (c.advisers || []).forEach(function (m, i) { addStanding('adviser', m, i, k, w, PP.adviserRole(m), !PP.ended(m)); });
+    });
     return out;
   }
+  function officeOf(x) { return x.kind ? x.office : x.m.office || ''; }
+  /* Newest first; a standing role held today comes before everything */
+  function roleKey(x) { return x.kind && x.when === 'current' ? 9999 : x.kind ? U.sessionKey(x.m.to) || U.sessionKey(x.m.from) : U.sessionKey(x.s.session); }
+  function roleText(x) { return [(officeOf(x) || '?') + ', ' + whereText(x), x.s.session].filter(Boolean).join(' '); }
+  function openRole(x) {
+    if (x.kind === 'adviser') { openSection('chapter', 'Patrons, advisers & mentors'); return go('chapters', x.owner); }
+    if (x.kind) return go('people', 'coordinators');
+    state.focusPerson = { owner: x.owner, session: x.s.session, i: x.i }; go('people', x.owner);
+  }
   function rowsOf(id, d) { return allRows(d).filter(function (x) { return x.m.person === id; }); }
-  function whereText(x) { return x.owner === 'national' ? 'National' + (x.m.group ? ' · ' + x.m.group : '') : 'GBMSF ' + x.where.label; }
+  function whereText(x) { return x.owner === 'national' ? 'National' + (!x.kind && x.m.group ? ' · ' + x.m.group : '') : 'GBMSF ' + x.where.label; }
   /* Keep each row's copy of name and photo in step with its person; details live on the person only */
   function syncPeople(d) {
     d = d || state.data;
@@ -1103,20 +1126,33 @@
       if (m.person && !p) { delete m.person; return; }
       if (!p) return;
       m.name = p.name || '';
+      if (x.kind) { if (p.title) m.title = p.title; else delete m.title; }
       m.photo = m.sessionPhoto || p.photo || '';
       ['course', 'university', 'chapter'].forEach(function (k) { delete m[k]; });
       if (!m.sessionPhoto) delete m.sessionPhoto;
       if (!m.main) delete m.main;
     });
   }
-  function newPerson(name, from, d) {
-    var P = peopleData(d), by = {}; P.people.forEach(function (p) { by[p.id] = p; });
+  /* `standing` (adviser, coordinator, grandPatron): "Pastor Dr. Ada Obi" is saved as title "Pastor Dr." and name "Ada Obi" */
+  function newPerson(name, from, d, standing) {
+    var P = peopleData(d), by = {}, t = standing ? PP.splitTitle(name) : null; P.people.forEach(function (p) { by[p.id] = p; });
+    if (t) name = t.name;
     var p = { id: PP.newId(name, by), name: String(name || '').trim() };
     if (from) ['photo', 'course', 'university', 'chapter'].forEach(function (k) { if (from[k] && String(from[k]).trim()) p[k] = from[k]; });
+    if (t && t.title) p.title = t.title;
     P.people.push(p);
     return p;
   }
-  function linkRow(m, p) {
+  function linkRow(m, p, standing) {
+    if (standing) {
+      var own = m.name ? PP.splitTitle(m.name).title : '', row = String(m.title || '').trim();
+      if (own && row.toLowerCase().slice(-own.length) === own.toLowerCase()) own = ''; // already in the title
+      var full = [row, own].filter(Boolean).join(' ');
+      if (full && (!p.title || (m.name && PP.key(m.name) === PP.key(p.name) && full.length > p.title.length))) p.title = full;
+      if (standing === 'coordinator' && m.name && !m.slug) m.slug = U.slugify(m.name); // their web page keeps its address
+      if (m.bio) { if (!p.bio) p.bio = m.bio; else if (p.bio.indexOf(m.bio) < 0) p.bio += '\n\n' + m.bio; }
+      delete m.bio;
+    }
     ['course', 'university', 'chapter'].forEach(function (k) { if (m[k] && !p[k]) p[k] = m[k]; });
     if (m.photo && !p.photo) p.photo = m.photo;
     else if (m.photo && p.photo && m.photo !== p.photo && !m.person) m.sessionPhoto = m.photo; // a different photo for that session stays with that session
@@ -1132,7 +1168,7 @@
       var nm = x.m.name;
       var alike = PP.blocks(nm).some(function (b) { return (bucket[b] || []).some(function (o) { return o.ref !== x && PP.likeness(nm, o.n); }); });
       if (alike) return;
-      var p = newPerson(nm, x.m, d); linkRow(x.m, p); n++;
+      var p = newPerson(nm, x.m, d, x.kind); linkRow(x.m, p, x.kind); n++;
     });
     if (n) syncPeople(d);
     return n;
@@ -1173,11 +1209,12 @@
     d = d || state.data;
     var P = peopleData(d), recs = group.items.filter(function (x) { return x.kind === 'person'; }).map(function (x) { return x.p; });
     var target = keep || recs.filter(function (p) { return p.photo; })[0] || recs[0];
-    if (!target) { var first = group.items.filter(function (x) { return x.m || x.x; })[0]; target = newPerson(first.x.m.name, first.x.m, d); }
+    if (!target) { var first = group.items.filter(function (x) { return x.m || x.x; })[0]; target = newPerson(first.x.m.name, first.x.m, d, first.x.kind); }
     group.items.forEach(function (x) {
-      if (x.kind === 'row') { if (x.x.m.person !== target.id) linkRow(x.x.m, target); return; }
+      if (x.kind === 'row') { if (x.x.m.person !== target.id) linkRow(x.x.m, target, x.x.kind); return; }
       var p = x.p; if (p === target) return;
-      ['photo', 'course', 'university', 'chapter', 'bio', 'link'].forEach(function (k) { if (p[k] && !target[k]) target[k] = p[k]; });
+      if (p.bio && target.bio && target.bio.indexOf(p.bio) < 0) target.bio += '\n\n' + p.bio;
+      ['title', 'photo', 'course', 'university', 'chapter', 'bio', 'link'].forEach(function (k) { if (p[k] && !target[k]) target[k] = p[k]; });
       var fn = (target.formerNames || []).concat(p.formerNames || []); if (PP.key(p.name) !== PP.key(target.name)) fn.push(p.name);
       target.formerNames = fn.filter(function (v, i, a) { return v && a.indexOf(v) === i && PP.key(v) !== PP.key(target.name); }); if (!target.formerNames.length) delete target.formerNames;
       allRows(d).forEach(function (r) { if (r.m.person === p.id) { if (p.photo && p.photo !== target.photo && !r.m.sessionPhoto) r.m.sessionPhoto = p.photo; r.m.person = target.id; } });
@@ -1192,7 +1229,7 @@
     var P = peopleData(d), ids = [];
     group.items.forEach(function (x) {
       if (x.kind === 'person') { ids.push(x.p.id); return; }
-      var p = newPerson(x.x.m.name, x.x.m, d); linkRow(x.x.m, p); ids.push(p.id);
+      var p = newPerson(x.x.m.name, x.x.m, d, x.x.kind); linkRow(x.x.m, p, x.x.kind); ids.push(p.id);
     });
     for (var i = 0; i < ids.length; i++) for (var j = i + 1; j < ids.length; j++) P.notSame.push([ids[i], ids[j]]);
     syncPeople(d); markDirty();
@@ -1207,37 +1244,38 @@
     }).filter(function (x) { return x.how; }).sort(function (a, b) { var o = { same: 0, typed: 1, close: 2 }; return o[a.how] - o[b.how] || a.p.name.localeCompare(b.p.name); }).slice(0, 6);
   }
   function rolesLine(id) {
-    var rs = rowsOf(id).sort(function (a, b) { return U.sessionKey(b.s.session) - U.sessionKey(a.s.session); });
+    var rs = rowsOf(id).sort(function (a, b) { return roleKey(b) - roleKey(a); });
     if (!rs.length) return 'No roles yet';
-    var r = rs[0]; return (r.m.office || 'Office not set') + ', ' + whereText(r) + ' ' + (r.s.session || '') + (rs.length > 1 ? ' · +' + (rs.length - 1) + ' more' : '');
+    var r = rs[0]; return roleText(r) + (rs.length > 1 ? ' · +' + (rs.length - 1) + ' more' : '');
   }
   function personMini(p, sub, extra) {
-    return h('div', { class: 'who__card' }, h('span', { class: 'who__pic' }, personPic(p)), h('span', { class: 'who__txt' }, h('b', null, p.name || 'No name'), h('small', null, sub || '')), extra || null);
+    return h('div', { class: 'who__card' }, h('span', { class: 'who__pic' }, personPic(p)), h('span', { class: 'who__txt' }, h('b', null, PP.fullName(p) || 'No name'), h('small', null, sub || '')), extra || null);
   }
-  /* The "Who holds this office?" field on an office row */
+  /* The "Who holds this office?" field on an office row, and "Who is it?" on a standing role (f.standing) */
   function whoField(f, m, ctx) {
+    var st = f.standing;
     var box = h('div', { class: 'field who' });
-    var redraw = function () { syncPeople(); markDirty(); if (ctx && ctx.redraw) ctx.redraw(); else draw(); };
+    var redraw = function () { syncPeople(); markDirty(); if (ctx && ctx.redraw) ctx.redraw(); else { draw(); if (ctx && ctx.onChange) ctx.onChange(f.k); } };
     function draw() {
       box.innerHTML = '';
       box.appendChild(h('span', { class: 'field__label' }, f.l));
       var p = personById(m.person);
       if (p) {
         var others = rowsOf(p.id).filter(function (x) { return x.m !== m; });
-        box.appendChild(personMini(p, [[p.course, p.university].filter(Boolean).join(' · '), others.length ? 'Also ' + others.map(function (x) { return (x.m.office || '?') + (x.s.session !== (ctx && ctx.session) ? ' (' + x.s.session + ')' : ''); }).slice(0, 3).join(', ') + (others.length > 3 ? '…' : '') : ''].filter(Boolean).join(' · '),
+        box.appendChild(personMini(p, [[p.course, p.university].filter(Boolean).join(' · '), others.length ? 'Also ' + others.map(function (x) { return (officeOf(x) || '?') + (x.s.session && x.s.session !== (ctx && ctx.session) ? ' (' + x.s.session + ')' : ''); }).slice(0, 3).join(', ') + (others.length > 3 ? '…' : '') : ''].filter(Boolean).join(' · '),
           h('span', { class: 'row who__act' },
             h('button', { type: 'button', class: 'btn-s', onclick: function () { openPersonEditor(p.id, redraw); } }, 'Edit person'),
-            h('button', { type: 'button', class: 'btn-g', onclick: function () { delete m.person; m.name = ''; m.photo = ''; delete m.sessionPhoto; delete m.main; markDirty(); draw(); } }, 'Someone else'))));
-        box.appendChild(h('span', { class: 'field__help' }, 'Photo, course and details are saved once on the person and shared by all their roles.'));
+            h('button', { type: 'button', class: 'btn-g', onclick: function () { delete m.person; m.name = ''; m.photo = ''; delete m.sessionPhoto; delete m.main; if (st) { delete m.title; delete m.slug; } markDirty(); draw(); if (ctx && ctx.onChange) ctx.onChange(f.k); } }, 'Someone else'))));
+        box.appendChild(h('span', { class: 'field__help' }, (st ? 'Title, photo and bio' : 'Photo, bio and details') + ' are saved once on the person and shared by all their roles.'));
         return;
       }
       if (String(m.name || '').trim()) { // an older row: name typed on the row, not linked yet
         var sug = suggestPeople(m.name);
         box.appendChild(personMini(m, 'Not linked to a person yet'));
         box.appendChild(h('div', { class: 'who__list' }, sug.map(function (x) {
-          return h('button', { type: 'button', class: 'who__opt', onclick: function () { linkRow(m, x.p); redraw(); } }, h('b', null, 'Same as ' + x.p.name), h('small', null, (x.how === 'close' ? 'Similar name · ' : '') + rolesLine(x.p.id)));
+          return h('button', { type: 'button', class: 'who__opt', onclick: function () { linkRow(m, x.p, st); redraw(); } }, h('b', null, 'Same as ' + x.p.name), h('small', null, (x.how === 'close' ? 'Similar name · ' : '') + rolesLine(x.p.id)));
         }), h('button', { type: 'button', class: 'who__opt who__opt--new', onclick: function () {
-          var p2 = newPerson(m.name, m); linkRow(m, p2); redraw(); } }, h('b', null, sug.length ? 'A different person: make a new record' : 'Make a person record for ' + m.name))));
+          var p2 = newPerson(m.name, m, null, st); linkRow(m, p2, st); redraw(); } }, h('b', null, sug.length ? 'A different person: make a new record' : 'Make a person record for ' + m.name))));
         return;
       }
       var q = h('input', { type: 'search', placeholder: 'Type their name…', autocomplete: 'off', class: 'who__q' });
@@ -1245,13 +1283,13 @@
       var show = function () {
         list.innerHTML = ''; var t = q.value.trim(); if (t.length < 2) return;
         var sug = suggestPeople(t), same = sug.filter(function (x) { return x.how === 'same'; });
-        sug.forEach(function (x) { list.appendChild(h('button', { type: 'button', class: 'who__opt', onclick: function () { linkRow(m, x.p); redraw(); } }, h('span', { class: 'who__pic who__pic--s' }, personPic(x.p)), h('span', null, h('b', null, x.p.name), h('small', null, (x.how === 'close' ? 'Similar name · ' : '') + rolesLine(x.p.id))), h('span', { class: 'pill pill--b' }, 'Use this person'))); });
+        sug.forEach(function (x) { list.appendChild(h('button', { type: 'button', class: 'who__opt', onclick: function () { linkRow(m, x.p, st); redraw(); } }, h('span', { class: 'who__pic who__pic--s' }, personPic(x.p)), h('span', null, h('b', null, x.p.name), h('small', null, (x.how === 'close' ? 'Similar name · ' : '') + rolesLine(x.p.id))), h('span', { class: 'pill pill--b' }, 'Use this person'))); });
         if (same.length) list.appendChild(h('p', { class: 'who__warn' }, 'Someone called ' + same[0].p.name + ' is already on record. Use them, unless this is a different person.'));
-        list.appendChild(h('button', { type: 'button', class: 'who__opt who__opt--new', onclick: function () { var p3 = newPerson(t); linkRow(m, p3); redraw(); openPersonEditor(p3.id, redraw); } }, h('b', null, '+ New person called "' + t + '"')));
+        list.appendChild(h('button', { type: 'button', class: 'who__opt who__opt--new', onclick: function () { var p3 = newPerson(t, null, null, st); linkRow(m, p3, st); redraw(); openPersonEditor(p3.id, redraw); } }, h('b', null, '+ New person called "' + t + '"')));
       };
       q.oninput = show;
       box.appendChild(q); box.appendChild(list);
-      box.appendChild(h('span', { class: 'field__help' }, 'Leave empty if the office is vacant: it will not show on the website.'));
+      box.appendChild(h('span', { class: 'field__help' }, st ? 'Search first: a past executive is already on record. For someone new, type the name with title, e.g. Dr. Funmi Adeyemi.' : 'Leave empty if the office is vacant: it will not show on the website.'));
     }
     draw();
     return box;
@@ -1262,49 +1300,62 @@
     var esc = function (e) { if (e.key === 'Escape' && !document.querySelector('.pick:not(.pperson)')) close(); };
     function show() {
       var p = personById(id); if (!p) return close();
-      var rows = rowsOf(id).sort(function (a, b) { return U.sessionKey(b.s.session) - U.sessionKey(a.s.session) || (a.owner === 'national' ? -1 : 0) - (b.owner === 'national' ? -1 : 0) || a.i - b.i; });
-      var bySess = {}; rows.forEach(function (x) { (bySess[x.s.session] = bySess[x.s.session] || []).push(x); });
+      var rows = rowsOf(id).sort(function (a, b) { return roleKey(b) - roleKey(a) || (a.owner === 'national' ? -1 : 0) - (b.owner === 'national' ? -1 : 0) || a.i - b.i; });
+      var bySess = {}; rows.forEach(function (x) { if (!x.kind) (bySess[x.s.session] = bySess[x.s.session] || []).push(x); });
       var title = h('h2', { class: 'h3', style: { margin: 0, flex: 1 } }, p.name || 'New person');
       var roleRow = function (x) {
-        var group = bySess[x.s.session], isMain = x.m.main || (!group.some(function (y) { return y.m.main; }) && group[0] === x);
+        var group = x.kind ? [] : bySess[x.s.session], isMain = x.m.main || (!group.some(function (y) { return y.m.main; }) && group[0] === x);
         return h('div', { class: 'prole' },
           group.length > 1 ? h('button', { type: 'button', class: 'prole__star' + (isMain ? ' is-on' : ''), title: isMain ? 'Main role this session' : 'Make this the main role this session', onclick: function () { group.forEach(function (y) { delete y.m.main; }); x.m.main = true; markDirty(); show(); } }, isMain ? '★' : '☆') : h('span', { class: 'prole__star prole__star--none' }),
-          h('button', { type: 'button', class: 'prole__go', onclick: function () { close(); state.focusPerson = { owner: x.owner, session: x.s.session, i: x.i }; go('people', x.owner); } },
-            h('span', { class: 'prole__ses' }, x.s.session || ''), h('b', null, x.m.office || 'Office not set'), h('small', null, whereText(x) + (x.when !== 'past' ? ' · ' + (x.when === 'current' ? 'current' : 'incoming') : ''))));
+          h('button', { type: 'button', class: 'prole__go', onclick: function () { close(); openRole(x); } },
+            h('span', { class: 'prole__ses' }, x.s.session || (x.when === 'current' ? 'Now' : 'Earlier')), h('b', null, officeOf(x) || 'Office not set'), h('small', null, whereText(x) + (x.when !== 'past' ? ' · ' + (x.when === 'current' ? 'current' : 'incoming') : ''))));
       };
       var schema = [
         { k: 'name', t: 'text', l: 'Full name', req: true, h: 'Changing it updates every team they are on.' },
+        { k: 'title', t: 'text', l: 'Title (optional)', half: true, ph: 'e.g. Pastor, Dr.', h: 'Shown on their page, and wherever they serve as patron, adviser, mentor or coordinator.' },
         { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 },
         { k: 'course', t: 'text', l: 'Course (optional)', half: true },
         { k: 'university', t: 'university', l: 'University (optional)', half: true },
         { k: 'chapter', t: 'chapter', l: 'Home chapter (optional)', half: true },
         { k: 'link', t: 'text', l: 'Public link (optional)', half: true, h: 'Only if they want it shown, e.g. their LinkedIn. No phone numbers.' },
-        { k: 'bio', t: 'textarea', l: 'Short bio (optional)', h: 'One or two sentences for their page on the website.' },
+        { k: 'bio', t: 'textarea', l: 'Bio (optional)', h: 'For their page on the website. One or two sentences is enough; leave an empty line to start a new paragraph.' },
         { k: 'formerNames', t: 'strings', l: 'Earlier names (optional)', h: 'Kept for searching in the console only. Not shown on the website.' }];
       var box = h('div', { class: 'pick__box pedit__box' },
         h('div', { class: 'row' }, title, h('span', { class: 'muted small' }, 'Web page: /people/' + p.id + '/'), h('button', { type: 'button', class: 'btn-p', onclick: close }, 'Done')),
-        h('div', { class: 'proles' }, h('h3', { class: 'h4' }, 'Roles · ' + rows.length, rows.length > 1 ? h('span', { class: 'muted small' }, '  ★ = main role, shown first on their card') : null), rows.length ? rows.map(roleRow) : h('p', { class: 'muted' }, 'No roles yet. Add them to an office on a team, or below.'),
-          addRoleBox(p, show)),
+        h('div', { class: 'proles' }, h('h3', { class: 'h4' }, 'Roles · ' + rows.length, Object.keys(bySess).some(function (k) { return bySess[k].length > 1; }) ? h('span', { class: 'muted small' }, '  ★ = main role, shown first on their card') : null), rows.length ? rows.map(roleRow) : h('p', { class: 'muted' }, 'No roles yet. Add them to an office on a team, or below.'),
+          addRoleBox(p, show, close)),
         h('h3', { class: 'h4', style: { margin: '.4rem 0 0' } }, 'Details'),
         form(schema, p, { onChange: function (k) { if (k === 'name') title.textContent = p.name || 'New person'; } }),
         h('div', { class: 'row row--between pedit__foot' },
           h('button', { type: 'button', class: 'btn-g', onclick: function () { mergeInto(p, show); } }, 'Same person as someone else…'),
-          rows.length ? h('span', { class: 'muted small' }, 'To remove a role, open it and choose "Someone else" or remove the office.') :
+          rows.length ? h('span', { class: 'muted small' }, 'To remove a role, open it and choose "Someone else" or remove it.') :
             h('button', { type: 'button', class: 'btn-s btn-s--danger', style: { marginTop: 0 }, onclick: function () { if (confirm('Delete ' + (p.name || 'this person') + '? They have no roles.')) { var P = peopleData(); P.people.splice(P.people.indexOf(p), 1); P.notSame = P.notSame.filter(function (pr) { return pr.indexOf(p.id) < 0; }); markDirty(); close(); } } }, 'Delete person')));
       if (ov) ov.replaceChild(box, ov.firstChild); else { ov = h('div', { class: 'pick pedit pperson', onclick: function (e) { if (e.target === ov) close(); } }, box); document.body.appendChild(ov); document.addEventListener('keydown', esc); }
     }
     show();
   }
   /* Add a role from the person's side: pick a team, a session and an office (a vacant one, or a new one) */
-  function addRoleBox(p, redraw) {
+  function addRoleBox(p, redraw, close) {
     var wrap = h('details', { class: 'prole-add' }, h('summary', null, '+ Add a role'));
     var teamSel = h('select', null, optionNodes([['national', 'National executives']].concat(chapterOptions())));
     var sessSel = h('select'), offSel = h('select'), newOff = h('input', { type: 'text', placeholder: 'Office, e.g. Welfare Secretary', hidden: true });
     var sessionsOf = function (o) { return o === 'national' ? (state.data.leadership.national || []) : ((state.data.chapters[o] || {}).executives || []); };
-    var fillSess = function () { var ss = sessionsOf(teamSel.value).slice().sort(function (a, b) { return U.sessionKey(b.session) - U.sessionKey(a.session); }); sessSel.innerHTML = ''; ss.forEach(function (s, i) { sessSel.appendChild(h('option', { value: String(i) }, s.session || '(no name)')); }); sessSel._list = ss; fillOff(); };
-    var fillOff = function () { var s = (sessSel._list || [])[+sessSel.value]; offSel.innerHTML = ''; ((s && s.members) || []).forEach(function (m, i) { if (!m.person && !String(m.name || '').trim()) offSel.appendChild(h('option', { value: String(i) }, (m.office || 'Office') + ' (vacant)')); }); offSel.appendChild(h('option', { value: 'new' }, '+ A new office…')); newOff.hidden = offSel.value !== 'new'; };
+    var fillSess = function () { var ss = sessionsOf(teamSel.value).slice().sort(function (a, b) { return U.sessionKey(b.session) - U.sessionKey(a.session); }); sessSel.innerHTML = ''; ss.forEach(function (s, i) { sessSel.appendChild(h('option', { value: String(i) }, s.session || '(no name)')); }); sessSel._list = ss; sessSel.appendChild(h('option', { value: 'standing' }, teamSel.value === 'national' ? 'Coordinator or Grand Patron' : 'Patron, adviser or mentor')); fillOff(); };
+    var standingOpts = function () { return teamSel.value !== 'national' ? [['mentor', 'Executive Mentor'], ['staff', 'Staff Adviser'], ['patron', 'Patron'], ['grand', 'Grand Patron (GBM pastor in the town)']] : [['coordinator', 'National Coordinator']].concat((state.data.leadership.grandPatron || {}).name ? [] : [['grandPatron', 'National Grand Patron']]); };
+    var fillOff = function () { if (sessSel.value === 'standing') { offSel.innerHTML = ''; optionNodes(standingOpts()).forEach(function (o) { offSel.appendChild(o); }); newOff.hidden = true; return; } var s = (sessSel._list || [])[+sessSel.value]; offSel.innerHTML = ''; ((s && s.members) || []).forEach(function (m, i) { if (!m.person && !String(m.name || '').trim()) offSel.appendChild(h('option', { value: String(i) }, (m.office || 'Office') + ' (vacant)')); }); offSel.appendChild(h('option', { value: 'new' }, '+ A new office…')); newOff.hidden = offSel.value !== 'new'; };
     teamSel.onchange = fillSess; sessSel.onchange = fillOff; offSel.onchange = function () { newOff.hidden = offSel.value !== 'new'; };
+    var addStandingRole = function () {
+      var L = state.data.leadership, v = offSel.value, row;
+      if (v === 'coordinator') { L.coordinators = L.coordinators || []; L.coordinators.unshift(row = { current: false, from: '', to: '', message: '' }); }
+      else if (v === 'grandPatron') row = L.grandPatron = {};
+      else { var c = state.data.chapters[teamSel.value]; c.advisers = c.advisers || []; c.advisers.push(row = { role: v }); }
+      var kind = v === 'coordinator' || v === 'grandPatron' ? v : 'adviser';
+      linkRow(row, p, kind); syncPeople(); markDirty();
+      if (v === 'coordinator') { close(); go('people', 'coordinators'); toast('Added. Enter the years, and tick Current if they serve now.'); return; }
+      toast('Added: ' + (v === 'grandPatron' ? 'National Grand Patron' : PP.adviserRole(row)) + '.'); redraw();
+    };
     var add = h('button', { type: 'button', class: 'btn-s', onclick: function () {
+      if (sessSel.value === 'standing') { addStandingRole(); return; }
       var s = (sessSel._list || [])[+sessSel.value]; if (!s) { toast('That team has no academic session yet. Start one in its Leaders page first.', 'warn'); return; }
       s.members = s.members || [];
       var m;
@@ -1328,8 +1379,8 @@
     var groups = duplicates();
     var exact = groups.filter(function (g) { return g.exact; });
     var entry = function (x) {
-      if (x.kind === 'person') { var rs = rowsOf(x.p.id); return personMini(x.p, rs.length ? rs.map(function (r) { return (r.m.office || '?') + ', ' + whereText(r) + ' ' + r.s.session; }).join(' · ') : 'No roles'); }
-      return personMini(x.x.m, (x.x.m.office || '?') + ', ' + whereText(x.x) + ' ' + x.x.s.session + ' · not linked yet');
+      if (x.kind === 'person') { var rs = rowsOf(x.p.id); return personMini(x.p, rs.length ? rs.map(roleText).join(' · ') : 'No roles'); }
+      return personMini(x.x.m, roleText(x.x) + ' · not linked yet');
     };
     var card = function (g) {
       var recs = g.items.filter(function (x) { return x.kind === 'person'; });
@@ -1340,7 +1391,7 @@
       return h('section', { class: 'panel dup' }, h('div', { class: 'row row--between' }, h('b', null, g.exact ? 'Same name' : 'Similar names'), h('span', { class: 'muted small' }, g.items.length + ' entries')),
         h('div', { class: 'dup__list' }, g.items.map(entry)), keepSel,
         h('div', { class: 'row' },
-          h('button', { type: 'button', class: 'btn-p', onclick: function () { var t = mergeGroup(g, keep); if (!recs.length && keepName && t.name !== keepName) { t.formerNames = (t.formerNames || []).concat([t.name]); t.name = keepName; syncPeople(); } toast('Joined into ' + t.name + '. Publish to put it live.'); render(); } }, 'Same person: join'),
+          h('button', { type: 'button', class: 'btn-p', onclick: function () { var t = mergeGroup(g, keep); if (!recs.length && keepName) keepName = g.items.some(function (x) { return x.kind === 'row' && x.x.kind && x.name === keepName; }) ? PP.splitTitle(keepName).name : keepName; if (!recs.length && keepName && t.name !== keepName) { t.formerNames = (t.formerNames || []).concat([t.name]); t.name = keepName; syncPeople(); } toast('Joined into ' + t.name + '. Publish to put it live.'); render(); } }, 'Same person: join'),
           h('button', { type: 'button', class: 'btn-g', onclick: function () { notSameGroup(g); toast('Kept apart. They won\'t be suggested again.'); render(); } }, 'Not the same')));
     };
     return [h('p', { class: 'muted' }, groups.length ? 'These names look alike. Join entries that are the same person, so their roles show together and their photo is shared. Nothing is joined until you say so.' : 'No possible duplicates. Everyone is one person on record.'),
@@ -1366,22 +1417,22 @@
   }
   function everyoneView() {
     var all = null, items = function () { return all || (all = everyone()); };
-    var sessOpts = function () { return allRows().map(function (x) { return x.s.session; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort().reverse().map(function (s) { return [s, s]; }); };
+    var sessOpts = function () { return allRows().filter(function (x) { return !x.kind; }).map(function (x) { return x.s.session; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).sort().reverse().map(function (s) { return [s, s]; }); };
     var open = function (it) {
       if (it.kind === 'person') return openPersonEditor(it.p.id, function () { all = null; render(); });
-      state.focusPerson = { owner: it.x.owner, session: it.x.s.session, i: it.x.i }; go('people', it.x.owner);
+      openRole(it.x);
     };
     var any = function (it, fn) { return it.rows.some(fn); };
     var whenLabel = { current: 'Current', incoming: 'Incoming', past: 'Past' };
-    var office = function (it) { return it.top ? it.top.m.office || '' : ''; };
-    var sub = function (it) { if (!it.top) return 'No roles yet'; var more = it.rows.length - 1; return it.label + ' · ' + it.top.s.session + (more > 0 ? ' · +' + more + ' more role' + (more > 1 ? 's' : '') : '') + (it.kind === 'row' ? ' · not linked' : ''); };
+    var office = function (it) { return it.top ? officeOf(it.top) : ''; };
+    var sub = function (it) { if (!it.top) return 'No roles yet'; var more = it.rows.length - 1; return it.label + (it.top.s.session ? ' · ' + it.top.s.session : '') + (more > 0 ? ' · +' + more + ' more role' + (more > 1 ? 's' : '') : '') + (it.kind === 'row' ? ' · not linked' : ''); };
     var dupN = duplicates().length;
     return [dupN ? h('div', { class: 'notice-c' }, h('b', null, dupN + ' possible duplicate' + (dupN > 1 ? 's' : '')), ' Some names look alike. ', h('button', { type: 'button', class: 'btn-s', onclick: function () { go('people', 'duplicates'); } }, 'Review')) : null, listKit({
       key: 'everyone', noun: 'people', items: items, id: function (it) { return it.kind === 'person' ? 'p:' + it.p.id : it.x.owner + '|' + it.x.s.session + '|' + it.x.i; },
-      text: function (it) { return [it.name, it.kind === 'person' ? (it.p.formerNames || []).join(' ') : '', it.kind === 'person' ? [it.p.course, it.p.university].join(' ') : ''].concat(it.rows.map(function (x) { return [x.m.office, x.m.group, x.where.label, x.where.uni, x.m.university, x.m.course, x.m.level, x.s.session].join(' '); })).join(' '); },
+      text: function (it) { return [it.name, it.kind === 'person' ? (it.p.formerNames || []).join(' ') : '', it.kind === 'person' ? [it.p.title, it.p.course, it.p.university].join(' ') : ''].concat(it.rows.map(function (x) { return [officeOf(x), x.m.group, x.where.label, x.where.uni, x.m.university, x.m.course, x.m.level, x.s.session].join(' '); })).join(' '); },
       placeholder: 'Search names, offices, courses…',
       filters: [
-        { k: 'sess', all: 'All sessions', def: 'current', options: function () { return [['current', 'Current teams'], ['incoming', 'Incoming teams'], ['Academic session', sessOpts()]]; }, test: function (it, v) { return any(it, function (x) { return v === 'current' || v === 'incoming' ? x.when === v : x.s.session === v; }); } },
+        { k: 'sess', all: 'All sessions', def: 'current', options: function () { return [['current', 'Serving now'], ['incoming', 'Incoming teams'], ['Academic session', sessOpts()]]; }, test: function (it, v) { return any(it, function (x) { return v === 'current' || v === 'incoming' ? x.when === v : x.s.session === v; }); } },
         { k: 'uni', all: 'All universities', options: uniOptions, test: function (it, v) { return any(it, function (x) { return x.where.uni === v; }); } },
         { k: 'ch', all: 'All chapters + national', options: function () { return [['national', 'National executives']].concat(chapterOptions()); }, test: function (it, v) { return any(it, function (x) { return x.owner === v; }); } },
         { k: 'show', all: 'People and vacant offices', def: 'named', options: [['named', 'People only'], ['nophoto', 'People with no photo'], ['photo', 'People with a photo'], ['multi', 'People with more than one role'], ['unlinked', 'Not linked to a person yet'], ['vacant', 'Vacant offices']],
@@ -1394,7 +1445,7 @@
         ['sess', 'Newest session', function (a, b) { return (b.top ? U.sessionKey(b.top.s.session) : 0) - (a.top ? U.sessionKey(a.top.s.session) : 0) || a.label.localeCompare(b.label); }], ['-sess', 'Oldest session', function (a, b) { return (a.top ? U.sessionKey(a.top.s.session) : 0) - (b.top ? U.sessionKey(b.top.s.session) : 0) || a.label.localeCompare(b.label); }, 1]],
       views: [['grid', 'Photos', 'photo'], ['table', 'Table', 'list']],
       group: function (it) { return { k: it.top ? it.top.owner : 'none', label: it.label === 'National' ? 'National executives' : it.label, sub: '' }; }, groupLabel: 'By chapter', groupDefault: false, page: 48,
-      empty: 'No executives entered yet.',
+      empty: 'No one entered yet.',
       render: function (view, list, kit) {
         if (view === 'table') return lkTable(list, [
           { l: '', cls: 'lk__pic', cell: function (it) { return h('span', { class: 'lk__avatar' }, personPic({ name: it.name, photo: it.photo })); } },
@@ -1807,7 +1858,7 @@
       add(nm + ' calendar', 'Semester, breaks, services, programmes', function () { go('calendar', slug); }, 'calendar');
       add(nm + ' executives', 'Teams by academic session', function () { go('people', slug); }, 'users');
       (sectionsOf('chapter')).forEach(function (sec) { add(nm + ': ' + sec[0], 'Chapter details', function () { openSection('chapter', sec[0]); go('chapters', slug); }, 'pin'); });
-      (c.advisers || []).forEach(function (a) { add(a.name, ({ grand: 'Grand Patron', staff: 'Staff Adviser', mentor: 'Executive Mentor' }[a.role] || 'Patron') + ' · ' + nm, function () { openSection('chapter', 'Patrons, advisers & mentors'); go('chapters', slug); }, 'user'); });
+      (c.advisers || []).forEach(function (a) { if (a && a.name) add(PP.fullName(a), PP.adviserRole(a) + ' · ' + nm, function () { openSection('chapter', 'Patrons, advisers & mentors'); go('chapters', slug); }, 'user'); });
       (c.executives || []).forEach(function (se) { (se.members || se.people || []).forEach(function (p, i) { if (p.name) add(p.name, (p.office || 'Executive') + ' · ' + nm + ' ' + (se.session || ''), function () { state.focusPerson = { owner: slug, session: se.session, i: i }; go('people', slug); }, 'user'); }); });
     });
     var L = d.leadership || {};
@@ -2362,16 +2413,16 @@
     } else if (sub === 'duplicates') {
       body = duplicatesView();
     } else if (sub === 'coordinators') {
-      body = [h('p', { class: 'muted' }, 'To add a new National Coordinator: add them, tick "Current", and enter the year the previous coordinator finished. The previous coordinator moves to "Previous National Coordinators" automatically.'),
-        h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'National Grand Patron'), h('p', { class: 'muted' }, 'The General Overseer of Grace Bible Mission. Shown at the top of the Leadership page and the structure chart on the About page once a name is entered.'),
-          form(S.grandPatron, (L.grandPatron = L.grandPatron || { title: '', name: '', photo: '' }))),
+      body = [h('p', { class: 'muted' }, 'To add a new National Coordinator: add them, choose the person (a past executive is already on record), tick "Current", and enter the year the previous coordinator finished. The previous coordinator moves to "Previous National Coordinators" automatically.'),
+        h('section', { class: 'panel' }, h('h2', { class: 'h3' }, 'National Grand Patron'), h('p', { class: 'muted' }, 'The General Overseer of Grace Bible Mission. Shown at the top of the Leadership page and the structure chart on the About page once a person is chosen.'),
+          form(S.grandPatron, (L.grandPatron = L.grandPatron || {}), { redraw: render })),
         h('section', { class: 'panel' }, field({ k: 'coordinatorIntro', t: 'textarea', l: 'About the office of National Coordinator' }, L)),
         L.coordinators.map(function (p, i) {
           return h('section', { class: 'panel' }, h('div', { class: 'row row--between' }, h('h2', { class: 'h3' }, (p.title ? p.title + ' ' : '') + (p.name || 'New coordinator'), p.current ? h('span', { class: 'pill pill--r' }, 'Current') : h('span', { class: 'pill' }, 'Previous')),
             h('button', { class: 'icon-btn icon-btn--danger', onclick: function () { if (confirm('Remove ' + (p.name || 'this coordinator') + '?')) { L.coordinators.splice(i, 1); markDirty(); render(); } } }, '✕')),
-            form(S.coordinator, p, { onChange: function (k, v) { if (k === 'current' && v) { L.coordinators.forEach(function (o) { if (o !== p) o.current = false; }); markDirty(); render(); } } }));
+            form(S.coordinator, p, { redraw: render, onChange: function (k, v) { if (k === 'current' && v) { L.coordinators.forEach(function (o) { if (o !== p) o.current = false; }); markDirty(); render(); } } }));
         }),
-        h('button', { class: 'btn-s', onclick: function () { L.coordinators.unshift({ title: 'Pastor', name: '', current: false, from: '', to: '', photo: '', bio: '', message: '' }); markDirty(); render(); } }, '+ Add a National Coordinator')];
+        h('button', { class: 'btn-s', onclick: function () { L.coordinators.unshift({ title: 'Pastor', name: '', current: false, from: '', to: '', photo: '', message: '' }); markDirty(); render(); } }, '+ Add a National Coordinator')];
     } else {
       var isNat = sub === 'national';
       var owner = isNat ? L : state.data.chapters[sub];

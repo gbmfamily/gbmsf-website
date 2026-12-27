@@ -9,7 +9,14 @@
   const PERSON_FIELDS = ['name', 'course', 'university', 'chapter'];
 
   /* "Pastor Dr. Oreoluwa  Otitoola" → "oreoluwa otitoola"; key() sorts the words so "Otitoola Oreoluwa" matches too */
-  const TITLES = /^(pastor|pst|dr|rev|mr|mrs|ms|miss|bro|sis|brother|sister|prof|engr|barr)\.?\s+/i;
+  const TITLES = /^(pastor|pst|dr|rev|reverend|mr|mrs|ms|miss|bro|sis|brother|sister|prof|professor|engr|barr|arc|deacon|deaconess|dcn|dcns|evang|evangelist)\.?\s+/i;
+  /** "Pastor Dr. Kehinde Oketola" → { title: 'Pastor Dr.', name: 'Kehinde Oketola' }. Left whole if what remains is not a plain name ("Pastor & Mrs Ojo"). */
+  function splitTitle(full) {
+    const s = String(full || '').replace(/\s+/g, ' ').trim(), t = [];
+    let rest = s, m;
+    while ((m = rest.match(TITLES))) { t.push(m[0].trim()); rest = rest.slice(m[0].length); }
+    return t.length && /^[^\s\d&(.,]/.test(rest) && !/^(and|&)\s/i.test(rest) ? { title: t.join(' '), name: rest } : { title: '', name: s };
+  }
   function norm(name) {
     let s = String(name || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9\s-]+/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
     let o; do { o = s; s = s.replace(TITLES, ''); } while (s !== o);
@@ -72,8 +79,28 @@
     out.personObj = p;
     return out;
   }
+  /* Standing roles (1.55.0): patrons, advisers, mentors, coordinators. They run from year to year, not by session. */
+  const ADVISER_ROLES = { grand: 'Grand Patron', patron: 'Patron', staff: 'Staff Adviser', mentor: 'Executive Mentor' };
+  const adviserRole = (r) => ADVISER_ROLES[r && r.role] || 'Patron';
+  /** Finished serving: a year is entered in "Finished serving" */
+  const ended = (r) => /\d{4}/.test(String((r && r.to) || ''));
+  /** "Since 2027", "2019 – 2024", or '' when no years are entered */
+  function years(from, to, now) {
+    const f = String(from || '').trim(), t = now ? '' : String(to || '').trim();
+    return f && t ? f + ' – ' + t : f ? (now ? 'Since ' + f : 'From ' + f) : t ? 'Until ' + t : '';
+  }
+  /** A standing role's row with its person's details filled in */
+  function resolveStanding(row, byId) {
+    const out = resolve(row, byId), p = out.personObj;
+    if (!p) return out;
+    out.title = p.title || '';
+    out.bio = p.bio || row.bio || '';
+    out.link = p.link || '';
+    return out;
+  }
+  const fullName = (p) => (p && p.name ? (p.title ? p.title + ' ' : '') + p.name : '');
   /** Same person? Rows with a person id compare by id; older rows without one never count as the same. */
   const who = (r) => r.personId || null;
 
-  G.people = { norm, key, words, blocks, likeness, typed, dist, index, newId, resolve, who, PERSON_FIELDS };
+  G.people = { norm, key, words, blocks, likeness, typed, dist, index, newId, resolve, resolveStanding, splitTitle, fullName, adviserRole, ADVISER_ROLES, ended, years, who, PERSON_FIELDS };
 })((typeof globalThis !== 'undefined' ? globalThis : self).GBMSF = (typeof globalThis !== 'undefined' ? globalThis : self).GBMSF || {});

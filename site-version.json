@@ -1,5 +1,5 @@
 {
-  "version": "1.54.0",
+  "version": "1.55.0",
   "installed": [
     {
       "version": "1.0.0",
@@ -612,6 +612,12 @@
       "title": "Executive Mentors",
       "installedAt": "2026-12-27T11:13:55.953Z",
       "files": 4
+    },
+    {
+      "version": "1.55.0",
+      "title": "One person, every role",
+      "installedAt": "2026-12-27T11:36:22.378Z",
+      "files": 8
     }
   ]
 }

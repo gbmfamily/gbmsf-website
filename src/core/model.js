@@ -99,9 +99,15 @@
   const team = (members, PI) => (members || []).filter(Boolean).map((r) => G.people.resolve(r, PI.byId)).filter((m) => String(m.name || '').trim());
   /* Join everyone's roles up (1.35.0): the same person on several teams or sessions is one person.
      Each row gets `also` (their other roles in the same session), `isMain` and `path` (profile page);
-     each session gets `persons` (each person once, at their main role). Returns the profile list. */
-  function linkPeople(teams, PI) {
-    const roles = {};
+     each session gets `persons` (each person once, at their main role). Returns the profile list.
+     `standing` (1.55.0) = patrons, advisers, mentors, coordinators: rows with office, where, teamPath, session (years) and now. */
+  function linkPeople(teams, PI, standing) {
+    const roles = {}, stands = {};
+    (standing || []).forEach((r) => {
+      r.standing = true; r.whereLabel = r.where ? r.where.title : '';
+      const id = G.people.who(r); if (!id) return;
+      (stands[id] = stands[id] || []).push(r); roles[id] = roles[id] || [];
+    });
     teams.forEach((t) => t.s.people.forEach((p, i) => {
       p.session = t.s.session; p.sessionSlug = t.s.slug; p.where = t.where; p.teamPath = t.path; p.order = i; p.teamCurrent = !!t.s.current;
       p.whereLabel = t.where ? t.where.title : 'National';
@@ -110,8 +116,9 @@
     }));
     const profiles = [];
     Object.keys(roles).forEach((id) => {
-      const rs = roles[id], person = PI.byId[id];
-      const path = '/people/' + id + '/';
+      const rs = roles[id], person = PI.byId[id], st = stands[id] || [], stNow = st.filter((r) => r.now);
+      const own = st.find((r) => r.ownPath); // a National Coordinator already has a profile page: it is their one page
+      const path = own ? own.ownPath : '/people/' + id + '/';
       const bySess = {};
       rs.forEach((r) => { (bySess[U.sessionKey(r.session) + '|' + r.session] = bySess[U.sessionKey(r.session) + '|' + r.session] || []).push(r); });
       Object.keys(bySess).forEach((k) => {
@@ -119,11 +126,18 @@
         const main = list.find((r) => r.main) || list[0];
         list.forEach((r) => { r.isMain = r === main; r.path = path; r.also = list.filter((x) => x !== r).map((x) => ({ office: x.office, where: x.where === r.where ? '' : x.whereLabel })); });
       });
+      /* Roles held today, on teams and standing, show as "Also …" beside each other */
+      const mention = (x, r) => ({ office: x.office, where: !x.whereLabel || x.where === r.where ? '' : x.whereLabel });
+      rs.filter((r) => r.teamCurrent).forEach((r) => { r.also = r.also.concat(stNow.map((x) => mention(x, r))); });
+      st.forEach((r) => { r.path = path; r.also = r.now ? stNow.concat(rs.filter((x) => x.teamCurrent)).filter((x) => x !== r).map((x) => mention(x, r)) : []; });
       const sorted = rs.slice().sort((a, b) => U.sessionKey(b.session) - U.sessionKey(a.session) || (a.isMain ? -1 : 0) - (b.isMain ? -1 : 0) || (a.where ? 1 : 0) - (b.where ? 1 : 0) || a.order - b.order);
-      const latest = sorted[0];
+      const latest = sorted[0] || st[0];
+      const all = sorted.concat(st).map((r, i) => ({ r, i, k: r.standing ? (r.now ? 9999 : U.sessionKey(r.to) || U.sessionKey(r.from)) : U.sessionKey(r.session) })).sort((a, b) => b.k - a.k || a.i - b.i).map((x) => x.r);
+      const teamMain = sorted.find((r) => r.isMain && r.session === latest.session);
+      const main = stNow.find((r) => !r.where) || (teamMain && teamMain.teamCurrent ? teamMain : null) || stNow[0] || (all[0].standing ? all[0] : teamMain) || latest;
       const homeCh = person.chapter && person.chapter !== 'national' ? person.chapter : (sorted.find((r) => r.where) || {}).where;
-      profiles.push({ id, path, name: person.name, photo: latest.photo || person.photo || '', course: person.course || '', university: person.university || '', bio: person.bio || '', link: person.link || '',
-        chapter: typeof homeCh === 'string' ? homeCh : (homeCh ? homeCh.slug : ''), level: latest.level || '', current: rs.some((r) => r.teamCurrent), main: sorted.find((r) => r.isMain && r.session === latest.session) || latest, roles: sorted });
+      profiles.push({ id, path, name: person.name, title: person.title || '', photo: main.photo || person.photo || '', course: person.course || '', university: person.university || '', bio: person.bio || '', link: person.link || '',
+        chapter: typeof homeCh === 'string' ? homeCh : (homeCh ? homeCh.slug : ''), level: main.level || '', current: rs.some((r) => r.teamCurrent) || stNow.length > 0, main, roles: all, ownPage: !!own });
     });
     teams.forEach((t) => {
       const seen = {};
@@ -201,10 +215,10 @@
     });
 
     const L = raw.leadership || {};
-    const coordinators = (L.coordinators || []).filter((p) => p && (p.name || p.current)).map((p) => Object.assign({}, p)).sort((a, b) => (a.current === true) !== (b.current === true) ? (a.current === true ? -1 : 1) : String(b.from || '').localeCompare(String(a.from || '')));
+    const coordinators = (L.coordinators || []).filter((p) => p && (p.name || p.current)).map((p) => G.people.resolveStanding(p, PI.byId)).sort((a, b) => (a.current === true) !== (b.current === true) ? (a.current === true ? -1 : 1) : String(b.from || '').localeCompare(String(a.from || '')));
     coordinators.forEach((p, i) => {
       p.current = typeof p.current === 'boolean' ? p.current : (!String(p.to || '').trim() || /present/i.test(p.to));
-      p.slug = U.slugify(p.name || 'national-coordinator-' + (i + 1));
+      p.slug = p.slug || U.slugify(p.name || 'national-coordinator-' + (i + 1)); // kept on the row once linked, so the address never moves
       p.path = '/leadership/coordinators/' + p.slug + '/';
       p.years = p.from && (p.to || p.current) ? p.from + ' – ' + (p.current ? 'present' : p.to) : (p.current ? (p.from ? 'Since ' + p.from : 'Present') : (p.from || p.to ? (p.from || '?') + ' – ' + (p.to || '?') : 'Years to be confirmed'));
     });
@@ -214,8 +228,17 @@
     const nc = currentSession(L.national, today);
     const nationalCurrent = (nc && national.find((s) => s.session === nc.session)) || null;
     national.forEach((s) => { s.current = s === nationalCurrent; });
+    const grandPatron = L.grandPatron && L.grandPatron.name ? G.people.resolveStanding(L.grandPatron, PI.byId) : null;
+    /* Standing roles: they join up with each person's offices. Finished ones leave the chapter page but stay on the person's page. */
+    const standing = coordinators.map((p) => Object.assign(p, { office: 'National Coordinator', where: null, teamPath: '/leadership/coordinators/', ownPath: p.name ? p.path : '', now: p.current, session: G.people.years(p.from, p.to, p.current) }))
+      .concat(grandPatron ? [Object.assign(grandPatron, { office: 'National Grand Patron', where: null, teamPath: '/leadership/', now: true, session: '' })] : []);
+    chapters.forEach((c) => {
+      const list = (c.advisers || []).filter((a) => a && String(a.name || '').trim()).map((a) => { const now = !G.people.ended(a); return Object.assign(G.people.resolveStanding(a, PI.byId), { office: G.people.adviserRole(a), where: c, teamPath: c.path, now, session: G.people.years(a.from, a.to, now) }); });
+      standing.push(...list);
+      c.advisers = list.filter((a) => a.now);
+    });
     const people = linkPeople(national.map((s) => ({ s, where: null, path: '/leadership/' + s.slug + '/' }))
-      .concat(...chapters.map((c) => c.sessions.map((s) => ({ s, where: c, path: c.path + 'executives/' + s.slug + '/' })))), PI);
+      .concat(...chapters.map((c) => c.sessions.map((s) => ({ s, where: c, path: c.path + 'executives/' + s.slug + '/' })))), PI, standing);
     const presMember = nationalCurrent && nationalCurrent.people.find((p) => p && /^\s*(national\s+)?president\s*$/i.test(p.office || ''));
     const nationalPresident = presMember ? Object.assign({ session: nationalCurrent.session }, presMember) : null;
 
@@ -294,7 +317,7 @@
       slug: String(l.slug), to: linkTarget(l.to, settings.siteUrl), title: String(l.title || '').trim() || 'GBMSF', description: String(l.description || '').trim(), kicker: String(l.kicker || '').trim(),
       image: String(l.image || '').trim(), chapterObj: l.chapter ? chapterBySlug[l.chapter] || null : null, path: '/link/' + l.slug + '/'
     }));
-    return { links, settings, about, chapters, chapterBySlug, universities, places, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron: (L.grandPatron && L.grandPatron.name) ? L.grandPatron : null, national, nationalCurrent, nationalPresident, people, peopleIndex: PI, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
+    return { links, settings, about, chapters, chapterBySlug, universities, places, unis, resources, resourceCategories, resourceCategoryInfo, resourceCollections, featuredResources, coordinators, currentCoordinator, previousCoordinators, coordinatorIntro: L.coordinatorIntro || '', grandPatron, national, nationalCurrent, nationalPresident, people, peopleIndex: PI, events, upcomingEvents, pastEvents, posts, today, basePath, SHOTS, types };
   }
 
   G.model = { linkSlugOk, linkTarget, prepare, campusInfo, chapterLabel, uniList, findUni, SHOTS, chapterTitle, currentSession, sortSessions, isIncoming, liveSessions, linkPeople };

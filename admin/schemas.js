@@ -125,11 +125,13 @@
         { k: 'from', t: 'text', l: 'Starts from', ph: 'e.g. the main gate', half: true },
         { k: 'url', t: 'url', l: 'Video link', ph: 'https://www.instagram.com/reel/…', half: true }] },
       { k: 'contact', t: 'group', l: 'Contact', fields: [{ k: 'whatsapp', t: 'text', l: 'WhatsApp number', half: true }, { k: 'evangelism', t: 'text', l: 'Evangelism WhatsApp (Scan & Discover)', half: true, h: 'Students who scan a poster here message this number. Empty = the WhatsApp number above.' }, { k: 'phone', t: 'text', l: 'Phone', half: true }, { k: 'email', t: 'text', l: 'Email' }, { k: 'instagram', t: 'text', l: 'Instagram', half: true }, { k: 'facebook', t: 'text', l: 'Facebook', half: true }, { k: 'x', t: 'text', l: 'X', half: true }, { k: 'tiktok', t: 'text', l: 'TikTok', half: true }, { k: 'youtube', t: 'text', l: 'YouTube', half: true, h: 'Social accounts: paste the link or the @name. They show on the chapter page and the letterhead.' }] },
-      { k: 'advisers', t: 'list', l: 'Patrons, advisers & mentors', add: '+ Add a patron, adviser or mentor', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session: update them only when they change.', fields: [
-        { k: 'name', t: 'text', l: 'Name with title', ph: 'e.g. Dr. Funmi Adeyemi or Pastor John Ojo', half: true },
+      { k: 'advisers', t: 'list', l: 'Patrons, advisers & mentors', add: '+ Add a patron, adviser or mentor', item: 'name', h: 'Shown under the team on the chapter page and the executives page. They stay from session to session. When someone finishes, enter the year instead of removing them: they leave the chapter page, and the role stays on their own page.', fields: [
+        { k: 'person', t: 'who', l: 'Who is it?', standing: 'adviser' },
         { k: 'role', t: 'select', l: 'Role', half: true, options: [['patron', 'Patron'], ['grand', 'Grand Patron (GBM pastor in the town)'], ['staff', 'Staff Adviser'], ['mentor', 'Executive Mentor']] },
-        { k: 'detail', t: 'text', l: 'Where they serve (optional)', ph: 'e.g. Department of Nursing Science, or Pastor, GBM Osogbo' },
-        { k: 'photo', t: 'image', l: 'Photo (optional)', shot: 'executive', ratio: 0.8 }] },
+        { k: 'detail', t: 'text', l: 'Where they serve (optional)', ph: 'e.g. Department of Nursing Science, or Pastor, GBM Osogbo', half: true },
+        { k: 'from', t: 'text', l: 'Started serving (year, optional)', ph: '2027', half: true },
+        { k: 'to', t: 'text', l: 'Finished serving (year)', ph: 'leave empty while they serve', half: true },
+        { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this role only (optional)', shot: 'executive', ratio: 0.8, h: 'Leave empty to use their main photo.' }] },
       { k: 'faqs', t: 'list', l: 'Extra questions & answers (optional)', item: 'q', fields: [{ k: 'q', t: 'text', l: 'Question' }, { k: 'a', t: 'textarea', l: 'Answer' }] }
     ],
     meeting: [{ k: 'title', t: 'text', l: 'Programme', ph: 'e.g. Sunday Worship Service' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Starts', half: true }, { k: 'endTime', t: 'time', l: 'Ends', half: true },
@@ -153,15 +155,14 @@
     execSession: session(false, false),
     nationalSession: session(true, true),
     grandPatron: [
-      { k: 'title', t: 'text', l: 'Title', ph: 'Pastor', half: true }, { k: 'name', t: 'text', l: 'Name', half: true },
-      { k: 'photo', t: 'image', l: 'Photo (optional)', shot: 'patron', ratio: 0.8 }],
+      { k: 'person', t: 'who', l: 'Who is the National Grand Patron?', standing: 'grandPatron' },
+      { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this role only (optional)', shot: 'patron', ratio: 0.8, h: 'Leave empty to use their main photo.' }],
     coordinator: [
-      { k: 'title', t: 'text', l: 'Title', ph: 'Pastor', half: true }, { k: 'name', t: 'text', l: 'Name', ph: 'Dr. Kehinde Oketola', half: true },
+      { k: 'person', t: 'who', l: 'Who is it?', standing: 'coordinator' },
       { k: 'current', t: 'bool', l: 'Current National Coordinator', h: 'Tick this for a new coordinator: the previous one moves to "Previous National Coordinators" automatically.' },
       { k: 'from', t: 'text', l: 'Started serving (year)', ph: '2019', half: true }, { k: 'to', t: 'text', l: 'Finished serving (year)', ph: 'leave empty if current', half: true },
-      { k: 'photo', t: 'image', l: 'Photo', shot: 'coordinator', ratio: 0.8 },
-      { k: 'message', t: 'textarea', l: 'Welcome message (shown on the home page for the current coordinator)' },
-      { k: 'bio', t: 'markdown', l: 'Biography' }
+      { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this role only (optional)', shot: 'coordinator', ratio: 0.8, h: 'Leave empty to use their main photo.' },
+      { k: 'message', t: 'textarea', l: 'Welcome message (shown on the home page for the current coordinator)' }
     ],
     event: [
       { k: 'title', t: 'text', l: 'Programme name', req: true },
