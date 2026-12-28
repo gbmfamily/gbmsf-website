@@ -855,3 +855,7 @@ h2[data-group], h2[data-group] + .lead { text-align: center; margin-inline: auto
 .coord-served .served { text-align: left; }
 .role__link { color: inherit; text-decoration: none; }
 .role__link:hover, .role__link:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+/* Each role with its own picture (1.55.1) */
+.served a.served__with { display: flex; align-items: center; gap: .9rem; }
+.served__pic { flex: none; width: 56px; height: 70px; border-radius: 12px; overflow: hidden; display: block; }
+.served__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }

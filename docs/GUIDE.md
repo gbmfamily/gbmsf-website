@@ -39,7 +39,8 @@ Each person is saved **once**: name, title, photo, bio, course, university and h
 - **Fill an office:** open the office → *Who holds this office?* → type their name. If they are already on record, pick **Use this person**. Their photo comes with them; don't upload it again. Only choose **+ New person** for someone new. If the name already exists you will see a warning.
 - **Someone with two offices** (e.g. Cabinet and a department): pick the same person for both offices. On the website they show once in each list, with "Also …" under their office, and their card opens their own page.
 - **Main role:** open the person (Everyone → tap them). Under *Roles*, the ★ marks the role shown first. By default it is the first office on the team (the Cabinet comes first).
-- **Edit details or the photo once:** open the person → *Details*. Every team they are on updates. *Photo for this session only* (on an office) is for a different photo in an older session.
+- **Edit details or the photo once:** open the person → *Details*. Every team they are on updates. 
+- **Pictures at each stage (1.55.1):** when you change someone's *Latest photo*, roles they hold now use the new one and finished roles keep the picture they had. To choose the picture for one role, open the person and tap the small picture beside the role: the latest photo, an earlier one, or a new upload. Their page shows each role with its own picture.
 - **Add a role from the person:** open the person → **+ Add a role** → team, session, office. For a chapter, choose *Patron, adviser or mentor* in the session box. For National, choose *Coordinator or Grand Patron*.
 - **Bio:** open the person → *Details* → *Bio*. It shows on their page, whatever their role.
 - **Title:** Pastor, Dr. and so on go in *Title*. It shows on their page and wherever they serve as patron, adviser, mentor or coordinator, not on their student teams.

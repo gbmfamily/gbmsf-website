@@ -12,7 +12,7 @@
     f.push({ k: 'office', t: 'text', l: 'Office', req: true, h: 'One office per entry. Someone with two offices is picked for both: they still show once, with both roles.' },
       { k: 'person', t: 'who', l: 'Who holds this office?' },
       { k: 'level', t: 'select', l: 'Level this session (optional)', half: true, options: [['', '(not set)'], ['100L', '100L'], ['200L', '200L'], ['300L', '300L'], ['400L', '400L'], ['500L', '500L'], ['600L', '600L'], ['700L', '700L'], ['Postgraduate', 'Postgraduate'], ['Graduate', 'Graduate']] },
-      { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this session only (optional)', shot: 'executive', ratio: 0.8, h: 'Leave empty to use their main photo.' });
+      { k: 'sessionPhoto', t: 'image', fold: true, l: 'Picture at the time (optional)', shot: 'executive', ratio: 0.8, h: 'Leave empty to use their latest photo.' });
     if (withChapter) f.push({ k: 'message', t: 'textarea', l: 'Welcome message (National President only)', h: 'Shown on the home page as the welcome from the National President. Leave empty for the others.' });
     return f;
   };
@@ -131,7 +131,7 @@
         { k: 'detail', t: 'text', l: 'Where they serve (optional)', ph: 'e.g. Department of Nursing Science, or Pastor, GBM Osogbo', half: true },
         { k: 'from', t: 'text', l: 'Started serving (year, optional)', ph: '2027', half: true },
         { k: 'to', t: 'text', l: 'Finished serving (year)', ph: 'leave empty while they serve', half: true },
-        { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this role only (optional)', shot: 'executive', ratio: 0.8, h: 'Leave empty to use their main photo.' }] },
+        { k: 'sessionPhoto', t: 'image', fold: true, l: 'Picture at the time (optional)', shot: 'executive', ratio: 0.8, h: 'Leave empty to use their latest photo.' }] },
       { k: 'faqs', t: 'list', l: 'Extra questions & answers (optional)', item: 'q', fields: [{ k: 'q', t: 'text', l: 'Question' }, { k: 'a', t: 'textarea', l: 'Answer' }] }
     ],
     meeting: [{ k: 'title', t: 'text', l: 'Programme', ph: 'e.g. Sunday Worship Service' }, { k: 'day', t: 'select', l: 'Day', options: DAYS.map(function (d) { return [d, d || '(not fixed)']; }), half: true }, { k: 'time', t: 'time', l: 'Starts', half: true }, { k: 'endTime', t: 'time', l: 'Ends', half: true },
@@ -156,12 +156,12 @@
     nationalSession: session(true, true),
     grandPatron: [
       { k: 'person', t: 'who', l: 'Who is the National Grand Patron?', standing: 'grandPatron' },
-      { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this role only (optional)', shot: 'patron', ratio: 0.8, h: 'Leave empty to use their main photo.' }],
+      { k: 'sessionPhoto', t: 'image', fold: true, l: 'Picture at the time (optional)', shot: 'patron', ratio: 0.8, h: 'Leave empty to use their latest photo.' }],
     coordinator: [
       { k: 'person', t: 'who', l: 'Who is it?', standing: 'coordinator' },
       { k: 'current', t: 'bool', l: 'Current National Coordinator', h: 'Tick this for a new coordinator: the previous one moves to "Previous National Coordinators" automatically.' },
       { k: 'from', t: 'text', l: 'Started serving (year)', ph: '2019', half: true }, { k: 'to', t: 'text', l: 'Finished serving (year)', ph: 'leave empty if current', half: true },
-      { k: 'sessionPhoto', t: 'image', fold: true, l: 'A different photo for this role only (optional)', shot: 'coordinator', ratio: 0.8, h: 'Leave empty to use their main photo.' },
+      { k: 'sessionPhoto', t: 'image', fold: true, l: 'Picture at the time (optional)', shot: 'coordinator', ratio: 0.8, h: 'Leave empty to use their latest photo.' },
       { k: 'message', t: 'textarea', l: 'Welcome message (shown on the home page for the current coordinator)' }
     ],
     event: [

@@ -567,3 +567,9 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .lk-qr svg { display: block; width: 100%; height: auto; }
 .lk-qrrow > div:last-child { flex: 1 1 220px; }
 .mk-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin: -.4rem 0 .9rem; }
+.prole__pic { flex: none; width: 46px; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; text-align: center; }
+.prole__pic .pcard__ph { display: grid; }
+.prole__pic img, .prole__pic .pcard__ph { width: 46px; height: 56px; object-fit: cover; border-radius: 10px; font-size: .95rem; }
+.prole__pic small { font-size: .68rem; color: #0064FF; font-weight: 700; }
+.prole__pic:hover img, .prole__pic:focus-visible img { outline: 2px solid #0064FF; }
+.prole__pic img { display: block; }

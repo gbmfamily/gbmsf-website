@@ -1,5 +1,5 @@
 {
-  "version": "1.55.0",
+  "version": "1.55.1",
   "installed": [
     {
       "version": "1.0.0",
@@ -618,6 +618,12 @@
       "title": "One person, every role",
       "installedAt": "2026-12-27T11:36:22.378Z",
       "files": 8
+    },
+    {
+      "version": "1.55.1",
+      "title": "A picture for each stage",
+      "installedAt": "2026-12-28T20:57:11.000Z",
+      "files": 7
     }
   ]
 }

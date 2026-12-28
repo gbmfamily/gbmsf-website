@@ -347,6 +347,7 @@
     ((d.leadership || {}).national || []).forEach(function (s) { (s.members || []).forEach(function (m) { add(m, (m.office || '') + ', National · ' + (s.session || '')); }); });
     ((d.leadership || {}).coordinators || []).forEach(function (c) { add(c, 'National Coordinator'); });
     add((d.leadership || {}).grandPatron, 'National Grand Patron');
+    ((d.people || {}).people || []).forEach(function (p) { [p.photo].concat(p.photos || []).forEach(function (v, i) { add({ name: p.name, photo: v }, i ? 'Earlier photo' : 'Latest photo'); }); });
     Object.keys(d.chapters || {}).forEach(function (k) { var c = d.chapters[k]; (c.executives || []).forEach(function (s) { (s.members || []).forEach(function (m) { add(m, (m.office || '') + ', ' + (c.shortName || k) + ' · ' + (s.session || '')); }); }); (c.advisers || []).forEach(function (a) { add(a, PP.adviserRole(a) + ', ' + (c.shortName || k)); }); });
     return out;
   }
@@ -1134,6 +1135,30 @@
     });
   }
   /* `standing` (adviser, coordinator, grandPatron): "Pastor Dr. Ada Obi" is saved as title "Pastor Dr." and name "Ada Obi" */
+  /* Pictures at each stage (1.55.1): a finished role keeps the picture it had when the person's photo is changed.
+     p.photos = their earlier photos, so any of them can be chosen for a role. */
+  function photoChanged(p, old) {
+    if (!old || old === p.photo) return [];
+    p.photos = [old].concat(p.photos || []).filter(function (v, i, a) { return v && v !== p.photo && a.indexOf(v) === i; });
+    var kept = rowsOf(p.id).filter(function (x) { return x.when === 'past' && !x.m.sessionPhoto; });
+    kept.forEach(function (x) { x.m.sessionPhoto = old; });
+    syncPeople(); markDirty();
+    return kept;
+  }
+  function photosOf(p) {
+    return [p.photo].concat(p.photos || [], rowsOf(p.id).map(function (x) { return x.m.sessionPhoto; })).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+  }
+  function rolePhoto(x, p, done) {
+    var close = function () { ov.remove(); }, put = function (v) { if (v) x.m.sessionPhoto = v; else delete x.m.sessionPhoto; syncPeople(); markDirty(); close(); done(); };
+    var item = function (v, label, sub, on, pick) { return h('button', { type: 'button', class: 'pick__item' + (on ? ' pick__item--match' : ''), onclick: pick }, v ? h('img', { src: mediaUrl(v), alt: '' }) : h('span', { class: 'pcard__ph' }, initials(p.name)), h('b', null, label), h('small', null, sub)); };
+    var ov = h('div', { class: 'pick', onclick: function (e) { if (e.target === ov) close(); } }, h('div', { class: 'pick__box' },
+      h('div', { class: 'row' }, h('h2', { class: 'h3', style: { margin: 0, flex: 1 } }, 'Picture: ' + (officeOf(x) || 'this role') + (x.s.session ? ', ' + x.s.session : '')), h('button', { type: 'button', class: 'btn-g', onclick: close }, 'Cancel')),
+      h('div', { class: 'pick__grid' }, item(p.photo, 'Latest photo', 'Changes when their photo changes', !x.m.sessionPhoto, function () { put(''); }),
+        photosOf(p).map(function (v) { return item(v, 'Keep this one', v === p.photo ? 'Stays, even if their photo changes' : 'Earlier photo', x.m.sessionPhoto === v, function () { put(v); }); })),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn-s', onclick: function () { pickPhoto(p.name, 0.8).then(function (rel) { if (rel) put(rel); }); } }, 'Upload another picture'),
+        h('button', { type: 'button', class: 'btn-s btn-s--ghost', onclick: function () { choosePeoplePhoto(p.name).then(function (rel) { if (rel) put(rel); }); } }, 'Use a photo already on the site'))));
+    document.body.appendChild(ov);
+  }
   function newPerson(name, from, d, standing) {
     var P = peopleData(d), by = {}, t = standing ? PP.splitTitle(name) : null; P.people.forEach(function (p) { by[p.id] = p; });
     if (t) name = t.name;
@@ -1214,6 +1239,7 @@
       if (x.kind === 'row') { if (x.x.m.person !== target.id) linkRow(x.x.m, target, x.x.kind); return; }
       var p = x.p; if (p === target) return;
       if (p.bio && target.bio && target.bio.indexOf(p.bio) < 0) target.bio += '\n\n' + p.bio;
+      if (p.photos || (p.photo && target.photo && p.photo !== target.photo)) target.photos = (target.photos || []).concat(p.photo || [], p.photos || []).filter(function (v, i, a) { return v && v !== target.photo && a.indexOf(v) === i; });
       ['title', 'photo', 'course', 'university', 'chapter', 'bio', 'link'].forEach(function (k) { if (p[k] && !target[k]) target[k] = p[k]; });
       var fn = (target.formerNames || []).concat(p.formerNames || []); if (PP.key(p.name) !== PP.key(target.name)) fn.push(p.name);
       target.formerNames = fn.filter(function (v, i, a) { return v && a.indexOf(v) === i && PP.key(v) !== PP.key(target.name); }); if (!target.formerNames.length) delete target.formerNames;
@@ -1296,10 +1322,10 @@
   }
   /* One person: details once, every role they hold */
   function openPersonEditor(id, done) {
-    var ov, close = function () { ov.remove(); document.removeEventListener('keydown', esc); syncPeople(); if (done) done(); };
+    var note = null, ov, close = function () { ov.remove(); document.removeEventListener('keydown', esc); syncPeople(); if (done) done(); };
     var esc = function (e) { if (e.key === 'Escape' && !document.querySelector('.pick:not(.pperson)')) close(); };
     function show() {
-      var p = personById(id); if (!p) return close();
+      var p = personById(id), lastPhoto = p && p.photo, top = ov ? ov.firstChild.scrollTop : 0, ovTop = ov ? ov.scrollTop : 0; if (!p) return close();
       var rows = rowsOf(id).sort(function (a, b) { return roleKey(b) - roleKey(a) || (a.owner === 'national' ? -1 : 0) - (b.owner === 'national' ? -1 : 0) || a.i - b.i; });
       var bySess = {}; rows.forEach(function (x) { if (!x.kind) (bySess[x.s.session] = bySess[x.s.session] || []).push(x); });
       var title = h('h2', { class: 'h3', style: { margin: 0, flex: 1 } }, p.name || 'New person');
@@ -1307,13 +1333,14 @@
         var group = x.kind ? [] : bySess[x.s.session], isMain = x.m.main || (!group.some(function (y) { return y.m.main; }) && group[0] === x);
         return h('div', { class: 'prole' },
           group.length > 1 ? h('button', { type: 'button', class: 'prole__star' + (isMain ? ' is-on' : ''), title: isMain ? 'Main role this session' : 'Make this the main role this session', onclick: function () { group.forEach(function (y) { delete y.m.main; }); x.m.main = true; markDirty(); show(); } }, isMain ? '★' : '☆') : h('span', { class: 'prole__star prole__star--none' }),
+          h('button', { type: 'button', class: 'prole__pic', title: 'Picture for this role', 'aria-label': 'Picture for ' + (officeOf(x) || 'this role'), onclick: function () { rolePhoto(x, p, show); } }, personPic({ name: p.name, photo: x.m.sessionPhoto || p.photo }), h('small', null, x.m.sessionPhoto ? 'Kept' : 'Latest')),
           h('button', { type: 'button', class: 'prole__go', onclick: function () { close(); openRole(x); } },
             h('span', { class: 'prole__ses' }, x.s.session || (x.when === 'current' ? 'Now' : 'Earlier')), h('b', null, officeOf(x) || 'Office not set'), h('small', null, whereText(x) + (x.when !== 'past' ? ' · ' + (x.when === 'current' ? 'current' : 'incoming') : ''))));
       };
       var schema = [
         { k: 'name', t: 'text', l: 'Full name', req: true, h: 'Changing it updates every team they are on.' },
         { k: 'title', t: 'text', l: 'Title (optional)', half: true, ph: 'e.g. Pastor, Dr.', h: 'Shown on their page, and wherever they serve as patron, adviser, mentor or coordinator.' },
-        { k: 'photo', t: 'image', l: 'Photo', shot: 'executive', ratio: 0.8 },
+        { k: 'photo', t: 'image', l: 'Latest photo', shot: 'executive', ratio: 0.8, h: 'Used for the roles they hold now. Finished roles keep the picture they had. To change one, tap its picture under Roles.' },
         { k: 'course', t: 'text', l: 'Course (optional)', half: true },
         { k: 'university', t: 'university', l: 'University (optional)', half: true },
         { k: 'chapter', t: 'chapter', l: 'Home chapter (optional)', half: true },
@@ -1324,13 +1351,15 @@
         h('div', { class: 'row' }, title, h('span', { class: 'muted small' }, 'Web page: /people/' + p.id + '/'), h('button', { type: 'button', class: 'btn-p', onclick: close }, 'Done')),
         h('div', { class: 'proles' }, h('h3', { class: 'h4' }, 'Roles · ' + rows.length, Object.keys(bySess).some(function (k) { return bySess[k].length > 1; }) ? h('span', { class: 'muted small' }, '  ★ = main role, shown first on their card') : null), rows.length ? rows.map(roleRow) : h('p', { class: 'muted' }, 'No roles yet. Add them to an office on a team, or below.'),
           addRoleBox(p, show, close)),
+        note && note.length ? h('div', { class: 'notice-c' }, h('b', null, note.length === 1 ? '1 finished role keeps the earlier picture. ' : note.length + ' finished roles keep the earlier picture. '), h('button', { type: 'button', class: 'btn-s', onclick: function () { note.forEach(function (x) { delete x.m.sessionPhoto; }); note = null; syncPeople(); markDirty(); show(); } }, 'Use the new photo there too')) : null,
         h('h3', { class: 'h4', style: { margin: '.4rem 0 0' } }, 'Details'),
-        form(schema, p, { onChange: function (k) { if (k === 'name') title.textContent = p.name || 'New person'; } }),
+        form(schema, p, { onChange: function (k) { if (k === 'photo') { var kept = photoChanged(p, lastPhoto); if (kept.length) note = kept; show(); return; } if (k === 'name') title.textContent = p.name || 'New person'; } }),
         h('div', { class: 'row row--between pedit__foot' },
           h('button', { type: 'button', class: 'btn-g', onclick: function () { mergeInto(p, show); } }, 'Same person as someone else…'),
           rows.length ? h('span', { class: 'muted small' }, 'To remove a role, open it and choose "Someone else" or remove it.') :
             h('button', { type: 'button', class: 'btn-s btn-s--danger', style: { marginTop: 0 }, onclick: function () { if (confirm('Delete ' + (p.name || 'this person') + '? They have no roles.')) { var P = peopleData(); P.people.splice(P.people.indexOf(p), 1); P.notSame = P.notSame.filter(function (pr) { return pr.indexOf(p.id) < 0; }); markDirty(); close(); } } }, 'Delete person')));
       if (ov) ov.replaceChild(box, ov.firstChild); else { ov = h('div', { class: 'pick pedit pperson', onclick: function (e) { if (e.target === ov) close(); } }, box); document.body.appendChild(ov); document.addEventListener('keydown', esc); }
+      box.scrollTop = top; ov.scrollTop = ovTop;
     }
     show();
   }

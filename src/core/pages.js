@@ -338,10 +338,11 @@
   const linkName = (u) => { const h = String(u || '').replace(/^https?:\/\/(www\.)?/i, '').split('/')[0].toLowerCase(); return ({ 'instagram.com': 'Instagram', 'linkedin.com': 'LinkedIn', 'x.com': 'X', 'twitter.com': 'X', 'facebook.com': 'Facebook', 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube' })[h] || 'Website'; };
   /* "Served as": every role on record, newest first. Used on people pages and National Coordinator pages. */
   function servedList(ctx, roles) {
+    const pics = roles.map((r) => r.photo).filter((v, i, a) => v && a.indexOf(v) === i).length > 1; // pictures from different years: show each role's own
     const where = (r) => (r.where ? r.where.title : 'National' + (r.group && r.group !== 'Cabinet' ? ' · ' + r.group : r.group === 'Cabinet' ? ' Cabinet' : '')) + (r.standing && r.detail ? ' · ' + r.detail : '');
     const bySess = []; roles.forEach((r) => { const k = r.session || (r.now ? 'Serving now' : 'Earlier'); let g = bySess.find((x) => x.session === k); if (!g) bySess.push(g = { session: k, roles: [] }); g.roles.push(r); });
     return '<h2 class="served-title">Served as</h2><ol class="served">' + bySess.map((g) => '<li class="served__sess"><span class="served__year">' + esc(g.session) + '</span><ul>' +
-      g.roles.map((r) => '<li><a href="' + ctx.url(r.teamPath) + '"><b>' + esc(r.office || 'Executive') + '</b><small>' + esc(where(r)) + '</small></a></li>').join('') + '</ul></li>').join('') + '</ol>';
+      g.roles.map((r) => '<li><a' + (pics ? ' class="served__with"' : '') + ' href="' + ctx.url(r.teamPath) + '">' + (pics && r.photo ? '<span class="served__pic">' + X.img(ctx, r.photo, r.name + ', ' + (r.session || r.office), 'executive') + '</span>' : '') + '<span><b>' + esc(r.office || 'Executive') + '</b><small>' + esc(where(r)) + '</small></span></a></li>').join('') + '</ul></li>').join('') + '</ol>';
   }
   const personLink = (p) => p.link ? '<p style="margin-top:1rem"><a class="btn btn--ghost btn--sm" href="' + esc(p.link) + '" rel="noopener me">' + esc(linkName(p.link)) + '</a></p>' : '';
   function peoplePages(ctx) {
