@@ -1,5 +1,5 @@
 {
-  "version": "1.55.1",
+  "version": "1.55.2",
   "installed": [
     {
       "version": "1.0.0",
@@ -624,6 +624,12 @@
       "title": "A picture for each stage",
       "installedAt": "2026-12-28T20:57:11.000Z",
       "files": 7
+    },
+    {
+      "version": "1.55.2",
+      "title": "Main picture on a person's page",
+      "installedAt": "2026-12-28T20:57:12.000Z",
+      "files": 5
     }
   ]
 }

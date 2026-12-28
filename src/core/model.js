@@ -136,7 +136,7 @@
       const teamMain = sorted.find((r) => r.isMain && r.session === latest.session);
       const main = stNow.find((r) => !r.where) || (teamMain && teamMain.teamCurrent ? teamMain : null) || stNow[0] || (all[0].standing ? all[0] : teamMain) || latest;
       const homeCh = person.chapter && person.chapter !== 'national' ? person.chapter : (sorted.find((r) => r.where) || {}).where;
-      profiles.push({ id, path, name: person.name, title: person.title || '', photo: ((main.now || main.teamCurrent) && main.photo) || person.photo || main.photo || '', course: person.course || '', university: person.university || '', bio: person.bio || '', link: person.link || '',
+      profiles.push({ id, path, name: person.name, title: person.title || '', photo: person.pagePhoto || main.photo || person.photo || '', course: person.course || '', university: person.university || '', bio: person.bio || '', link: person.link || '',
         chapter: typeof homeCh === 'string' ? homeCh : (homeCh ? homeCh.slug : ''), level: main.level || '', current: rs.some((r) => r.teamCurrent) || stNow.length > 0, main, roles: all, ownPage: !!own });
     });
     teams.forEach((t) => {

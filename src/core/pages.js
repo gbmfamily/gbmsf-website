@@ -393,7 +393,8 @@
       const c2 = crumbs.concat([{ name: p.name || 'National Coordinator', path: p.path }]);
       const meta = '<div class="hero-meta"><span>' + I.calendar + esc(p.years) + '</span></div>' + personLink(p);
       const prof = p.personId && (m.people || []).find((x) => x.id === p.personId), more = prof && prof.roles.some((r) => r.office !== p.office) ? servedList(ctx, prof.roles) : '';
-      const hero = X.pageHero(ctx, { cls: 'hero--split', crumbs: c2, eyebrow: p.current ? 'National Coordinator' : 'Former National Coordinator', title: esc(full(p)), actions: meta, aside: visual(p, false) });
+      const shown = prof && prof.photo ? Object.assign({}, p, { photo: prof.photo }) : p; // the picture chosen for their page
+      const hero = X.pageHero(ctx, { cls: 'hero--split', crumbs: c2, eyebrow: p.current ? 'National Coordinator' : 'Former National Coordinator', title: esc(full(p)), actions: meta, aside: visual(shown, false) });
       const said = p.message ? '<div class="coord-word"><p class="quote">' + esc(p.message) + '</p></div>' : '';
       const story = p.bio ? '<div class="prose coord-bio">' + ctx.md(p.bio) + '</div>' : (said ? '' : '<p class="lead coord-plain">' + esc((p.current ? 'Serving' : 'Served') + ' as National Coordinator of Grace Bible Mission Students\' Fellowship' + (p.from ? (p.current ? ' since ' + p.from : ' from ' + p.from + (p.to ? ' to ' + p.to : '')) : '') + '.') + '</p>');
       const others = m.coordinators.length > 1;

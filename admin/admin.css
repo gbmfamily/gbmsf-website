@@ -573,3 +573,5 @@ small.cal-clash { padding: .15rem .5rem; justify-self: start; }
 .prole__pic small { font-size: .68rem; color: #0064FF; font-weight: 700; }
 .prole__pic:hover img, .prole__pic:focus-visible img { outline: 2px solid #0064FF; }
 .prole__pic img { display: block; }
+.prole--page { border-top: 1px dashed #DAD9EA; padding-top: .6rem; margin-top: .2rem; }
+.prole__go--page { grid-template-columns: 1fr; }
