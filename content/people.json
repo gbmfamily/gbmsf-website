@@ -299,6 +299,13 @@
       "name": "Olufemi Olunlade",
       "photo": "media/2026/dr-olufemi-olunlade-e99p6.jpg",
       "title": "Pastor Dr."
+    },
+    {
+      "id": "faith-james",
+      "name": "Faith James",
+      "formerNames": [],
+      "chapter": "oau",
+      "university": "OAU"
     }
   ],
   "notSame": []
