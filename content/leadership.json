@@ -27,8 +27,8 @@
   "national": [
     {
       "session": "2026/2027",
-      "current": false,
-      "startsOn": "",
+      "current": true,
+      "startsOn": "2026-12-29",
       "theme": "",
       "groupPhoto": "",
       "members": [
@@ -190,7 +190,7 @@
     },
     {
       "session": "2025/2026",
-      "current": true,
+      "current": false,
       "theme": "Shinning Light",
       "groupPhoto": "",
       "note": "The 2025/2026 National Cabinet is the first National Cabinet in GBMSF history.",
