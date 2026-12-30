@@ -200,14 +200,6 @@
       "formerNames": []
     },
     {
-      "id": "omolola-oyebode",
-      "name": "Omolola Oyebode",
-      "formerNames": [],
-      "course": "English Language",
-      "university": "UNILESA",
-      "chapter": "unilesa"
-    },
-    {
       "id": "precious-ajetomobi",
       "name": "Precious Ajetomobi",
       "formerNames": []
@@ -270,7 +262,9 @@
     {
       "id": "valentina-oyebode",
       "name": "Valentina Oyebode",
-      "formerNames": [],
+      "formerNames": [
+        "Omolola Oyebode"
+      ],
       "course": "English Language ",
       "university": "UNILESA",
       "chapter": "unilesa"
