@@ -29,8 +29,8 @@
   "meetings": [
     {
       "title": "Cell Meeting",
-      "day": "Wednesday",
-      "time": "16:30",
+      "day": "",
+      "time": "",
       "id": "cell-meeting"
     }
   ],
@@ -75,12 +75,6 @@
   "faqs": [],
   "dates": [],
   "semesters": [],
-  "breaks": [
-    {
-      "from": "2026-12-27",
-      "to": "",
-      "reason": ""
-    }
-  ],
+  "breaks": [],
   "wayVideos": []
 }

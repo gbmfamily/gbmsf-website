@@ -73,7 +73,9 @@
     {
       "id": "oyindamola-omotosho",
       "name": "Oyindamola Omotosho",
-      "university": "UNIOSUN"
+      "university": "UNIOSUN",
+      "formerNames": [],
+      "course": "Public Health "
     },
     {
       "id": "emmanuel-oduniyi",
@@ -192,12 +194,31 @@
     {
       "id": "christianah-asiyanbi",
       "name": "Christianah Asiyanbi",
-      "formerNames": []
+      "formerNames": [],
+      "photo": "media/2027/christianah-asiyanbi-w7x05.jpg",
+      "course": "Public Health ",
+      "university": "UNILESA",
+      "chapter": "unilesa"
     },
     {
       "id": "miracle-odeh",
       "name": "Miracle Odeh",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Anatomy ",
+      "university": "UNILESA",
+      "chapter": "unilesa"
+    },
+    {
+      "id": "omolola-oyebode",
+      "name": "Omolola Oyebode",
+      "formerNames": [],
+      "course": "English Language",
+      "university": "UNILESA",
+      "chapter": "unilesa",
+      "photo": "",
+      "photos": [
+        "media/2027/omolola-oyebode-ztcif.jpg"
+      ]
     },
     {
       "id": "precious-ajetomobi",
@@ -252,19 +273,20 @@
       "id": "joanna-adegboye",
       "name": "Joanna Adegboye",
       "formerNames": [],
-      "course": "Industrial Design"
+      "course": "Industrial Design",
+      "university": "FUTA"
     },
     {
       "id": "testimony-opeyemi",
       "name": "Testimony Opeyemi",
-      "formerNames": []
+      "formerNames": [],
+      "course": "Mechanical Engineering",
+      "university": "FUTA"
     },
     {
       "id": "valentina-oyebode",
       "name": "Valentina Oyebode",
-      "formerNames": [
-        "Omolola Oyebode"
-      ],
+      "formerNames": [],
       "course": "English Language ",
       "university": "UNILESA",
       "chapter": "unilesa"
@@ -293,13 +315,6 @@
       "name": "Olufemi Olunlade",
       "photo": "media/2026/dr-olufemi-olunlade-e99p6.jpg",
       "title": "Pastor Dr."
-    },
-    {
-      "id": "faith-james",
-      "name": "Faith James",
-      "formerNames": [],
-      "chapter": "oau",
-      "university": "OAU"
     }
   ],
   "notSame": []

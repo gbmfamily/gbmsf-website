@@ -10,10 +10,10 @@
   "phone": "+234 916 065 2059",
   "whatsapp": "+234 916 065 2059",
   "social": {
-    "instagram": "@gbmsf.jesusarmy",
+    "instagram": "@gbmsf.national",
     "facebook": "",
     "x": "",
-    "youtube": "",
+    "youtube": "https://youtube.com/@gbmsf.national?si=QE8wr9svhKeryY9l",
     "tiktok": ""
   },
   "parentLinks": [
@@ -32,7 +32,7 @@
   ],
   "headquarters": "No 1, Grace Bible Mission Street, Oke-Onitii Area, Osogbo, Osun State, Nigeria",
   "homeHeroPhoto": "media/2026/homeherophoto-mixal.jpg",
-  "homeStoryPhoto": "",
+  "homeStoryPhoto": "media/2027/homestoryphoto-9omon.jpg",
   "defaultShareImage": "",
   "github": {
     "owner": "gbmfamily",

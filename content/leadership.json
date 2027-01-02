@@ -27,17 +27,17 @@
   "national": [
     {
       "session": "2026/2027",
-      "current": true,
-      "startsOn": "2026-12-29",
-      "theme": "World Changers || Acts 17:6",
-      "groupPhoto": "",
+      "current": false,
+      "startsOn": "",
+      "theme": "",
+      "groupPhoto": "media/2027/groupphoto-ndyki.jpg",
       "members": [
         {
           "group": "Cabinet",
           "office": "President",
           "name": "Amos Oyeyemi",
           "photo": "media/2026/amos-oyeyemi-5wp8c.jpg",
-          "level": "",
+          "level": "400L",
           "person": "amos-oyeyemi"
         },
         {
@@ -45,7 +45,7 @@
           "office": "Vice President, Administration & Records (General Secretary)",
           "name": "Samuel Adunni",
           "photo": "",
-          "level": "",
+          "level": "400L",
           "person": "samuel-adunni"
         },
         {
@@ -53,7 +53,7 @@
           "office": "Vice President, Spiritual Growth & Missions",
           "name": "Samuel Owoyale",
           "photo": "media/2026/samuel-owoyale-5wdhs.jpg",
-          "level": "",
+          "level": "200L",
           "person": "samuel-owoyale"
         },
         {
@@ -85,7 +85,7 @@
           "office": "Financial Secretary",
           "name": "Oyindamola Omotosho",
           "photo": "",
-          "level": "",
+          "level": "300L",
           "person": "oyindamola-omotosho"
         },
         {
@@ -110,7 +110,7 @@
           "office": "Bible Study Secretary",
           "name": "Enoch Agboola",
           "photo": "media/2026/enoch-agboola-9xzm0.jpg",
-          "level": "",
+          "level": "400L",
           "person": "enoch-agboola"
         },
         {
@@ -176,7 +176,8 @@
           "office": "Departmental Secretary, SGM",
           "person": "testimony-opeyemi",
           "name": "Testimony Opeyemi",
-          "photo": ""
+          "photo": "",
+          "level": "400L"
         },
         {
           "group": "Chapters & Growth",
@@ -185,19 +186,12 @@
           "name": "Valentina Oyebode",
           "photo": "",
           "level": "400L"
-        },
-        {
-          "group": "Welfare & Community",
-          "office": "Departmental Secretary, WEC",
-          "person": "faith-james",
-          "name": "Faith James",
-          "photo": ""
         }
       ]
     },
     {
       "session": "2025/2026",
-      "current": false,
+      "current": true,
       "theme": "Shinning Light",
       "groupPhoto": "",
       "note": "The 2025/2026 National Cabinet is the first National Cabinet in GBMSF history.",
