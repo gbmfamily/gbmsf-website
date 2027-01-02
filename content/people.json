@@ -31,7 +31,12 @@
       "id": "victor-fala",
       "name": "Victor Fala",
       "university": "FUTA",
-      "chapter": "futa"
+      "chapter": "futa",
+      "formerNames": [],
+      "photo": "media/2027/victor-fala-wkv8b.jpg",
+      "photos": [
+        "media/2027/victor-fala-hxaef.jpg"
+      ]
     },
     {
       "id": "sekemi-arowosafe",

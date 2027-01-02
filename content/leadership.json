@@ -27,9 +27,9 @@
   "national": [
     {
       "session": "2026/2027",
-      "current": false,
-      "startsOn": "",
-      "theme": "",
+      "current": true,
+      "startsOn": "2027-01-01",
+      "theme": "WORLD CHANGERS (Acts 17:11)",
       "groupPhoto": "media/2027/groupphoto-ndyki.jpg",
       "members": [
         {
@@ -191,7 +191,7 @@
     },
     {
       "session": "2025/2026",
-      "current": true,
+      "current": false,
       "theme": "Shinning Light",
       "groupPhoto": "",
       "note": "The 2025/2026 National Cabinet is the first National Cabinet in GBMSF history.",
@@ -232,7 +232,7 @@
           "group": "Cabinet",
           "office": "Vice President, Chapters & Growth",
           "name": "Victor Fala",
-          "photo": "",
+          "photo": "media/2027/victor-fala-wkv8b.jpg",
           "level": "500L",
           "person": "victor-fala"
         },
